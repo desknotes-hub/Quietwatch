@@ -4,8 +4,10 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---- the eyes, which live inside assets/rogue.svg (an <object>, same origin) ---- */
+  /* The bright pupils are their own tiny elements (.eye), moved with translate3d, so tracking the
+     pointer never repaints the drawing. The soft glow behind them stays in the svg and does not move. */
   var rogue = document.querySelector(".rogue");
-  var eyes = rogue ? [].slice.call(rogue.querySelectorAll(".pupil")) : [];
+  var eyes = rogue ? [].slice.call(rogue.querySelectorAll(".eye")) : [];
   var glows = rogue ? [].slice.call(rogue.querySelectorAll(".eye-glow")) : [];
 
   function look(x, y) {
@@ -16,26 +18,23 @@
     var dx = Math.max(-1, Math.min(1, (x - cx) / Math.max(320, innerWidth * 0.46)));
     var dy = Math.max(-1, Math.min(1, (y - cy) / Math.max(300, innerHeight * 0.55)));
     eyes.forEach(function (e) {
-      e.setAttribute("transform", "translate(" + (dx * 5.4).toFixed(2) + "," + (dy * 3.4).toFixed(2) + ")");
+      e.style.transform = "translate3d(" + (dx * 5.4).toFixed(2) + "px," + (dy * 3.4).toFixed(2) + "px,0)";
     });
     glows.forEach(function (g) {
       g.style.opacity = (0.62 + 0.38 * Math.max(0, 1 - Math.hypot(dx, dy) * 0.8)).toFixed(2);
     });
   }
 
-  /* ---- the street drifts under the pointer, a few pixels. Kept as a css var so
-     the page's own --pan is never overwritten. ---- */
-  function drift(x, y) {
-    var kx = (x / innerWidth - 0.5) * 16;
-    var ky = (y / innerHeight - 0.5) * 5;
-    doc.style.setProperty("--drift", kx.toFixed(1) + "px");
-    doc.style.setProperty("--drift-y", ky.toFixed(1) + "px");
-  }
+  /* ---- the street drifts under the pointer. It is a transform on the city layer, not a
+     background-position, so a pointer move never repaints the panorama. ---- */
+  var px = 0, py = 0, queued = false;
+
+  function paint() { queued = false; look(px, py); }
 
   if (!reduce) {
     window.addEventListener("pointermove", function (e) {
-      look(e.clientX, e.clientY);
-      drift(e.clientX, e.clientY);
+      px = e.clientX; py = e.clientY;
+      if (!queued) { queued = true; requestAnimationFrame(paint); }
     }, { passive: true });
     look(innerWidth * 0.55, innerHeight * 0.42);
   }

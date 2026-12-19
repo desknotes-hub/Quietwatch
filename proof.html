@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#04070b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='11' cy='16' r='2.6' fill='%23ee8d73'/><circle cx='21' cy='16' r='2.6' fill='%23ee8d73'/></svg>">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
-<link rel="stylesheet" href="assets/site.css?v=adcf74c5">
+<link rel="stylesheet" href="assets/site.css?v=3fd00cbc">
 </head>
 <body style="--pan:22%;--rogue-x:5vw;--rogue-b:-2vh;--roof:9vh;--moon-right:61vw">
 <a class="skip" href="#main">skip to content</a>
@@ -85,14 +85,9 @@
     <circle cx="197" cy="148" r="24" fill="url(#eyeGlow)"/>
     <circle cx="232" cy="146" r="22" fill="url(#eyeGlow)"/>
   </g>
-  <g class="pupil">
-    <ellipse cx="197" cy="148" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(-7 197 148)"/>
-    <ellipse cx="197" cy="148" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(-7 197 148)"/>
-  </g>
-  <g class="pupil">
-    <ellipse cx="232" cy="146" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(7 232 146)"/>
-    <ellipse cx="232" cy="146" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(7 232 146)"/>
-  </g>
+  <!-- the bright part of each eye is .eye in the html, not here: see the comment in site.js -->
+  <ellipse cx="197" cy="148" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
+  <ellipse cx="232" cy="146" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
 
   <!-- moonlight down his right: hood, jaw, shoulder, cloak -->
   <g fill="none" stroke="#b8d4e8" stroke-linecap="round">
@@ -109,7 +104,7 @@
   </g>
 
   <path d="M160 372 C148 412 143 466 138 520" stroke="#16242f" stroke-width="1.6" fill="none" opacity="0.3"/><path d="M300 372 C309 412 313 466 316 520" stroke="#16242f" stroke-width="1.6" fill="none" opacity="0.22"/>
-</svg><!--/rogue--></div>
+</svg><!--/rogue--><div class="eye" aria-hidden="true"></div><div class="eye r" aria-hidden="true"></div></div>
 <div class="parapet" aria-hidden="true"><i></i></div>
 <nav class="rail">
   <a class="mark" href="index.html"><span class="dot"></span>Quiet Watch</a>

@@ -23,23 +23,21 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
    One panorama on every page. Each page sets --pan, so moving through the site
    is moving down the street: the hub looks at the middle, the proof looks west. */
 .city{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:url("city.svg") no-repeat;
+  background:url("city.webp") no-repeat;
   background-size:auto 154%;
-  background-position:calc(var(--pan,50%) + var(--drift,0px)) bottom;
+  background-position:var(--pan,50%) bottom;
   transition:background-position .85s cubic-bezier(.33,.7,.3,1)}
 .city::after{content:"";position:absolute;inset:0;
   background:linear-gradient(to bottom,rgba(3,6,10,.5) 0%,rgba(3,6,10,.06) 22%,rgba(3,6,10,.34) 66%,rgba(3,6,10,.82) 100%)}
-.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.14;
-  background-image:radial-gradient(rgba(255,255,255,.55) .5px,transparent .5px);
-  background-size:3px 3px;mix-blend-mode:overlay}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.2;
+  background:url("grain.png") repeat;background-size:96px 96px}
 
 /* haze behind the watcher: light he can be a silhouette against. Without it a black figure on a
    black street is just a hole. */
 .haze{position:fixed;left:-8vw;bottom:-8vh;width:52vw;height:58vh;z-index:1;pointer-events:none;
-  filter:blur(26px);
   background:
-    radial-gradient(46% 54% at 30% 74%,rgba(126,164,194,.20),transparent 68%),
-    radial-gradient(38% 40% at 16% 88%,rgba(150,186,212,.16),transparent 70%)}
+    radial-gradient(52% 60% at 30% 74%,rgba(126,164,194,.13),transparent 72%),
+    radial-gradient(44% 46% at 16% 88%,rgba(150,186,212,.11),transparent 74%)}
 
 /* a corner of deeper dark where he stands */
 .vignette{position:fixed;left:0;bottom:0;width:44vw;height:72vh;z-index:2;pointer-events:none;
@@ -57,15 +55,14 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 /* fog. Two slow sheets of it at different heights, so the street has depth and the watcher's
    boots are never quite visible. Kept very low opacity: a fog you notice is a glow. */
 .fog{position:fixed;left:-22%;right:-22%;bottom:-6vh;z-index:1;height:54vh;pointer-events:none;
-  opacity:1;mix-blend-mode:screen;filter:blur(14px);
+  opacity:1;
   background:
     radial-gradient(46% 62% at 22% 88%,rgba(160,190,212,.17),transparent 70%),
     radial-gradient(54% 52% at 60% 98%,rgba(140,172,196,.15),transparent 72%),
     radial-gradient(36% 48% at 86% 86%,rgba(126,158,184,.13),transparent 74%),
     radial-gradient(70% 34% at 50% 102%,rgba(196,218,232,.13),transparent 72%);
   animation:drift 54s ease-in-out infinite alternate}
-.fog.b{height:24vh;z-index:3;opacity:.42;filter:blur(30px);animation-duration:76s;
-  animation-direction:alternate-reverse;
+.fog.b{height:24vh;z-index:3;opacity:.34;animation:none;
   background:
     radial-gradient(56% 74% at 40% 100%,rgba(184,208,224,.14),transparent 70%),
     radial-gradient(44% 60% at 76% 100%,rgba(150,180,204,.12),transparent 74%)}
@@ -79,9 +76,16 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
   width:clamp(215px,25vw,392px);line-height:0;
   pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.75))}
 .rogue svg{width:100%;height:auto;display:block;overflow:visible}
-.rogue .pupil{transition:transform .13s ease-out}
 .rogue .eye-glow{transition:opacity .3s ease-out,transform .45s ease-out;
   transform-origin:50% 30%;transform:scale(var(--glow,1))}
+
+/* The bright centre of each eye. Two small layers that cost nothing to move, unlike the drawing,
+   which used to be repainted every frame. Percentages come from the 420x520 viewBox in make_rogue.py:
+   pupils at x 197 and 232, y 148 and 146. */
+.eye{position:absolute;left:46.9%;top:28.5%;width:11px;height:6.4px;margin:-3.2px 0 0 -5.5px;
+  border-radius:50%;pointer-events:none;will-change:transform;
+  background:radial-gradient(closest-side,#fff6ea 0%,#ffe2c6 42%,rgba(255,180,137,.55) 100%)}
+.eye.r{left:55.2%;top:28.1%}
 .parapet{position:fixed;left:0;right:0;bottom:0;z-index:4;width:100%;height:var(--roof,6vh);
   pointer-events:none;background:#02050a;
   clip-path:polygon(0 46%,9% 39%,18% 46%,27% 37%,36% 45%,47% 35%,58% 43%,67% 34%,78% 42%,88% 36%,100% 44%,100% 100%,0 100%)}

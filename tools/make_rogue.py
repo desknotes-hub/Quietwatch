@@ -103,14 +103,9 @@ svg = f'''<?xml version="1.0" encoding="UTF-8"?>
     <circle cx="{EYE_L}" cy="{EYE_Y}" r="24" fill="url(#eyeGlow)"/>
     <circle cx="{EYE_R}" cy="{EYE_Y - 2}" r="22" fill="url(#eyeGlow)"/>
   </g>
-  <g class="pupil">
-    <ellipse cx="{EYE_L}" cy="{EYE_Y}" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(-7 {EYE_L} {EYE_Y})"/>
-    <ellipse cx="{EYE_L}" cy="{EYE_Y}" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(-7 {EYE_L} {EYE_Y})"/>
-  </g>
-  <g class="pupil">
-    <ellipse cx="{EYE_R}" cy="{EYE_Y - 2}" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(7 {EYE_R} {EYE_Y - 2})"/>
-    <ellipse cx="{EYE_R}" cy="{EYE_Y - 2}" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(7 {EYE_R} {EYE_Y - 2})"/>
-  </g>
+  <!-- the bright part of each eye is .eye in the html, not here: see the comment in site.js -->
+  <ellipse cx="{EYE_L}" cy="{EYE_Y}" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
+  <ellipse cx="{EYE_R}" cy="{EYE_Y - 2}" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
 
   <!-- moonlight down his right: hood, jaw, shoulder, cloak -->
   <g fill="none" stroke="#b8d4e8" stroke-linecap="round">

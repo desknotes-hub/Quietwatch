@@ -64,14 +64,9 @@
     <circle cx="197" cy="148" r="24" fill="url(#eyeGlow)"/>
     <circle cx="232" cy="146" r="22" fill="url(#eyeGlow)"/>
   </g>
-  <g class="pupil">
-    <ellipse cx="197" cy="148" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(-7 197 148)"/>
-    <ellipse cx="197" cy="148" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(-7 197 148)"/>
-  </g>
-  <g class="pupil">
-    <ellipse cx="232" cy="146" rx="5" ry="2.4" fill="#fff4e4" transform="rotate(7 232 146)"/>
-    <ellipse cx="232" cy="146" rx="9" ry="4.6" fill="#ffb489" opacity=".22" transform="rotate(7 232 146)"/>
-  </g>
+  <!-- the bright part of each eye is .eye in the html, not here: see the comment in site.js -->
+  <ellipse cx="197" cy="148" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
+  <ellipse cx="232" cy="146" rx="9" ry="4.6" fill="#ffb489" opacity=".22"/>
 
   <!-- moonlight down his right: hood, jaw, shoulder, cloak -->
   <g fill="none" stroke="#b8d4e8" stroke-linecap="round">

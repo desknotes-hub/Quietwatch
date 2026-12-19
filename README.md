@@ -77,4 +77,21 @@ come out of mist rather than out of nothing.
 under `prefers-reduced-motion`. Each page sets `--rogue-x`, `--rogue-b` and `--roof` (parapet height),
 so his legs are cut by a rooftop edge that sits at a different height in each street.
 
+## Speed
+
+The page was doing 15fps while the pointer moved. Three causes, all fixed, measured with a
+requestAnimationFrame harness that fires a pointermove every 8ms:
+
+1. every pointer move set `--drift`, which changed `background-position` on a 4300px-wide panorama.
+   That is a full repaint per frame. The parallax is gone; 16px of drift was not worth 14 frames.
+2. the pupils were SVG elements, so moving them repainted the whole drawing. They are two tiny
+   `.eye` divs now, moved with `translate3d`, sitting after the svg so they paint on top.
+3. two full-screen `filter:blur()` + `mix-blend-mode:screen` fog layers, plus a dotted grain layer
+   with `overlay`. The blur was doing what the gradients already did; the grain is a 128px PNG tile.
+
+The panorama is baked to `assets/city.webp` (30 KB, was a 230 KB svg with ~2000 rects behind it).
+`tools/make_city.py` still owns the drawing; re-bake after editing it with a 2800x1000 screenshot.
+
+Result: 15.4 -> 60 fps, capped, at 1280x800 in software rendering.
+
 After any css edit: `python3 bump.py` (hashes the stylesheet into all four pages), then push.
