@@ -5,112 +5,124 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proof — Quiet Watch</title>
 <meta name="description" content="Measured runs of the watcher, the silence test, the page with no feed, and the seven checks in an audit. No clients yet, and the page says so.">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#f8f2e4">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f8f2e4'/><rect x='4' y='4' width='24' height='24' fill='none' stroke='%2314110f' stroke-width='1.5'/><circle cx='16' cy='16' r='4.5' fill='%2324564a'/></svg>">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/playfair.woff2">
-<link rel="stylesheet" href="assets/site.css?v=b0bf9fc0">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070a0e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23070a0e'/><circle cx='11' cy='16' r='3' fill='%23d9614c'/><circle cx='21' cy='16' r='3' fill='%23d9614c'/></svg>">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
+<link rel="stylesheet" href="assets/site.css?v=9de1ea2e">
 </head>
 <body>
 <a class="skip" href="#main">skip to content</a>
 
 <nav>
-  <a class="brand" href="index.html"><i></i>Quiet Watch</a>
+  <a class="brand" href="index.html"><span class="eye"></span>Quiet Watch</a>
   <span class="spacer"></span>
-  <a class="navlink" href="index.html">the offer</a>
-  <a class="navlink" href="uses.html">where it is used</a>
+  <a class="navlink" href="index.html">the watch</a>
+  <a class="navlink" href="uses.html">where it sits</a>
   <a class="navlink on" href="proof.html">proof</a>
   <a class="navlink" href="mailto:techyyy000@gmail.com?subject=Watcher">contact</a>
 </nav>
 
-<header class="mast">
-  <span class="orn"><i></i><i></i><i></i></span>
-  <p class="nameplate">Quiet Watch</p>
-  <p class="tagline">what we can show, and what we cannot</p>
+<header class="hero" style="min-height:58vh">
+  <div class="bg" aria-hidden="true"></div>
+  <div class="veil" aria-hidden="true"></div>
+  <div class="inner">
+    <p class="eyebrow">proof</p>
+    <h1 style="font-size:clamp(32px,5vw,56px)">What we can show, and what we cannot.</h1>
+    <p class="lede" style="max-width:52ch">There are no client case studies here, because there are no
+    clients yet. What exists is a working watcher, measured runs against live sources, and a method we
+    run on our own machine first.</p>
+  </div>
 </header>
-<p class="dateline"><span>Copenhagen · 19 December 2026</span><span>proof</span><span>page 3</span></p>
 
 <main id="main" class="wrap">
-  <h1 style="max-width:26ch">What we can show, and what we cannot.</h1>
-  <p class="lede" style="max-width:52ch">There are no client case studies on this page, because there
-  are no clients yet. What exists is a working watcher, measured runs against live sources, and a
-  method we run on our own machine first.</p>
+  <section style="padding-top:56px">
+    <div class="figures">
+      <div class="f"><div class="n">205</div><div class="l">postings read in one run across two live job feeds</div></div>
+      <div class="f"><div class="n">4</div><div class="l">matched the words we cared about, on the title alone</div></div>
+      <div class="f"><div class="n">0</div><div class="l">new when the same feeds were read again minutes later</div></div>
+    </div>
+  </section>
 
-  <div class="figures">
-    <div class="f"><div class="n">205</div><div class="l">postings read in one run across two live job feeds</div></div>
-    <div class="f"><div class="n">4</div><div class="l">matched the words we cared about, on the title alone</div></div>
-    <div class="f"><div class="n">0</div><div class="l">new when the same feeds were read again minutes later</div></div>
-  </div>
-
-  <div class="cols">
-    <h2>The first number was 97</h2>
+  <section>
+    <p class="sec-label">the first number was 97</p>
+    <h2>A useless alert, caught early.</h2>
     <p>The first version of that run matched 97 of 205 postings, because board feeds repeat the same
     boilerplate in every description and the filter was reading the description. Technically correct,
-    immediately ignored, which is what a useless alert looks like.</p>
-    <p>Matching moved to titles and 97 became 4. Nothing about the tool changed; the difference between
+    immediately ignored.</p>
+    <p>Matching moved to titles and 97 became 4. Nothing about the tool changed. The difference between
     a service and a nuisance was one field.</p>
+  </section>
 
-    <h2 id="silence">The silence test</h2>
-    <p>A watcher is judged on what it does not say. Every link it has shown you is stored, so a posting
-    reappearing in a feed, or a second run four minutes later, produces nothing. The run that followed
-    the one above said exactly that: nothing new.</p>
-    <p>This is the part that decides whether a client still reads it in week six, and it is the part
-    most alerting tools get wrong by design, because announcing things is easier than remembering
-    them.</p>
+  <section>
+    <p class="sec-label">the silence test</p>
+    <h2>Judged on what it does not say.</h2>
+    <p>Every link it has shown you is stored, so a posting reappearing in a feed, or a second run four
+    minutes later, produces nothing at all. The run that followed the one above said exactly that:
+    nothing new.</p>
+    <p>This is the part that decides whether a client still reads it in week six, and the part most
+    alerting gets wrong by design, because announcing things is easier than remembering them.</p>
+  </section>
 
-    <h2>The page with no feed</h2>
-    <p>Most small sources are pages, not feeds. The same job reads those too: it takes the links, keeps
-    the ones whose text contains a word you gave it, and drops the navigation. Measured on a page with
-    165 links and no feed behind it: 93 survived the navigation filter and two were the ones we asked
-    for.</p>
+  <section>
+    <p class="sec-label">the page with no feed</p>
+    <h2>Most small sources are pages, not feeds.</h2>
+    <p>The same job reads those too: it takes the links, keeps the ones whose text contains a word you
+    gave it, and drops the navigation. Measured on a page with 165 links and no feed behind it: 93
+    survived the navigation filter and two were the ones we asked for.</p>
     <p>That last number took two attempts. The first pass kept seven, including a story about paintings,
     because the filter looked for the letters <span class="num">ai</span> anywhere in the text. Short
     words now need word boundaries. Small bug, exactly the kind that turns an alert into a daily
     shrug.</p>
+  </section>
 
-    <h2 id="checks">The seven checks in an audit</h2>
-    <p>The audit is the other half of the work: reading automation that already exists. Each check has
-    caught a real failure in our own setup, which is the only reason we trust the list.</p>
-  </div>
+  <section id="checks">
+    <p class="sec-label">the audit</p>
+    <h2>Seven checks, each one already catching on our own machine.</h2>
+    <table>
+      <tr><th>check</th><th>the question it answers</th></tr>
+      <tr><td>Scheduled work</td><td>Does every job that should run actually run, and does anything notice when one does not?</td></tr>
+      <tr><td>Failure visibility</td><td>When it fails at 03:00, who finds out, and how long after?</td></tr>
+      <tr><td>Backups</td><td>Can a restore be done from the backup without the original machine? We check the last restore, not the last backup.</td></tr>
+      <tr><td>Credentials</td><td>Where do the keys live, who can read them, and what happens when one leaks?</td></tr>
+      <tr><td>Quiet drift</td><td>Does what is running match what the repository says should be running?</td></tr>
+      <tr><td>Cost of silence</td><td>What does each failure cost per day before anyone notices, so the fixes have an order?</td></tr>
+      <tr><td>Honest claims</td><td>Do the instructions describe what the system does, or what it did two years ago?</td></tr>
+    </table>
+  </section>
 
-  <table>
-    <tr><th>check</th><th>the question it answers</th></tr>
-    <tr><td>Scheduled work</td><td>Does every job that should run actually run, and does anything notice when one does not?</td></tr>
-    <tr><td>Failure visibility</td><td>When it fails at 03:00, who finds out, and how long after?</td></tr>
-    <tr><td>Backups</td><td>Can a restore be done from the backup without the original machine? We check the last restore, not the last backup.</td></tr>
-    <tr><td>Credentials</td><td>Where do the keys live, who can read them, and what happens when one leaks?</td></tr>
-    <tr><td>Quiet drift</td><td>Does what is running match what the repository says should be running?</td></tr>
-    <tr><td>Cost of silence</td><td>What does each failure cost per day before anyone notices, so the fixes have an order?</td></tr>
-    <tr><td>Honest claims</td><td>Do the instructions describe what the system does, or what it did two years ago?</td></tr>
-  </table>
+  <section>
+    <p class="sec-label">what we cannot show</p>
+    <h2>Better printed here than discovered later.</h2>
+    <div class="panel warn">
+      <p><strong>No clients.</strong> No testimonials, no logos, no trusted-by strip. If that matters,
+      the audit is the cheap way to find out whether we are any good.</p>
+      <p><strong>No sub-minute watching.</strong> Fifteen minutes is the cadence. Faster is a different,
+      more expensive machine and we will say so rather than quietly miss things.</p>
+      <p><strong>No browser-rendered sources.</strong> If a page loads its content with JavaScript, this
+      sees an empty list. Told before the job, not after.</p>
+      <p><strong>No advice.</strong> We alert when a page changes. Whether the change applies to your
+      business is a question for your accountant or your lawyer.</p>
+    </div>
+  </section>
 
-  <h2>What we cannot show</h2>
-  <p class="dept-note">printed here rather than discovered later</p>
-  <div class="panel warn">
-    <p><b>No clients.</b> No testimonials, no logos, no trusted-by strip. If that matters, the audit is
-    the cheap way to find out whether we are any good.</p>
-    <p><b>No sub-minute watching.</b> Fifteen minutes is the cadence. Faster is a different, more
-    expensive machine and we will say so rather than quietly miss things.</p>
-    <p><b>No browser-rendered sources.</b> If a page loads its content with JavaScript, this sees an
-    empty list. Told before the job, not after.</p>
-    <p><b>No advice.</b> We alert when a page changes. Whether the change applies to your business is a
-    question for your accountant or your lawyer.</p>
-  </div>
-
-  <h2>How we prove it for you</h2>
-  <p>You name one page. We set the watcher on it, tune the filters, and send a week of actual output
-  before any money moves. If it is noise you say so and we part. That week is the only proof that
-  means anything, because the useful question is never whether it works, but whether it works on your
-  source.</p>
-  <p><a class="cta" href="mailto:techyyy000@gmail.com?subject=Free%20week">name a page</a>
-     <a class="cta ghost" href="uses.html">see the six shapes</a></p>
+  <section>
+    <p class="sec-label">how we prove it for you</p>
+    <h2>You name one page. We watch it for a week.</h2>
+    <p>We set the watcher on it, tune the filters, and send a week of actual output before any money
+    moves. If it is noise you say so and we part. That week is the only proof that means anything,
+    because the useful question is never whether it works, but whether it works on your source.</p>
+    <p style="margin-top:22px"><a class="cta" href="mailto:techyyy000@gmail.com?subject=Free%20week">name a page</a>
+    <a class="cta ghost" href="uses.html">see the six perches</a></p>
+  </section>
 </main>
 
-<footer>
-  <p class="status">Quiet Watch · page 3 · 19 Dec 2026 · measured, not promised</p>
-  <p><a href="index.html">the offer</a> · <a href="uses.html">where it is used</a> ·
-     <a href="mailto:techyyy000@gmail.com?subject=Watcher">techyyy000@gmail.com</a></p>
-</footer>
+<footer><div class="inner">
+  <div><p class="status">Quiet Watch · proof</p>
+  <p>Measured, not promised. The runs on this page are real and the numbers are the ones they produced.</p></div>
+  <div><p><a href="index.html">the watch</a> · <a href="uses.html">where it sits</a></p>
+  <p><a href="mailto:techyyy000@gmail.com?subject=Watcher">techyyy000@gmail.com</a></p></div>
+</div></footer>
 
 </body>
 </html>

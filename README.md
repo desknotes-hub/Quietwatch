@@ -7,13 +7,11 @@ should be judged on their own merits.
 ## Files
 
 - `index.html`, `uses.html`, `proof.html` the shop: three static pages sharing `assets/site.css`.
-- Treatment: a newspaper in the desk's own palette, with the ledger green (#24564a) as its one accent.
-  Warm paper #f8f2e4, cell #eee4cf, rules #d6c9ad, ink #14110f. Playfair Display and EB Garamond,
-  self-hosted woff2 (SIL OFL, copied from the desk site, licences in fonts/). Monospace for labels,
-  prices and figures. No sans body, no font CDN.
-- Furniture: nameplate, one dateline, a lead column with a side column, a figures band, a ticker strip,
-  ruled rows, one pull quote, a folio in the footer. Two-column prose above 1000px.
-- `feedwatch/` (one level up in `40-products/`) the actual product being sold, tested against live feeds.
+- Treatment: the night watch, not a newspaper. A hand-built SVG scene (assets/night.svg, drawn by
+  tools/make_night.py) of a hooded figure on a rooftop under a moon, with the eyes as the only warm
+  colour on the page. Palette: night #070a0e, ink #d3dce6, ember #d9614c. EB Garamond for text, system
+  monospace for every label, price and figure. No cards, no gradients that pretend to be glass, no
+  stock imagery.
 
 ## What it says, and why
 
