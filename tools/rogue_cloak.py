@@ -69,15 +69,15 @@ def eyes_bead(lx, ly, rx, ry, s=1.0):
 
 # ------------------------------------------------------------------ 9. one garment, face in shadow
 def m9():
-    body = ("M26 620 C30 518 76 450 152 422 C142 390 138 346 142 298 "
-            "C148 200 178 112 230 104 C282 112 312 200 318 298 C322 346 318 390 308 422 "
+    body = ("M26 620 C30 518 76 450 152 422 C138 392 130 350 132 306 "
+            "C136 218 172 148 230 142 C288 148 324 218 328 306 C330 350 322 392 308 422 "
             "C384 450 430 518 434 620 Z")
     # folds start at the shoulder seam and run up into the hood, which is what makes cloth
     folds = [
-        "M152 422 C170 380 182 338 186 296 C190 252 198 206 212 164 C186 214 174 268 170 320 "
-        "C168 358 162 392 152 422 Z",
-        "M308 422 C290 380 278 338 274 296 C270 252 262 206 248 164 C274 214 286 268 290 320 "
-        "C292 358 298 392 308 422 Z",
+        "M152 422 C170 380 182 338 186 300 C190 258 198 214 212 178 C186 224 174 276 170 324 "
+        "C168 362 162 394 152 422 Z",
+        "M308 422 C290 380 278 338 274 300 C270 258 262 214 248 178 C274 224 286 276 290 324 "
+        "C292 362 298 394 308 422 Z",
         "M206 470 C198 512 194 562 192 620 L208 620 C210 562 214 512 222 470 Z",
         "M318 468 C336 510 348 560 352 620 L336 620 C330 560 320 510 306 468 Z",
         "M138 476 C120 520 110 568 106 620 L122 620 C126 568 136 520 150 476 Z",
@@ -89,42 +89,36 @@ def m9():
   <!-- the cloak's own weight: a slightly cooler mass on the side away from the moon -->
   <path d="M58 620 C62 516 104 444 170 416 C158 378 154 330 158 282 C160 232 168 178 182 138
            C160 200 146 262 142 320 C138 386 132 470 120 620 Z" fill="url(#c3b)" opacity=".7"/>
-  <g fill="none" stroke="#16262f" stroke-linecap="round">
-    {"".join(f'<path d="{d}" stroke-width="1" opacity=".38"/>' for d in folds)}
-  </g>
-  <g fill="none" stroke="#8fb0c8" stroke-linecap="round">
-    <path d="M152 422 C170 380 182 338 186 296" stroke-width="1" opacity=".12"/>
-    <path d="M308 422 C290 380 278 338 274 296" stroke-width="1" opacity=".16"/>
+  <g fill="none" stroke="#1a2c38" stroke-linecap="round">
+    {"".join(f'<path d="{d}" stroke-width="1.2" opacity=".45"/>' for d in folds)}
   </g>
   <!-- shoulder seam: the hood stops and the shoulders begin -->
   <path d="M152 422 C188 400 272 400 308 422" stroke="#22394a" stroke-width="1.6" fill="none" opacity=".5"/>
+  <path d="M132 306 C138 392 152 422 152 422 L196 422 C186 360 180 300 182 250
+           C170 262 160 282 154 302 Z" fill="#0a131b" opacity=".9"/>
+  <path d="M328 306 C322 392 308 422 308 422 L264 422 C274 360 280 300 278 250
+           C290 262 300 282 306 302 Z" fill="#09111a" opacity=".85"/>
   <!-- the face is not drawn. this is where the cloth stops and the dark starts. -->
-  <ellipse cx="230" cy="258" rx="132" ry="158" fill="url(#shadow3)"/>
-  {eyes_slit(210, 250, 250, 246)}
-  <!-- one fold catching light along the hood's front edge, at his left -->
+  <ellipse cx="230" cy="300" rx="98" ry="118" fill="url(#shadow3)"/>
+  {eyes_slit(210, 306, 250, 302)}
+  <!-- light, kept to short stretches on the silhouette itself. Long thin arcs read as scratches. -->
   <g fill="none" stroke="{COLD}" stroke-linecap="round">
-    <path d="M146 316 C150 262 164 196 186 150" stroke-width="2" opacity=".3"/>
-    <path d="M142 308 C147 256 162 192 184 148" stroke-width="7" opacity=".045"/>
-  </g>
-  <g fill="none" stroke="{COLD}" stroke-linecap="round">
-    <path d="M318 298 C322 346 318 390 308 422" stroke-width="2.4" opacity=".5"/>
-    <path d="M230 104 C268 116 296 162 306 220" stroke-width="1.4" opacity=".28"/>
-    <path d="M308 422 C334 436 358 462 372 496" stroke-width="1.5" opacity=".2"/>
+    <path d="M328 306 C330 350 322 392 308 422" stroke-width="1.6" opacity=".26"/>
+    <path d="M230 142 C262 146 290 168 304 202" stroke-width="1.3" opacity=".2"/>
   </g>
   <g fill="none" stroke="{WARM}" stroke-linecap="round">
-    <path d="M142 298 C138 346 142 390 152 422" stroke-width="1.4" opacity=".15"/>
-    <path d="M110 470 C92 512 78 566 72 612" stroke-width="1.3" opacity=".1"/>
+    <path d="M132 306 C130 350 138 392 152 422" stroke-width="1.1" opacity=".12"/>
   </g>'''
 
 
 # ------------------------------------------------------------------ 10. the same garment, hood thrown back
 def m10():
-    body = ("M54 620 C58 512 100 440 168 412 C156 372 152 322 156 274 "
-            "C162 178 188 94 228 84 C268 94 296 178 302 274 C306 322 302 372 290 412 "
-            "C358 440 400 512 404 620 Z")
+    body = ("M26 620 C30 514 76 444 152 416 C140 386 132 344 134 300 "
+            "C138 216 172 146 230 140 C288 146 322 216 326 300 C328 344 320 386 308 416 "
+            "C384 444 430 514 434 620 Z")
     # a thrown-back edge: the hood's rim rolls over and becomes the collar
-    roll = ("M156 274 C178 250 202 236 228 234 C254 236 278 250 302 274 "
-            "C296 296 280 306 258 300 C240 296 216 296 198 300 C176 306 160 296 156 274 Z")
+    roll = ("M134 300 C158 274 194 258 230 256 C266 258 302 274 326 300 "
+            "C320 322 300 332 278 326 C258 322 202 322 182 326 C160 332 140 322 134 300 Z")
     folds = [
         "M168 412 C180 372 188 330 190 288 C178 330 170 372 168 412 Z",
         "M290 412 C278 372 270 330 268 288 C280 330 288 372 290 412 Z",
@@ -145,17 +139,14 @@ def m10():
     {"".join(f'<path d="{d}" stroke-width="1.1" opacity=".5"/>' for d in folds)}
   </g>
   <path d="M168 412 C196 392 262 392 290 412" stroke="#22394a" stroke-width="1.6" fill="none" opacity=".5"/>
-  <ellipse cx="228" cy="252" rx="118" ry="146" fill="url(#shadow3)"/>
-  {eyes_bead(206, 246, 250, 242)}
+  <ellipse cx="230" cy="300" rx="94" ry="112" fill="url(#shadow3)"/>
+  {eyes_bead(206, 306, 250, 302)}
   <g fill="none" stroke="{COLD}" stroke-linecap="round">
-    <path d="M156 274 C178 250 202 236 228 234" stroke-width="1.8" opacity=".28"/>
-    <path d="M302 274 C306 322 302 372 290 412" stroke-width="2.4" opacity=".5"/>
-    <path d="M228 84 C262 96 286 146 296 206" stroke-width="1.4" opacity=".3"/>
-    <path d="M290 412 C312 428 334 452 348 486" stroke-width="1.6" opacity=".22"/>
+    <path d="M230 140 C262 144 292 168 306 204" stroke-width="1.3" opacity=".2"/>
+    <path d="M326 300 C328 344 320 386 308 416" stroke-width="1.6" opacity=".26"/>
   </g>
   <g fill="none" stroke="{WARM}" stroke-linecap="round">
-    <path d="M156 274 C152 322 156 372 168 412" stroke-width="1.4" opacity=".15"/>
-    <path d="M116 470 C98 512 82 566 76 612" stroke-width="1.3" opacity=".1"/>
+    <path d="M134 300 C132 344 140 386 152 416" stroke-width="1.1" opacity=".12"/>
   </g>'''
 
 
