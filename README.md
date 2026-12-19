@@ -7,7 +7,12 @@ should be judged on their own merits.
 ## Files
 
 - `index.html`, `uses.html`, `proof.html` the shop: three static pages sharing `assets/site.css`.
-- Colours: quiet rouge. Muted oxblood (#8a2f34) on warm paper (#faf7f2), serif headings, hairline rules.
+- Treatment: a newspaper in the desk's own palette, with the ledger green (#24564a) as its one accent.
+  Warm paper #f8f2e4, cell #eee4cf, rules #d6c9ad, ink #14110f. Playfair Display and EB Garamond,
+  self-hosted woff2 (SIL OFL, copied from the desk site, licences in fonts/). Monospace for labels,
+  prices and figures. No sans body, no font CDN.
+- Furniture: nameplate, one dateline, a lead column with a side column, a figures band, a ticker strip,
+  ruled rows, one pull quote, a folio in the footer. Two-column prose above 1000px.
 - `feedwatch/` (one level up in `40-products/`) the actual product being sold, tested against live feeds.
 
 ## What it says, and why
