@@ -33,6 +33,12 @@ should be judged on their own merits.
 4. Swap "Quiet Watch" in the title, the header and the footer if a better name appears. Three places,
    nothing else depends on it.
 
+## After editing the css
+
+Run `./bump.py`. It stamps `assets/site.css?v=<hash>` into all three pages so a browser cannot serve a
+cached stylesheet against new markup. That exact failure, same URL and new rules, is what made the desk
+site look broken and unchanged at the same time, and it is what made this site look unstyled once.
+
 ## To change later
 
 - The email in the CTA is the desk's public address. Change it in one place if the shop should have
