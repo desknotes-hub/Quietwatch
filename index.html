@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiet Watch — small automation, audited</title>
+<meta name="description" content="We build one small job that watches something for you and only speaks when it matters. Fixed prices: setup $199, $25 a month. Automation audit $99.">
+<style>
+  :root{
+    --ink:#14161a; --mid:#4b515b; --line:#dcdfe4; --bg:#fbfaf8; --accent:#1f5c46; --card:#fff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:0 22px}
+  header{border-bottom:1px solid var(--line);background:var(--card)}
+  header .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    padding-top:18px;padding-bottom:18px;flex-wrap:wrap}
+  .brand{font-weight:650;letter-spacing:-.01em;font-size:18px}
+  .brand span{color:var(--accent)}
+  nav a{color:var(--mid);text-decoration:none;font-size:15px;margin-left:18px}
+  nav a:hover{color:var(--ink)}
+  h1{font-size:clamp(28px,5vw,42px);line-height:1.15;letter-spacing:-.02em;margin:64px 0 18px}
+  h2{font-size:22px;letter-spacing:-.01em;margin:52px 0 12px}
+  h3{font-size:17px;margin:26px 0 6px}
+  p{margin:0 0 16px;color:var(--ink)}
+  .lede{font-size:20px;color:var(--mid);max-width:44ch}
+  .lede strong{color:var(--ink);font-weight:600}
+  .price-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0 8px}
+  @media(max-width:620px){.price-row{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 20px 18px}
+  .card h3{margin-top:0;font-size:16px;letter-spacing:.02em;text-transform:uppercase;color:var(--mid)}
+  .card .price{font-size:30px;font-weight:650;letter-spacing:-.02em;margin:4px 0 10px}
+  .card .price small{font-size:15px;font-weight:500;color:var(--mid)}
+  .card ul{margin:12px 0 0;padding-left:18px;color:var(--mid)}
+  .card li{margin:5px 0}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:15.5px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--mid);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  code,pre{font-family:var(--mono);font-size:14px}
+  pre{background:#111418;color:#e6e8eb;padding:14px 16px;border-radius:8px;overflow:auto}
+  .proof{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:0 8px 8px 0;padding:16px 18px;margin:18px 0}
+  .proof p:last-child{margin-bottom:0}
+  .muted{color:var(--mid)}
+  .cta{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;
+    padding:12px 20px;border-radius:8px;margin-top:6px}
+  .cta:hover{background:#17452f}
+  footer{border-top:1px solid var(--line);margin-top:64px;padding:24px 0 48px;color:var(--mid);font-size:14.5px}
+  a{color:var(--accent)}
+  .kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-top:56px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">Quiet <span>Watch</span></div>
+  <nav>
+    <a href="#what">What we do</a>
+    <a href="#price">Prices</a>
+    <a href="#how">How it works</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <h1>One small job that watches something, and speaks only when it matters.</h1>
+  <p class="lede">We build the thing that keeps looking so you can stop looking. <strong>Setup $199,
+  $25 a month.</strong> If you already run automation and are not sure it still works, an audit is
+  <strong>$99</strong>.</p>
+
+  <h2 id="what">What that actually means</h2>
+  <p>A job runs every fifteen minutes. It reads the pages or feeds you would otherwise check by hand:
+  a job board, a tender list, a competitor's site, an internal folder. It filters on the words you
+  care about, remembers everything it has already shown you, and stays silent until something is new.
+  When something is new, it tells you once, where you already are.</p>
+  <p>That is the whole product. It is deliberately small, because a small job that runs for years is
+  worth more than a large one that runs for a month.</p>
+
+  <h3>What it is not</h3>
+  <p class="muted">Not a dashboard. Not a platform. Not an AI assistant that chats. There is no account
+  to create and no app to install. If a job needs a human to click a button once a week, we say so
+  before you pay.</p>
+
+  <h2 id="price">Two fixed prices</h2>
+  <div class="price-row">
+    <div class="card">
+      <h3>Watcher</h3>
+      <div class="price">$199 <small>setup, then $25 a month</small></div>
+      <ul>
+        <li>We point it at your sources</li>
+        <li>We write the filters with you, then tune them for a week</li>
+        <li>Alerts go to email, Discord or Slack</li>
+        <li>Cancel any month; you keep the script</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Automation audit</h3>
+      <div class="price">$99 <small>one page, 48 hours</small></div>
+      <ul>
+        <li>We read your cron jobs, backups and alerts</li>
+        <li>What fails silently, what pages you at 3am</li>
+        <li>What each fix costs, ranked</li>
+        <li>Comes off any fix you order afterwards</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted">Anything else automation-shaped, ask. If it is a few evenings of work, it gets a
+  fixed price before we start, never an hourly meter.</p>
+
+  <h2 id="how">How it works</h2>
+  <table>
+    <tr><th>Step</th><th>What happens</th></tr>
+    <tr><td>1. You name one page</td><td>One example of something you check more often than you would like. That is the whole intake.</td></tr>
+    <tr><td>2. We run it free for a week</td><td>Real output against your real source, before any money moves.</td></tr>
+    <tr><td>3. You decide</td><td>If the output is noise, say so and that is the end of it. If it is useful, we set up the paid version and tune the filters.</td></tr>
+  </table>
+
+  <h2 id="proof">Proof, such as it is</h2>
+  <div class="proof">
+    <p>Last test run, on two live job feeds: <strong>205 postings read, 4 matched</strong> the words we
+    cared about, and the next run correctly said nothing, because there was nothing new. That silence
+    is the feature. A watcher that reports the same posting twice is a watcher people stop reading.</p>
+    <p class="muted">The same method runs this shop: scheduled jobs, alerts that do not cry wolf, and
+    backups proven by restoring them rather than by trusting a log line.</p>
+  </div>
+  <p>Most boards have no feed at all, only a page. It reads those too. Pages built entirely in the
+  browser are the limit, and we say so before taking the job rather than after.</p>
+
+  <h2 id="contact">Start</h2>
+  <p>Send one line: the page you check too often, and where you want the alert to land.</p>
+  <p><a class="cta" href="mailto:techyyy000@gmail.com?subject=Watcher%20setup">Email us</a></p>
+  <p class="muted" style="margin-top:14px">No calls required. If it is not a fit, you get that answer
+  in one message, free.</p>
+</main>
+
+<footer><div class="wrap">
+  <p>Quiet Watch. Small automation, fixed prices, no accounts to create.</p>
+  <p class="muted">Prices in USD. Invoices from Denmark. VAT added where it applies.</p>
+</div></footer>
+</body>
+</html>
