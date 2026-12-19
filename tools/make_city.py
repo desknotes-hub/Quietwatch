@@ -97,9 +97,6 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"
 {defs}
 <rect width="{W}" height="{H}" fill="url(#sky)"/>
 {stars}
-<circle cx="2140" cy="176" r="230" fill="url(#halo)"/>
-<circle cx="2140" cy="176" r="30" fill="#eaf2f8" opacity=".92"/>
-<circle cx="2140" cy="176" r="30" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1"/>
 {crane(420, 720, 240, 1.0)}
 {crane(2380, 700, 190, .8)}
 {band(810, 130, 330, "#0a141d", 5, 1.15, wmin=42, wmax=118)}

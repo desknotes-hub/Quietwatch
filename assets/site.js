@@ -40,6 +40,14 @@
     look(innerWidth * 0.55, innerHeight * 0.42);
   }
 
+  /* ---- he leans in when you are choosing where to go ---- */
+  document.querySelectorAll(".idx").forEach(function (a) {
+    a.addEventListener("pointerenter", function () { doc.style.setProperty("--glow", "1.22"); });
+    a.addEventListener("pointerleave", function () { doc.style.setProperty("--glow", "1"); });
+    a.addEventListener("focus", function () { doc.style.setProperty("--glow", "1.22"); });
+    a.addEventListener("blur", function () { doc.style.setProperty("--glow", "1"); });
+  });
+
   /* ---- the hub's index previews the street each door opens onto ---- */
   var city = document.querySelector(".city");
   var base = getComputedStyle(doc).getPropertyValue("--pan") || "50%";

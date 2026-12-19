@@ -60,9 +60,12 @@ Two generated drawings, one copy each:
   Every page sets `--pan` on the body, so moving through the site is moving down the same street:
   the hub looks at 44%, the watch at 60%, where it sits at 76%, the proof west at 22%.
   Hovering an index row on the hub pans the street to that page early.
-- `assets/rogue.svg` from `tools/embed.py` — the hooded figure: masked, robe over a tunic, sash
-  knotted at the waist, fists at his sides, boots planted apart. Drawn from a reference image rather
-  than using it, because the reference is a stock render and he has to be near-black to work at night. The drawing lives in one file and is
+- `assets/rogue.svg` from `tools/make_rogue.py` — the watcher, waist up. Drawn, not traced: a deep
+  hood that is a third of the shoulder width, a mantle over the shoulders, a strap with a buckle, a
+  blade behind the shoulder. Two lights only, a moon at his right and the city at his left.
+  `tools/embed.py` pastes him into every page between `<!--rogue-->` markers.
+  The first version failed because the hood was as wide as the shoulders. Proportions are the whole
+  thing: shoulders span x 40-380 of 420, hood is 148-280, head 196 tall. The drawing lives in one file and is
   pasted into every page between `<!--rogue-->` and `<!--/rogue-->` markers. Run `embed.py` after
   editing the figure. An `<object>` was tried first and painted a white box behind him.
 

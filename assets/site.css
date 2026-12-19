@@ -33,9 +33,30 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
   background-image:radial-gradient(rgba(255,255,255,.55) .5px,transparent .5px);
   background-size:3px 3px;mix-blend-mode:overlay}
 
+/* haze behind the watcher: light he can be a silhouette against. Without it a black figure on a
+   black street is just a hole. */
+.haze{position:fixed;left:-8vw;bottom:-8vh;width:52vw;height:58vh;z-index:1;pointer-events:none;
+  filter:blur(26px);
+  background:
+    radial-gradient(46% 54% at 30% 74%,rgba(126,164,194,.20),transparent 68%),
+    radial-gradient(38% 40% at 16% 88%,rgba(150,186,212,.16),transparent 70%)}
+
+/* a corner of deeper dark where he stands */
+.vignette{position:fixed;left:0;bottom:0;width:44vw;height:72vh;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse 78% 86% at 8% 92%,rgba(1,3,6,.85),rgba(1,3,6,.34) 52%,transparent 74%)}
+
+/* the moon. It is the same on every page, which is the point: the street moves, the night does not. */
+.moon{position:fixed;top:7vh;right:var(--moon-right,11vw);width:66px;height:66px;border-radius:50%;z-index:2;
+  pointer-events:none;background:radial-gradient(circle at 38% 34%,#f4f9fc,#d3e2ee 56%,#a9bfd0 100%);
+  box-shadow:0 0 44px 10px rgba(196,219,236,.18),0 0 170px 60px rgba(146,182,208,.11);
+  opacity:.82}
+.moon::after{content:"";position:absolute;inset:-120px;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(200,224,240,.14),rgba(160,192,216,.07) 44%,transparent 70%)}
+@media(max-width:860px){.moon{width:52px;height:52px;top:5vh;right:9vw}}
+
 /* fog. Two slow sheets of it at different heights, so the street has depth and the watcher's
    boots are never quite visible. Kept very low opacity: a fog you notice is a glow. */
-.fog{position:fixed;left:-22%;right:-22%;bottom:-6vh;z-index:3;height:54vh;pointer-events:none;
+.fog{position:fixed;left:-22%;right:-22%;bottom:-6vh;z-index:1;height:54vh;pointer-events:none;
   opacity:1;mix-blend-mode:screen;filter:blur(14px);
   background:
     radial-gradient(46% 62% at 22% 88%,rgba(160,190,212,.17),transparent 70%),
@@ -43,7 +64,7 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
     radial-gradient(36% 48% at 86% 86%,rgba(126,158,184,.13),transparent 74%),
     radial-gradient(70% 34% at 50% 102%,rgba(196,218,232,.13),transparent 72%);
   animation:drift 54s ease-in-out infinite alternate}
-.fog.b{height:26vh;z-index:4;opacity:.62;filter:blur(30px);animation-duration:76s;
+.fog.b{height:24vh;z-index:3;opacity:.42;filter:blur(30px);animation-duration:76s;
   animation-direction:alternate-reverse;
   background:
     radial-gradient(56% 74% at 40% 100%,rgba(184,208,224,.14),transparent 70%),
@@ -54,17 +75,19 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 /* ---------------------------------------------------------------- the watcher
    A full figure at the left edge, standing on a roof. His legs go behind the
    parapet, so what a page changes is how much of him you can see. */
-.rogue{position:fixed;z-index:2;left:var(--rogue-x,7vw);bottom:var(--rogue-b,3vh);
-  width:clamp(146px,15.5vw,228px);line-height:0;
+.rogue{position:fixed;z-index:2;left:var(--rogue-x,7vw);bottom:var(--rogue-b,-3vh);
+  width:clamp(215px,25vw,392px);line-height:0;
   pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.75))}
 .rogue svg{width:100%;height:auto;display:block;overflow:visible}
 .rogue .pupil{transition:transform .13s ease-out}
-.rogue .eye-glow{transition:opacity .3s ease-out}
-.parapet{position:fixed;left:0;bottom:0;z-index:4;width:52vw;height:var(--roof,20vh);
+.rogue .eye-glow{transition:opacity .3s ease-out,transform .45s ease-out;
+  transform-origin:50% 30%;transform:scale(var(--glow,1))}
+.parapet{position:fixed;left:0;right:0;bottom:0;z-index:4;width:100%;height:var(--roof,6vh);
   pointer-events:none;background:#02050a;
-  clip-path:polygon(0 32%,14% 26%,30% 31%,47% 22%,66% 28%,84% 20%,100% 26%,100% 100%,0 100%)}
-.parapet i{position:absolute;inset:0;display:block;background:#2b4152;opacity:.5;
-  clip-path:polygon(0 32%,14% 26%,30% 31%,47% 22%,66% 28%,84% 20%,100% 26%,100% 26.9%,84% 20.9%,66% 28.9%,47% 22.9%,30% 31.9%,14% 26.9%,0 32.9%)}
+  clip-path:polygon(0 46%,9% 39%,18% 46%,27% 37%,36% 45%,47% 35%,58% 43%,67% 34%,78% 42%,88% 36%,100% 44%,100% 100%,0 100%)}
+.parapet i{position:absolute;inset:0;display:block;background:#31485a;opacity:.45;
+  clip-path:polygon(0 46%,9% 39%,18% 46%,27% 37%,36% 45%,47% 35%,58% 43%,67% 34%,78% 42%,88% 36%,100% 44%,
+    100% 46.4%,88% 38.4%,78% 44.4%,67% 36.4%,58% 45.4%,47% 37.4%,36% 47.4%,27% 39.4%,18% 48.4%,9% 41.4%,0 48.4%)}
 
 /* ---------------------------------------------------------------- top rail */
 .rail{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:22px;
@@ -86,6 +109,8 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 
 .hub .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;
   color:var(--muted);margin:0 0 2.2vh}
+.hub .kicker::before{content:"";display:block;width:38px;height:1px;background:var(--ember);
+  opacity:.75;margin:0 0 16px}
 .hub .line{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.15vw,46px);line-height:1.16;
   letter-spacing:-.012em;margin:0;max-width:22ch;text-shadow:0 3px 30px rgba(0,0,0,.85)}
 .hub .line em{font-style:italic;color:var(--ember-soft)}
@@ -193,7 +218,7 @@ footer a{color:var(--muted)}
 @media(max-width:860px){
   .rail{padding:11px 16px;font-size:9px;letter-spacing:.16em;gap:14px}
   .rail a:not(.mark):not(.last){display:none}
-  .rogue{width:98px;left:auto;right:-20px;bottom:0;top:auto;opacity:.8}
+  .rogue{width:120px;left:auto;right:-8px;bottom:-1vh;top:auto;opacity:.86}
   .parapet{display:none}
   .fog{height:34vh;filter:blur(12px)}
   .fog.b{height:18vh;filter:blur(22px)}
