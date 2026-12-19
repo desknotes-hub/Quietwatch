@@ -236,12 +236,14 @@
     <path d="M-14 2 C-20 -10 -18 -22 -8 -28 C-2 -32 6 -31 11 -25 C-2 -20 -8 -10 -10 2 Z" fill="#080c11"/>
     <!-- shoulder line and the arm resting on the knee -->
     <path d="M-10 -22 C-2 -34 12 -40 26 -37 C34 -35 40 -28 41 -20 C30 -26 16 -27 4 -22 Z" fill="#0d141b"/>
-    <!-- hood -->
+    <!-- hood, with a moonlit rim so the silhouette reads against the sky -->
     <path d="M-2 -44 C4 -56 18 -62 30 -58 C40 -55 46 -46 45 -36
              C38 -46 26 -50 16 -48 C10 -47 6 -44 4 -38 Z" fill="#151f28"/>
+    <path d="M-2 -44 C4 -56 18 -62 30 -58" fill="none" stroke="#3d5262" stroke-width="1.1" opacity="0.75"/>
+    <path d="M30 -58 C40 -55 46 -46 45 -36" fill="none" stroke="#31434f" stroke-width="0.9" opacity="0.6"/>
     <!-- the two eyes, the only warm marks in the frame -->
-    <circle cx="17" cy="-36" r="9" fill="url(#eye)" filter="url(#glow)" class="blink"/>
-    <circle cx="31" cy="-38" r="8.4" fill="url(#eye)" filter="url(#glow)" class="blink"/>
+    <circle cx="17" cy="-36" r="11" fill="url(#eye)" filter="url(#glow)" class="blink"/>
+    <circle cx="31" cy="-38" r="10.2" fill="url(#eye)" filter="url(#glow)" class="blink"/>
     <ellipse cx="17" cy="-36" rx="2.2" ry="1.35" fill="#ffe6d3"/>
     <ellipse cx="31" cy="-38" rx="2.2" ry="1.35" fill="#ffe6d3"/>
   </g>
