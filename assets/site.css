@@ -33,16 +33,34 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
   background-image:radial-gradient(rgba(255,255,255,.55) .5px,transparent .5px);
   background-size:3px 3px;mix-blend-mode:overlay}
 
+/* fog. Two slow sheets of it at different heights, so the street has depth and the watcher's
+   boots are never quite visible. Kept very low opacity: a fog you notice is a glow. */
+.fog{position:fixed;left:-22%;right:-22%;bottom:-6vh;z-index:3;height:54vh;pointer-events:none;
+  opacity:1;mix-blend-mode:screen;filter:blur(14px);
+  background:
+    radial-gradient(46% 62% at 22% 88%,rgba(160,190,212,.17),transparent 70%),
+    radial-gradient(54% 52% at 60% 98%,rgba(140,172,196,.15),transparent 72%),
+    radial-gradient(36% 48% at 86% 86%,rgba(126,158,184,.13),transparent 74%),
+    radial-gradient(70% 34% at 50% 102%,rgba(196,218,232,.13),transparent 72%);
+  animation:drift 54s ease-in-out infinite alternate}
+.fog.b{height:26vh;z-index:4;opacity:.62;filter:blur(30px);animation-duration:76s;
+  animation-direction:alternate-reverse;
+  background:
+    radial-gradient(56% 74% at 40% 100%,rgba(184,208,224,.14),transparent 70%),
+    radial-gradient(44% 60% at 76% 100%,rgba(150,180,204,.12),transparent 74%)}
+@keyframes drift{from{transform:translate3d(-3.5%,0,0)}to{transform:translate3d(3.5%,0,0)}}
+@media(prefers-reduced-motion:reduce){.fog{animation:none}}
+
 /* ---------------------------------------------------------------- the watcher
    A full figure at the left edge, standing on a roof. His legs go behind the
    parapet, so what a page changes is how much of him you can see. */
 .rogue{position:fixed;z-index:2;left:var(--rogue-x,7vw);bottom:var(--rogue-b,3vh);
-  width:clamp(150px,17vw,250px);line-height:0;
+  width:clamp(146px,15.5vw,228px);line-height:0;
   pointer-events:none;filter:drop-shadow(0 20px 40px rgba(0,0,0,.75))}
 .rogue svg{width:100%;height:auto;display:block;overflow:visible}
 .rogue .pupil{transition:transform .13s ease-out}
 .rogue .eye-glow{transition:opacity .3s ease-out}
-.parapet{position:fixed;left:0;bottom:0;z-index:3;width:52vw;height:var(--roof,20vh);
+.parapet{position:fixed;left:0;bottom:0;z-index:4;width:52vw;height:var(--roof,20vh);
   pointer-events:none;background:#02050a;
   clip-path:polygon(0 32%,14% 26%,30% 31%,47% 22%,66% 28%,84% 20%,100% 26%,100% 100%,0 100%)}
 .parapet i{position:absolute;inset:0;display:block;background:#2b4152;opacity:.5;
@@ -60,7 +78,7 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 
 /* ---------------------------------------------------------------- the hub
    One screen. No scroll. The street index is a list, not four cards. */
-.hub{position:relative;z-index:4;min-height:100vh;display:flex;flex-direction:column;
+.hub{position:relative;z-index:5;min-height:100vh;display:flex;flex-direction:column;
   justify-content:flex-end;padding:0 7vw 9vh 33vw}
 .hub::before{content:"";position:absolute;inset:-10% -6% -4% 8%;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 58% 62% at 40% 66%,rgba(3,6,10,.86),rgba(3,6,10,.5) 52%,rgba(3,6,10,0) 76%)}
@@ -92,7 +110,7 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 
 /* ---------------------------------------------------------------- inside pages
    The street changes, the sheet is lit like a window you are reading through. */
-.sheet{position:relative;z-index:4;background:linear-gradient(180deg,rgba(5,9,13,.93),rgba(4,8,12,.975));
+.sheet{position:relative;z-index:5;background:linear-gradient(180deg,rgba(5,9,13,.93),rgba(4,8,12,.975));
   border-left:1px solid var(--hair);min-height:100vh;margin-left:42vw;padding:78px 6vw 96px 4vw;
   max-width:1180px;box-shadow:-50px 0 90px rgba(0,0,0,.6)}
 .sheet>.eyebrow{margin-top:0}
@@ -167,7 +185,7 @@ blockquote.pull p{font-style:italic;font-size:23px;line-height:1.4;color:var(--i
 blockquote.pull footer{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
   color:var(--muted);border:0;padding:0;margin:0}
 
-footer{position:relative;z-index:4;margin-top:52px;padding-top:18px;border-top:1px solid var(--hair);
+footer{position:relative;z-index:5;margin-top:52px;padding-top:18px;border-top:1px solid var(--hair);
   font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 footer a{color:var(--muted)}
 
@@ -177,6 +195,8 @@ footer a{color:var(--muted)}
   .rail a:not(.mark):not(.last){display:none}
   .rogue{width:98px;left:auto;right:-20px;bottom:0;top:auto;opacity:.8}
   .parapet{display:none}
+  .fog{height:34vh;filter:blur(12px)}
+  .fog.b{height:18vh;filter:blur(22px)}
   .hub{padding:96px 26px 9vh 22px;justify-content:center}
   .hub .line{max-width:100%}
   .hub .line{max-width:100%}

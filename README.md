@@ -60,9 +60,15 @@ Two generated drawings, one copy each:
   Every page sets `--pan` on the body, so moving through the site is moving down the same street:
   the hub looks at 44%, the watch at 60%, where it sits at 76%, the proof west at 22%.
   Hovering an index row on the hub pans the street to that page early.
-- `assets/rogue.svg` from `tools/embed.py` — the hooded figure. The drawing lives in one file and is
+- `assets/rogue.svg` from `tools/embed.py` — the hooded figure: masked, robe over a tunic, sash
+  knotted at the waist, fists at his sides, boots planted apart. Drawn from a reference image rather
+  than using it, because the reference is a stock render and he has to be near-black to work at night. The drawing lives in one file and is
   pasted into every page between `<!--rogue-->` and `<!--/rogue-->` markers. Run `embed.py` after
   editing the figure. An `<object>` was tried first and painted a white box behind him.
+
+Fog is two fixed sheets (`.fog`, `.fog.b`) blended with `screen`, blurred, drifting on a 54s and 76s
+loop, both still under reduced motion. They sit above the figure and below the rooftop, so his boots
+come out of mist rather than out of nothing.
 
 `assets/site.js` moves his pupils toward the pointer and drifts the street a few pixels, both off
 under `prefers-reduced-motion`. Each page sets `--rogue-x`, `--rogue-b` and `--roof` (parapet height),
