@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof — Quiet Watch</title>
+<meta name="description" content="What we can show: measured runs of the watcher, the silence test, the page with no feed, and the seven checks in an audit. What we cannot show: clients, because there are none yet.">
+<meta name="theme-color" content="#8a2f34">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%238a2f34'/><circle cx='16' cy='16' r='6.5' fill='none' stroke='%23faf7f2' stroke-width='2.4'/><circle cx='16' cy='16' r='1.8' fill='%23faf7f2'/></svg>">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="masthead"><div class="wrap-wide inner">
+  <a class="wordmark" href="index.html"><span class="dot"></span>Quiet Watch</a>
+  <nav class="top">
+    <a href="index.html">What we do</a>
+    <a href="uses.html">Where it is used</a>
+    <a href="proof.html" aria-current="page">Proof</a>
+    <a href="mailto:techyyy000@gmail.com?subject=Watcher">Contact</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <p class="kicker">Proof</p>
+  <h1>What we can show, and what we cannot.</h1>
+  <p class="lede">There are no client case studies on this page, because there are no clients yet.
+  What exists is a working watcher, measured runs, and a method we run on our own machine first.</p>
+
+  <h2>The watcher, measured</h2>
+  <p>These are real runs against live public feeds, not a demo with invented numbers.</p>
+  <div class="figures">
+    <div class="figure"><div class="n">205</div><div class="l">postings read in one run, across two job feeds</div></div>
+    <div class="figure"><div class="n">4</div><div class="l">matched the words we cared about, on the title alone</div></div>
+    <div class="figure"><div class="n">0</div><div class="l">new the second time it ran, three minutes later</div></div>
+  </div>
+  <p>The first version of that run matched 97 of 205, because board feeds repeat the same boilerplate in
+  every description. That is what an alert tool looks like when it is useless: technically correct and
+  immediately ignored. Matching moved to titles, and 97 became 4.</p>
+
+  <h2>The silence test</h2>
+  <p>A watcher is judged on what it does not say. Everything it has shown you is stored by link, so a
+  posting reappearing in a feed, or a second run four minutes later, produces nothing. The run that
+  follows the run above said exactly that: nothing new.</p>
+
+  <h2>The page with no feed</h2>
+  <p>Most small sources are pages, not feeds. The same job reads those too: it takes the links, keeps
+  the ones whose text contains a word you gave it, and drops the navigation. Measured on a page with
+  165 links and no feed behind it: 93 links survived the navigation filter, and two of them were the
+  ones we asked for.</p>
+  <p>That last number took two attempts. The first pass kept seven, including a story about paintings,
+  because the filter looked for the letters <code>ai</code> anywhere in the text. Short words now need
+  word boundaries. Small bug, exactly the kind that turns a useful alert into a daily shrug.</p>
+
+  <h2>The seven checks in an audit</h2>
+  <p>The audit is the other half of the work: reading automation that already exists. Each check below
+  has caught a real failure in our own setup, which is the only reason we trust the list.</p>
+  <table>
+    <tr><th>Check</th><th>The question it answers</th></tr>
+    <tr><td>Scheduled work</td><td>Does every job that is supposed to run actually run, and does anything notice when one does not?</td></tr>
+    <tr><td>Failure visibility</td><td>When it fails at 03:00, who finds out, and how long after?</td></tr>
+    <tr><td>Backups</td><td>Can a restore be done from the backup, without the original machine? We check the last restore, not the last backup.</td></tr>
+    <tr><td>Credentials</td><td>Where do the keys live, who can read them, and what happens when one leaks?</td></tr>
+    <tr><td>Quiet drift</td><td>Does what is running match what the repository says should be running?</td></tr>
+    <tr><td>Cost of silence</td><td>What does each failure cost per day before anyone notices, so the fixes have an order?</td></tr>
+    <tr><td>Honest claims</td><td>Do the instructions describe what the system actually does, or what it did two years ago?</td></tr>
+  </table>
+
+  <h2>What we cannot show</h2>
+  <div class="proof">
+    <p><strong>No clients.</strong> No testimonials, no logos, no "trusted by". If that matters to you,
+    the $99 audit is the low-risk way to find out whether we are any good, and it is priced so that
+    finding out is cheap.</p>
+    <p><strong>No sub-minute watching.</strong> Fifteen minutes is the cadence. Anything faster is a
+    different, more expensive piece of engineering, and we will say so.</p>
+    <p><strong>No browser-rendered sources.</strong> If a page loads its content with JavaScript, this
+    tool sees an empty list. We tell you before the job, not after.</p>
+    <p><strong>No advice.</strong> We alert when a page changes. Whether the change applies to your
+    business is a question for your accountant or your lawyer.</p>
+  </div>
+
+  <p class="kicker">How we prove it for you</p>
+  <h2>A free week on your real source</h2>
+  <p>You name one page. We set the watcher on it, tune the filters, and send you a week of actual
+  output before any money moves. If it is noise, you say so and we part. That week is the only proof
+  that means anything, because the useful question is never "does it work" but "does it work on my
+  source".</p>
+  <p><a class="btn" href="mailto:techyyy000@gmail.com?subject=Free%20week">Name a page</a></p>
+</main>
+
+<footer><div class="wrap-wide inner">
+  <span>Quiet Watch. Small automation, fixed prices, no account to create.</span>
+  <span><a href="index.html">What we do</a> · <a href="uses.html">Where it is used</a></span>
+</div></footer>
+
+</body>
+</html>

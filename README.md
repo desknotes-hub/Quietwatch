@@ -6,7 +6,8 @@ should be judged on their own merits.
 
 ## Files
 
-- `index.html` the whole site: one page, inline CSS, no build step, no dependencies.
+- `index.html`, `uses.html`, `proof.html` the shop: three static pages sharing `assets/site.css`.
+- Colours: quiet rouge. Muted oxblood (#8a2f34) on warm paper (#faf7f2), serif headings, hairline rules.
 - `feedwatch/` (one level up in `40-products/`) the actual product being sold, tested against live feeds.
 
 ## What it says, and why
