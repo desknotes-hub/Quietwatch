@@ -3,38 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Where it sits — Quiet Watch</title>
-<meta name="description" content="Six perches for a night watcher, each with its limit printed beside it: job boards, tenders, competitor prices, rule changes, your own files, one forum.">
+<title>Quiet Watch — where it sits</title>
+<meta name="description" content="Six perches for a night watcher, each with its limit printed beside it.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070a0e">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23070a0e'/><circle cx='11' cy='16' r='3' fill='%23d9614c'/><circle cx='21' cy='16' r='3' fill='%23d9614c'/></svg>">
+<meta name="theme-color" content="#04070b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='11' cy='16' r='2.6' fill='%23ee8d73'/><circle cx='21' cy='16' r='2.6' fill='%23ee8d73'/></svg>">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
-<link rel="stylesheet" href="assets/site.css?v=9de1ea2e">
+<link rel="stylesheet" href="assets/site.css?v=056d68c6">
 </head>
-<body>
+<body style="--pan:76%;--rogue-x:3.5vw;--rogue-b:1vh;--roof:27vh">
 <a class="skip" href="#main">skip to content</a>
+<div class="city" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="rogue" aria-hidden="true"><!--rogue--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 830">
+  <!-- The watcher. One figure, drawn once, pasted into every page by tools/embed.py.
+       His eyes are the only part that moves. -->
+  <defs>
+    <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff1e2" stop-opacity=".95"/>
+      <stop offset=".16" stop-color="#ffb489" stop-opacity=".8"/>
+      <stop offset=".42" stop-color="#d9563c" stop-opacity=".33"/>
+      <stop offset="1" stop-color="#b03d2c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080e14"/><stop offset=".5" stop-color="#060b11"/>
+      <stop offset="1" stop-color="#03070b"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a151d" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0a151d" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
 
-<nav>
-  <a class="brand" href="index.html"><span class="eye"></span>Quiet Watch</a>
+  <ellipse cx="160" cy="816" rx="122" ry="13" fill="#000" opacity=".5"/>
+
+  <!-- coat: shoulders, a narrow waist, a wide hem. three widths so it is a body, not a bell -->
+  <path d="M160 244 C132 248 108 268 96 306 C84 344 80 420 74 500
+           C66 620 56 730 44 826 L276 826 C264 730 254 620 246 500
+           C240 420 236 344 224 306 C212 268 188 248 160 244 Z"
+        fill="url(#coat)"/>
+
+  <!-- shawl over the shoulders, with a V at the chest -->
+  <path d="M160 238 C126 240 100 258 86 296 C104 280 126 272 148 270 L160 302 L172 270
+           C194 272 216 280 234 296 C220 258 194 240 160 238 Z"
+        fill="#0b131b"/>
+
+  <!-- folds, so the coat has weight -->
+  <g fill="none" stroke="#16242f" stroke-linecap="round" opacity=".75">
+    <path d="M120 330 C114 420 106 540 96 664" stroke-width="1.6"/>
+    <path d="M198 340 C204 430 210 550 218 672" stroke-width="1.3" opacity=".7"/>
+    <path d="M160 306 L160 470" stroke-width="1" opacity=".5"/>
+  </g>
+
+  <!-- the hood -->
+  <path d="M160 36 C140 44 118 64 108 98 C98 132 100 184 116 236 L204 236
+           C220 184 222 132 212 98 C202 64 180 44 160 36 Z"
+        fill="#080e14"/>
+
+  <!-- inside the hood: no face, just depth -->
+  <path d="M160 76 C140 76 124 100 120 130 C116 162 124 200 136 226 L184 226
+           C196 200 204 162 200 130 C196 100 180 76 160 76 Z"
+        fill="#010407"/>
+
+  <!-- moonlight down the right edge: hood, shoulder, coat -->
+  <g fill="none" stroke="#93b3cb" stroke-linecap="round">
+    <path d="M212 98 C222 132 220 184 204 236" stroke-width="1.9" opacity=".5"/>
+    <path d="M160 36 C180 44 202 64 212 98" stroke-width="1.1" opacity=".26"/>
+    <path d="M204 236 C216 262 224 280 234 296" stroke-width="1.3" opacity=".2"/>
+    <path d="M224 308 C238 346 242 422 248 502 C256 622 266 732 278 824" stroke-width="1.5" opacity=".28"/>
+  </g>
+
+  <!-- eyes -->
+  <g class="eye-glow">
+    <circle cx="141" cy="150" r="26" fill="url(#eyeGlow)"/>
+    <circle cx="180" cy="148" r="24" fill="url(#eyeGlow)"/>
+  </g>
+  <g class="pupil">
+    <ellipse cx="141" cy="150" rx="4.1" ry="2.8" fill="#fff1e0"/>
+    <ellipse cx="141" cy="150" rx="7.4" ry="5.2" fill="#ffb489" opacity=".26"/>
+  </g>
+  <g class="pupil">
+    <ellipse cx="180" cy="148" rx="4.1" ry="2.8" fill="#fff1e0"/>
+    <ellipse cx="180" cy="148" rx="7.4" ry="5.2" fill="#ffb489" opacity=".26"/>
+  </g>
+
+  <!-- one hand out of the coat, resting on nothing -->
+  <path d="M74 512 C66 518 62 530 64 542 C66 554 74 562 82 560 C88 558 90 548 86 536 Z"
+        fill="#070d13" stroke="#22333f" stroke-width=".8" opacity=".85"/>
+
+  <rect x="0" y="700" width="320" height="130" fill="url(#mist)"/>
+</svg><!--/rogue--></div>
+<div class="parapet" aria-hidden="true"><i></i></div>
+<nav class="rail">
+  <a class="mark" href="index.html"><span class="dot"></span>Quiet Watch</a>
   <span class="spacer"></span>
-  <a class="navlink" href="index.html">the watch</a>
-  <a class="navlink on" href="uses.html">where it sits</a>
-  <a class="navlink" href="proof.html">proof</a>
-  <a class="navlink" href="mailto:techyyy000@gmail.com?subject=Watcher">contact</a>
+  <a href="watch.html">the watch</a>
+  <a href="uses.html" class="on">where it sits</a>
+  <a href="proof.html">proof</a>
+  <a class="last" href="mailto:techyyy000@gmail.com?subject=Watcher">contact</a>
 </nav>
+<main id="main" class="sheet">
 
-<header class="hero" style="min-height:58vh">
-  <div class="bg" aria-hidden="true"></div>
-  <div class="veil" aria-hidden="true"></div>
-  <div class="inner">
-    <p class="eyebrow">six perches</p>
-    <h1 style="font-size:clamp(32px,5vw,56px)">Every perch is a page someone stopped reading.</h1>
-    <p class="lede" style="max-width:52ch">Each of these is a source, a filter list and one message.
-    The limit is printed beside the example rather than buried in terms.</p>
-  </div>
-</header>
+<p class="eyebrow">where it sits</p>
+<h1>Every perch is a page someone stopped reading.</h1>
+<p class="lede">Each of these is a source, a filter list and one message. The limit is printed beside the example rather than buried in terms.</p>
 
-<main id="main" class="wrap">
   <section style="padding-top:56px">
     <div class="rows" style="border-top:0">
       <div class="row" id="jobs"><div class="n">01</div><div>
@@ -107,14 +180,9 @@
 
   <p style="padding-bottom:20px"><a class="cta" href="mailto:techyyy000@gmail.com?subject=Watcher%20setup">name a page</a>
   <a class="cta ghost" href="mailto:techyyy000@gmail.com?subject=Audit">ask about the audit</a></p>
+
+<footer>Quiet Watch · Copenhagen · small automation, fixed prices ·
+<a href="mailto:techyyy000@gmail.com?subject=Watcher">techyyy000@gmail.com</a></footer>
 </main>
-
-<footer><div class="inner">
-  <div><p class="status">Quiet Watch · where it sits</p>
-  <p>Six perches, six limits, one job. Prices agreed before work starts.</p></div>
-  <div><p><a href="index.html">the watch</a> · <a href="proof.html">proof</a></p>
-  <p><a href="mailto:techyyy000@gmail.com?subject=Watcher">techyyy000@gmail.com</a></p></div>
-</div></footer>
-
-</body>
-</html>
+<script src="assets/site.js"></script>
+</body></html>

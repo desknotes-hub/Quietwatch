@@ -10,8 +10,8 @@ import sys
 
 css = open("assets/site.css", "rb").read()
 h = hashlib.sha256(css).hexdigest()[:8]
-for page in ("index.html", "uses.html", "proof.html"):
+for page in ("index.html", "watch.html", "uses.html", "proof.html"):
     s = open(page).read()
     s = re.sub(r"assets/site\.css(\?v=[0-9a-f]+)?", "assets/site.css?v=" + h, s)
     open(page, "w").write(s)
-print(f"css hash {h} stamped into {len(sys.argv) - 1 or 3} pages")
+print(f"css hash {h} stamped into 4 pages")
