@@ -95,3 +95,30 @@ The panorama is baked to `assets/city.webp` (30 KB, was a 230 KB svg with ~2000 
 Result: 15.4 -> 60 fps, capped, at 1280x800 in software rendering.
 
 After any css edit: `python3 bump.py` (hashes the stylesheet into all four pages), then push.
+
+## The 3D watcher (in progress)
+
+The live site still uses the SVG figure. These are renders from `tools/rogue3d_cloth.py`
+(bpy + Cycles, CPU, ~2 min at 760x980 / 96 samples), working toward a painted-looking
+watcher to replace it.
+
+    LD_LIBRARY_PATH=/home/agent/3dlibs/usr/lib/x86_64-linux-gnu \
+      /home/agent/.venv-3d/bin/python tools/rogue3d_cloth.py p1
+
+What works: the head. A closed cowl with a black surface laid on its front reads as an
+opening lost in shadow, and two small ember eyes inside it carry the face. Cold key plus a
+rim plus fog give a silhouette with a lit edge.
+
+What does not, yet:
+- hands down the attempt to give the figure shoulders. Every separate garment loft meets
+  the cowl at a hard intersection, and that intersection shows as a horizontal shelf or
+  a plate across the chest. Rolling the hem, lowering it out of frame and thinning it have
+  all failed to hide it.
+- the folds. Angular radius modulation gives two or three large soft bays, not cloth ribs.
+  A finer rib needs either real cloth sim on a much denser mesh, or folds built as separate
+  strip meshes instead of one loft.
+- silhouette. Without arms, the body is a cone.
+
+Next: build the cloak out of a few overlapping panels (front left, front right, back, each
+a rolled-edge sheet) rather than one closed loft, and keep the current head. The framing
+that works is the close portrait (p1); the waist-up shot needs the panels first.

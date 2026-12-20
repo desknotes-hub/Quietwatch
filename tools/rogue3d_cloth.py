@@ -31,8 +31,8 @@ os.makedirs(OUT, exist_ok=True)
 TAG = sys.argv[1] if len(sys.argv) > 1 else "d1"
 RES = (760, 980)
 SAMPLES = 96
-FOG = 0.014
-EYE_POWER = 4.0
+FOG = 0.017
+EYE_POWER = 2.6
 TAU = math.tau
 
 
@@ -190,48 +190,48 @@ def main():
     steps = 26
     for i in range(steps):
         t = i / (steps - 1)
-        z = 1.34 - t * 1.42
-        r = 0.60 + 0.44 * t ** 0.85
+        z = 1.30 - t * 1.38
+        r = 0.520 + 0.48 * t ** 0.80
         coat_rings.append((z, r, r * 0.72, 0.0))
-    bm, _ = cape(coat_rings, 96, folds=7.0, amp=0.115, hem=0.085,
-                 skip=lambda z, d: z > 0.55 and d < 26.0 + 16.0 * clamp((1.34 - z) / 0.8), twist=2.4)
+    bm, _ = cape(coat_rings, 112, folds=9.0, amp=0.130, hem=0.090,
+                 skip=lambda z, d: z > 0.72 and d < 20.0 + 14.0 * clamp((1.26 - z) / 0.5), twist=2.4)
     add("coat", bm, cloak_mat, subdiv=2, thick=0.020)
 
-    # ---------------- the cowl fallen on the shoulders: a low collar, folds spilling over the seam
-    bun_rings = []
-    for i in range(18):
-        t = i / 17
-        z = 1.00 + t * 0.28
-        r = 0.510 - 0.245 * t ** 1.4
-        bun_rings.append((z, r, r * 0.84, 0.015))
-    bm, _ = cape(bun_rings, 96, folds=8.0, amp=0.042, hem=0.0, twist=-1.2)
-    for v in bm.verts:
-        t = clamp((v.co.z - 1.00) / 0.28)
-        a = math.atan2(v.co.y, v.co.x)
-        # sag towards the back and the sides, lift at the throat
-        v.co.z -= 0.115 * (1.0 - t) ** 1.5 * (0.7 + 0.3 * math.sin(2.4 * a + 1.2))
-        v.co.y *= 1.0 + 0.18 * (1.0 - t)
-    add("bunch", bm, hood_mat, subdiv=2, thick=0.024)
-
-    # ---------------- hood: closed shell, leaning back, its front band turned to shadow
+    # ---------------- one garment: the cowl runs from the shoulders up over the head
     hood_rings = [
-        (1.20, 0.375, 0.385, 0.00),
-        (1.32, 0.370, 0.380, 0.01),
-        (1.43, 0.352, 0.362, 0.02),
-        (1.53, 0.322, 0.336, 0.04),
-        (1.62, 0.282, 0.298, 0.07),
-        (1.70, 0.220, 0.238, 0.11),
-        (1.76, 0.145, 0.160, 0.15),
-        (1.80, 0.052, 0.070, 0.18),
+        (0.26, 1.150, 0.760, 0.05),
+        (0.46, 1.000, 0.680, 0.05),
+        (0.64, 0.860, 0.610, 0.04),
+        (0.80, 0.744, 0.548, 0.035),
+        (0.94, 0.660, 0.505, 0.030),
+        (1.06, 0.586, 0.465, 0.025),
+        (1.16, 0.512, 0.432, 0.020),
+        (1.25, 0.432, 0.404, 0.012),
+        (1.34, 0.374, 0.382, 0.012),
+        (1.44, 0.350, 0.362, 0.022),
+        (1.52, 0.324, 0.338, 0.045),
+        (1.61, 0.292, 0.306, 0.080),
+        (1.69, 0.238, 0.252, 0.120),
+        (1.74, 0.168, 0.185, 0.155),
+        (1.78, 0.060, 0.080, 0.180),
     ]
-    bm, grid = loft(hood_rings, segments=96)
+    bm, grid = loft(hood_rings, segments=112)
     for v in bm.verts:
         a = math.atan2(v.co.y, v.co.x)
-        t = clamp((v.co.z - 1.20) / 0.60)
-        k = 1.0 + 0.024 * math.sin(5.0 * a + 1.4) * (0.35 + 0.65 * t)
-        k += 0.012 * math.sin(9.0 * a - 0.8) * t
+        # t = 0 at the cowl hem, 1 at the crown
+        t = clamp((v.co.z - 0.26) / 1.52)
+        # folds live on the shoulders and fade out over the brow
+        w = clamp((1.28 - v.co.z) / 0.56)
+        k = 1.0 + (0.072 * w + 0.024) * math.sin(8.0 * a + 1.1 + 2.4 * (1.0 - t)) * (0.30 + 0.70 * w)
+        k += 0.030 * w * math.sin(13.0 * a - 0.6)
         v.co.x *= k
-        v.co.y *= k
+        v.co.y *= k * 1.02
+        peak = clamp((v.co.z - 1.56) / 0.22) ** 2 * clamp((0.25 - v.co.y) / 0.55)
+        v.co.z += 0.085 * peak
+        v.co.y -= 0.045 * peak
+        if w > 0.05:
+            # the hem sags between the shoulders, heavier at the back
+            v.co.z -= 0.130 * w ** 2.4 * (0.45 + 0.55 * math.sin(1.9 * a + 0.9))
     hood = add("hood", bm, hood_mat, subdiv=2, thick=0.030)
     bev = hood.modifiers.new("bev", "BEVEL")
     bev.width = 0.014
@@ -252,14 +252,16 @@ def main():
     rows = []
     for i in range(nu + 1):
         u = i / nu
-        z = 1.300 + u * 0.330
+        z = 1.300 + u * 0.320
         rx, ry, oy = hood_rad(z)
         # the mask tapers at brow and jaw like an opening would
-        half = math.radians(34.0 * math.sin(math.pi * (0.18 + 0.82 * u)) ** 0.5)
+        half = math.radians(31.0 * math.sin(math.pi * (0.10 + 0.90 * u)) ** 0.45)
         row = []
         for j in range(nv + 1):
             a = -math.pi / 2 - half + (2 * half) * j / nv
-            k = 1.145
+            # outer third of the patch sinks back through the cloth so the edge is a gradient
+            edge = min(1.0, min(j, nv - j) / (0.30 * nv)) ** 1.5
+            k = 1.0 + 0.105 * edge
             row.append(bm.verts.new((rx * k * math.cos(a), ry * k * math.sin(a) + oy, z)))
         rows.append(row)
     for i in range(nu):
@@ -275,8 +277,9 @@ def main():
     em.inputs["Color"].default_value = (1.0, 0.50, 0.26, 1)
     em.inputs["Strength"].default_value = EYE_POWER
     nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
-    for (x, y, z, r) in ((-0.048, -0.396, 1.496, 0.0110), (0.046, -0.402, 1.503, 0.0098)):
+    for (x, y, z, r) in ((-0.050, -0.368, 1.474, 0.0105), (0.048, -0.374, 1.482, 0.0094)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, z))
+        bpy.context.object.scale = (1.15, 0.8, 0.62)
         bpy.context.object.data.materials.append(eye_mat)
         bpy.ops.object.shade_smooth()
 
@@ -292,14 +295,14 @@ def main():
         o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
     # raking key: from his left, low and far round, so it crosses the cloak rather than facing it
-    area((-2.8, -2.2, 2.1), (-0.10, 0.30, 0.85),
-         190.0, (0.66, 0.78, 1.0), 0.7)
+    area((-2.9, -1.9, 2.2), (-0.10, 0.20, 1.10),
+         300.0, (0.66, 0.78, 1.0), 1.0)
     # cold rim from behind his right: the moon doing the silhouette
     area((3.4, 3.6, 3.2), (0.15, 0.10, 1.20),
-         760.0, (0.55, 0.72, 1.0), 3.0)
+         800.0, (0.52, 0.70, 1.0), 2.6)
     # a whisper of sky from above-front, just enough to keep the hood crown from going flat
     area((0.4, -3.2, 4.4), (0.0, 0.0, 1.10),
-         14.0, (0.60, 0.72, 0.92), 4.0)
+         11.0, (0.60, 0.72, 0.92), 4.0)
 
     # ---------------- fog
     fm = bpy.data.materials.new("fog")
@@ -320,10 +323,10 @@ def main():
 
     # ---------------- camera: waist up, off centre, hem below frame
     cam_d = bpy.data.cameras.new("cam")
-    cam_d.lens = 122
+    cam_d.lens = 320
     cam = bpy.data.objects.new("cam", cam_d)
     sc.collection.objects.link(cam)
-    cam.location = (0.26, -7.8, 1.12)
+    cam.location = (0.0, -8.4, 1.50)
     cam.rotation_euler = (math.radians(90), 0, 0)
     sc.camera = cam
 
