@@ -353,3 +353,25 @@ last sweep. That is stated in NOTES.md rather than hidden.
   `bump.py` hashes `site.js` as well as the stylesheet now, for the same cache reason. Checked over
   http (not file://, where fetch would fail silently): panel and rail both render from the live feed,
   no console errors, and all five pages stay clean at 360, 390, 768, 1024, 1280 and 1920.
+
+## One lamp, one place (2026-12-20, late)
+
+Jonas: keep the lamp post in the same spot on every screen and looking the same, and if it ever differs
+it should be obvious why, like the light being on.
+
+It stood at `left:20vw; height:76vh` on the four content pages and `left:7vw; height:88vh` on the hub, so
+walking from the hub into a page moved a fixed object for no reason a reader could name. Now:
+
+- `.lamp` carries the only geometry: `left:7vw; bottom:-6vh; height:88vh`, one image, one dim glow. The
+  `hub-lamp` and `hub-scan` variants are gone from the CSS and the markup.
+- The only difference left is the light. `body[data-lamp="lit"]` warms and brightens it; it comes on while
+  you are choosing where to go, on the hub's index and in the rail of every inside page alike.
+- `.scan` runs at the same opacity everywhere, `.42`; the hub had it at `.35` and the pages at `.5`.
+
+Measured, not eyeballed: at 1280, 1024 and 1440 the lamp's box is identical on `index`, `watch`, `uses`
+and `proof` (1280 -> 90,144 352x704; 1024 -> 41,208 320x640; 1440 -> 101,144 352x704). `demo.html` is the
+room and has no lamp at all; it is the one page that is deliberately a different thing.
+
+Also worth knowing: an early pass thought the hub's menu rows were indented, 13px per row. Pixel-scanning
+the render put every row's number at x=423 and every title at x=474. The diagonal was the dotted leaders,
+which start after titles of different lengths. Nothing was misaligned; the eye was.

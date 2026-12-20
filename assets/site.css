@@ -305,16 +305,24 @@ footer a{color:var(--muted)}
 .post .now b{display:block;font-family:var(--mono);font-size:19px;letter-spacing:-.01em;color:var(--ink);
   margin-top:4px;font-weight:400}
 /* the slow look: one faint band crossing the city every 90 seconds */
-.scan{position:fixed;left:0;right:0;top:-30vh;height:30vh;z-index:3;pointer-events:none;opacity:.5;
+.scan{position:fixed;left:0;right:0;top:-30vh;height:30vh;z-index:3;pointer-events:none;opacity:.42;
   background:linear-gradient(180deg,transparent,rgba(150,185,215,.055) 62%,rgba(150,185,215,.11) 82%,transparent);
   animation:scan 90s linear infinite}
 @keyframes scan{from{transform:translate3d(0,-20vh,0)}to{transform:translate3d(0,120vh,0)}}
 @media(prefers-reduced-motion:reduce){.scan{display:none}}
 @media(max-width:860px){.post{display:none}.scan{display:none}}
 
-/* the lamp post: the one object standing in the left column, so it is not a balcony with nobody on it */
-.lamp{position:fixed;left:20vw;bottom:-4vh;height:76vh;width:auto;z-index:2;pointer-events:none;
-  opacity:.94;filter:drop-shadow(0 0 40px rgba(120,160,196,.06))}
+/* the lamp post: one object, one place, on every page.
+
+   It used to stand at 20vw/76vh on the inside pages and 7vw/88vh on the hub, so moving between pages
+   shifted it for no reason a reader could name. Geometry now lives here and nowhere else: same left
+   edge, same height, same grounding, same dim glow. The only thing that changes between pages is
+   whether the light is on, and it is on when you are choosing where to go. */
+.lamp{position:fixed;left:7vw;bottom:-6vh;height:88vh;width:auto;z-index:2;pointer-events:none;
+  opacity:.9;transition:filter .5s ease,opacity .5s ease;
+  filter:drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
+/* lit: the same lamp, warmer and brighter. Nothing about its position moves. */
+body[data-lamp="lit"] .lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
 @media(max-width:860px){.lamp{display:none}}
 
 /* the small labels above sections were inheriting body type, which made them read as stray sentences */
@@ -325,11 +333,8 @@ footer a{color:var(--muted)}
   color:var(--muted);margin:0 0 14px}
 .stamp em{color:var(--ink-2);font-style:normal}
 
-/* the hub keeps its own composition: the lamp stands further left and taller, because the copy
-   column starts at 33vw and the list runs to about 78vw */
-.hub-lamp{left:7vw;height:88vh;bottom:-6vh;opacity:.9}
-.hub-scan{opacity:.35}
-@media(max-width:1100px){.hub-lamp{left:2vw;height:76vh}}
+/* the hub keeps its own composition in the copy column; the lamp is shared with every other page */
+@media(max-width:1100px){.lamp{left:4vw;height:80vh}}
 
 /* the rail: numbers on the inside pages, and on the hub only a status line, because the index list
    underneath is already the menu and the rail was saying everything twice */
@@ -342,8 +347,6 @@ footer a{color:var(--muted)}
 .hubrail .status::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
   background:#7fb08a;box-shadow:0 0 8px rgba(127,176,138,.6);margin-right:9px;vertical-align:1px}
 
-/* the lamp is the one fixed thing on the hub: the copy moves under it, the light reacts */
-.hub-lamp{transition:filter .5s ease,opacity .5s ease;
-  filter:drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
-body[data-lamp="lit"] .hub-lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
+/* the sweep of light is the same on every page too: the hub ran it at .35 and the inside pages at .5,
+   another difference with no reason behind it. Set in the .scan rule above. */
 @media(max-width:600px){.hubrail .status{display:none}}

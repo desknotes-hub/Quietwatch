@@ -67,10 +67,11 @@
     a.addEventListener("blur", function () { doc.style.setProperty("--gaze", "1"); });
   });
 
-  /* ---- the hub: the street stays still and the lamp answers the pointer ----
-     The pan preview used to slide the whole city under the lamp, which read as the lamp drifting.
-     One fixed object is the whole idea, so the lamp is what reacts now. */
-  var rows = document.querySelectorAll(".idx");
+  /* ---- the light, not the lamp, is what reacts ----
+     The lamp stands in one place on every page. The only difference between pages is whether its light
+     is on, and it comes on while you are choosing where to go, on the hub index and in the rail alike.
+     The pan preview used to slide the city under it, which read as the lamp drifting. */
+  var rows = document.querySelectorAll(".idx, .rail a, .index a");
   [].forEach.call(rows, function (a) {
     a.addEventListener("pointerenter", function () { document.body.dataset.lamp = "lit"; });
     a.addEventListener("pointerleave", function () { delete document.body.dataset.lamp; });
