@@ -460,3 +460,27 @@ exactly this. Now:
   one lie on the page a visitor could not check.
 - `.post .inner` got a faint left-to-right scrim, because the lamp pole now runs through the numbers
   and the numbers have to win.
+
+## No more pointer light, and the hub shows something instead of describing it (2026-12-20, later still)
+
+Jonas: "just blocks of text seems very boring, also theres a colum of light to the left for some
+reason". Both were fair.
+
+- **The column of light was `.cone`.** A 600px layer of screen-blended light that followed the cursor,
+  left over from the figure work. With no pointer it parked wherever the cursor last was and read as an
+  unexplained light standing in the street. Removed from all five pages, with its rAF loop and its CSS.
+  The lamp post is now the only light on the page.
+- **The lamp was also too bright.** `brightness(1.7)`, which I put there this evening to make the pole
+  read, turned the pole into a luminous column. Down to 1.08: a dark post with a thin cold edge, a lit
+  head, and the halo doing the work.
+- **The hub shows one real thing.** `.catch` is the last line the watch actually caught, from
+  `proof/events.jsonl`: the hour, the source, the line itself, and how many lines came and went that
+  hour with only one surviving the filter. One line of real output says what three paragraphs of
+  description were saying, and it changes every time the watcher finds something.
+- The hub's prose is down from four paragraphs to two: the price and the browser caveat in one, the
+  four links and the ask in the other.
+- `hub_live.py` bakes the block between `<!--CATCH-->` markers; `site.js` refreshes it from
+  `proof/live.json` (`catch` key) so the page updates without a push.
+
+Still open, and Jonas's call: the lamp post itself. It is atmosphere, not content, and the hub now has
+a real object a few inches to its right. Either it earns its place or it comes off.

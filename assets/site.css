@@ -60,13 +60,9 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 @keyframes drift{from{transform:translate3d(-3.5%,0,0)}to{transform:translate3d(3.5%,0,0)}}
 @media(prefers-reduced-motion:reduce){.fog{animation:none}}
 
-/* the lamp the visitor holds. screen blend, so it adds light and nothing else. */
-.cone{position:fixed;width:600px;height:600px;left:0;top:0;z-index:2;pointer-events:none;
-  border-radius:50%;mix-blend-mode:screen;will-change:transform;
-  background:
-    radial-gradient(closest-side,rgba(196,222,246,.30),rgba(150,180,208,.13) 46%,transparent 70%),
-    radial-gradient(closest-side,rgba(226,240,252,.16),transparent 42%);
-  transform:translate3d(-999px,-999px,0)}
+/* the pointer light is gone. It was a 600px layer of light that followed the cursor, left over from
+   the figure that used to stand in the street. With the lamp post lit it read as a second, unexplained
+   light sitting wherever the cursor last was, so it came out. The lamp is the only light on the page. */
 
 /* ---------------------------------------------------------------- top rail */
 .rail{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:22px;
@@ -96,6 +92,20 @@ main.note::before{content:"";position:absolute;inset:-8% -6% -4% 4%;z-index:-1;p
   letter-spacing:-.01em;color:var(--ink);margin:0 0 .8em;max-width:20ch}
 .note .body{font-family:var(--serif);font-size:16.5px;line-height:1.66;color:var(--ink-2);
   margin:0 0 1.05em;max-width:44ch}
+/* the thing it caught: one real line from the watcher's own event log, sitting on the page as an
+   object rather than described in a paragraph. Baked by hub_live.py, refreshed from proof/live.json. */
+.catch{margin:30px 0 30px;padding:2px 0 2px 20px;border-left:1px solid rgba(190,207,224,.18);
+  max-width:520px}
+.catch .ct{display:flex;align-items:center;gap:9px;margin:0 0 9px;font-family:var(--mono);font-size:9px;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--ember);flex:0 0 auto;
+  box-shadow:0 0 9px rgba(217,97,76,.75)}
+.catch .cq{margin:0;font-family:var(--serif);font-size:clamp(20px,1.9vw,26px);line-height:1.3;
+  color:var(--ink);text-wrap:balance}
+.catch .cf{margin:11px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted)}
+.catch .cn{margin:12px 0 0;font-family:var(--serif);font-size:14.5px;line-height:1.5;color:var(--ink-2);
+  font-style:italic}
 .note .body a{color:var(--ink);border-bottom:1px solid rgba(190,207,224,.42)}
 .note .body a:hover{color:var(--ember-soft);border-bottom-color:var(--ember-soft)}
 @media(min-width:861px){body.hubpage{height:100vh;overflow:hidden}}
@@ -238,7 +248,6 @@ footer a{color:var(--muted)}
 @media(max-width:860px){
   .rail{padding:11px 16px;font-size:9px;letter-spacing:.16em;gap:14px}
   .rail a:not(.mark):not(.last){display:none}
-  .cone{display:none}
   .fog{height:34vh;filter:blur(12px)}
   .fog.b{height:18vh;filter:blur(22px)}
   .hub{padding:96px 26px 9vh 22px;justify-content:center}
@@ -319,7 +328,7 @@ footer a{color:var(--muted)}
    whether the light is on, and it is on when you are choosing where to go. */
 .lamp{position:fixed;left:7vw;bottom:-6vh;height:88vh;width:auto;z-index:2;pointer-events:none;
   opacity:.9;transition:filter .5s ease,opacity .5s ease;
-  filter:brightness(1.7) contrast(1.06) drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.10))}
+  filter:brightness(1.08) contrast(1.04) drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
 /* lit: the same lamp, warmer and brighter. Nothing about its position moves. */
 body[data-lamp="lit"] .lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
 

@@ -93,6 +93,30 @@ def block(runs):
     return "\n".join(out), len(seen), latest, data
 
 
+def caught():
+    """The last thing the watch actually caught, as the mail would have said it.
+
+    The hub used to describe this in a paragraph. One real line, with the source and the hour on it,
+    says the same thing and cannot be flattered. Falls back to a held line when nothing has passed the
+    filter yet, and says which of the two it is."""
+    ev = rows(os.path.join(PROOF, "events.jsonl"))
+    if not ev:
+        return None
+    passed = [e for e in ev if e.get("sent")]
+    e = (passed or ev)[-1]
+    sent = bool(e.get("sent"))
+    line = (e["sent"][0] if sent else (e.get("held") or [""])[0])
+    added, removed = int(e.get("added") or 0), int(e.get("removed") or 0)
+    if sent:
+        note = "%d lines came and went that hour. one matched the filter." % (added + removed)
+    elif added or removed:
+        note = "%d lines came and went that hour. the filter let none of them through." % (added + removed)
+    else:
+        note = "nothing arrived that hour."
+    return {"src": e.get("src", ""), "at": local(e.get("t", "")),
+            "line": line, "sent": sent, "note": note}
+
+
 def main():
     runs = rows(os.path.join(PROOF, "runs.jsonl"))
     live, n_src, latest, data = block(runs)
@@ -143,6 +167,20 @@ def main():
                 body = head + m0 + value + m1 + tail
         open(page_path, "w").write(body)
 
+    c = caught()
+    if c:
+        word = "sent" if c["sent"] else "held back"
+        html_block = (
+            '  <p class="ct"><span class="cdot"></span>%s %s &middot; %s</p>\n'
+            '  <p class="cq">%s</p>\n'
+            '  <p class="cf">%s</p>\n'
+            % (word, c["at"], html.escape(c["src"]), html.escape(c["line"]), html.escape(c["note"])))
+        b0, b1 = "<!--CATCH:START-->", "<!--CATCH:END-->"
+        if b0 in page and b1 in page:
+            head, rest = page.split(b0, 1)
+            _, tail = rest.split(b1, 1)
+            page = head + b0 + "\n" + html_block + "  " + b1 + tail
+
     r0, r1 = "<!--WATCH-RAIL:START-->", "<!--WATCH-RAIL:END-->"
     if r0 in page and r1 in page:
         pre, rest = page.split(r0, 1)
@@ -154,7 +192,7 @@ def main():
     open(PAGE, "w").write(page)
     feed = {"generated": last, "sweeps": sweeps, "changes": changed,
             "pages": n_src, "last": local(last), "rows": data,
-            "checks": checks, "sent": sent, "armed": armed}
+            "checks": checks, "sent": sent, "armed": armed, "catch": c}
     with open(os.path.join(PROOF, "live.json"), "w") as f:
         json.dump(feed, f, indent=1)
     print("hub_live: %d sources, %d sweeps, last %s" % (n_src, sweeps, local(last)))

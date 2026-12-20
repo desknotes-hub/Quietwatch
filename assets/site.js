@@ -3,39 +3,9 @@
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---- the lamp, and the figure it finds ----
-     One 600px layer of light, moved with translate3d on a rAF tick. The tick stops when the
-     pointer settles, so an idle page renders nothing. */
-  var cone = document.querySelector(".cone");
-  var lx = 0, ly = 0, tx = 0, ty = 0, lpx = -999, lpy = -999;
-  var running = false, idle = 0;
-
-  function frame() {
-    var dx = tx - lx, dy = ty - ly;
-    lx += dx * 0.14; ly += dy * 0.14;
-    if (cone) cone.style.transform = "translate3d(" + (lx - 300).toFixed(1) + "px," + (ly - 300).toFixed(1) + "px,0)";
-    if (Math.abs(dx) + Math.abs(dy) > 0.4) requestAnimationFrame(frame);
-    else { running = false; }
-  }
-
-  function lamp(x, y) {
-    tx = x; ty = y;
-    if (!running) { running = true; requestAnimationFrame(frame); }
-  }
-
-  if (!reduce) {
-    window.addEventListener("pointermove", function (e) {
-      var d = Math.hypot(e.clientX - lpx, e.clientY - lpy);
-      lpx = e.clientX; lpy = e.clientY;
-      if (d < 3) return;
-      lamp(e.clientX, e.clientY);
-    }, { passive: true });
-    window.addEventListener("pointerdown", function (e) { lamp(e.clientX, e.clientY); }, { passive: true });
-    lamp(innerWidth * 0.5, innerHeight * 0.46);
-  } else if (cone) {
-    cone.style.opacity = "0";
-  }
-
+  /* ---- no pointer light ----
+     The 600px layer that followed the cursor was removed with the figure it was built for. The lamp
+     post is the only light, and only its bulb changes: it warms while you are choosing where to go. */
 
   /* ---- the post: a real clock to the next sweep, and the last day of them ---- */
   var cd = document.getElementById("cd");
@@ -109,6 +79,18 @@
         live.innerHTML = html;
         var rail = document.querySelector(".hubrail .status");
         if (rail) rail.innerHTML = "watching <b>" + d.pages + "</b> pages &middot; last look <b>" + d.last + "</b>";
+        /* the caught line, from the same feed. The baked copy stays if this fails. */
+        var catchBox = document.querySelector(".catch");
+        if (catchBox && d.catch && d.catch.line) {
+          var ct = catchBox.querySelector(".ct");
+          var cq = catchBox.querySelector(".cq");
+          var cf = catchBox.querySelector(".cf");
+          if (ct) ct.innerHTML = '<span class="cdot"></span>' + (d.catch.sent ? "sent " : "held back ") +
+                                 d.catch.at + " &middot; " + d.catch.src;
+          if (cq) cq.textContent = d.catch.line;
+          if (cf) cf.textContent = d.catch.note;
+        }
+
         /* the post on the inside pages reads the same log as the hub panel. It used to print 576 checks
            and "6 pages armed" from markup written by hand, on a site whose whole claim is that the
            numbers are the watcher's own. */

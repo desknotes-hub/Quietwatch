@@ -20,7 +20,7 @@ build notes; this holds the current picture.
 
 | file | role | state |
 |---|---|---|
-| `index.html` | hub: headline, five-row index, lamp, live watcher panel, minimal rail | current |
+| `index.html` | hub: one statement, the last line the watch caught, live watcher panel, lamp | current |
 | `watch.html` | the argument: three parts, claims, rate card, why not a monitoring tool, who it is for | current |
 | `uses.html` | six perches (job boards, tenders, prices, rules, files, community) with limits printed | strongest page, untouched |
 | `proof.html` | honest evidence: live watcher log at the top, dated measured runs, seven audit checks, four refusals | current, rebuilt today |
