@@ -119,6 +119,21 @@ What does not, yet:
   strip meshes instead of one loft.
 - silhouette. Without arms, the body is a cone.
 
+_Update, e-series._ These three notes are now in: the values came down (key 105, rim 540,
+exposure -0.45, cloth base ~0.004), the face is recessed instead of laid on top, and the cowl
+has a rolled edge.
+
+How the head is built now, because it took a few wrong turns:
+- the cowl is a closed loft with an elliptical hole cut in the front;
+- a tube is swept round that hole to make the rolled edge, thickest at the jaw, thinnest at
+  the brow. Its only job is to cover the cut, which is what was showing as a shelf before;
+- a lining loft at 0.93 of the cowl radius sits inside so nothing but shadow shows through;
+- the hood's solidify writes the lining material to the inner shell and the rim
+  (`material_offset`), so the inside of the cowl is black rather than lit cloth;
+- the eyes are two small emitters at the lining surface, deliberately unequal.
+
+`renders/watcher-e21.png` (also `watcher-best.png`) is the current best frame.
+
 Next: build the cloak out of a few overlapping panels (front left, front right, back, each
 a rolled-edge sheet) rather than one closed loft, and keep the current head. The framing
 that works is the close portrait (p1); the waist-up shot needs the panels first.
