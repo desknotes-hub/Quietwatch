@@ -132,7 +132,13 @@ How the head is built now, because it took a few wrong turns:
   (`material_offset`), so the inside of the cowl is black rather than lit cloth;
 - the eyes are two small emitters at the lining surface, deliberately unequal.
 
-`renders/watcher-e21.png` (also `watcher-best.png`) is the current best frame.
+f-series, for menace: the opening is narrower and taller with a pointed brow, the rolled edge is
+thinner at the brow and heavier at the jaw, the crown is pulled into a peak that leans back, the
+cowl has creases, the material is wool not silk (sheen 0.38), the key sits further round the side
+so the brow shadows the eyes, and the camera is a little below eye line. The lining is a pure
+diffuse black, so it cannot catch a highlight.
+
+`renders/watcher-f16.png` (also `watcher-best.png`) is the current best frame.
 
 Next: build the cloak out of a few overlapping panels (front left, front right, back, each
 a rolled-edge sheet) rather than one closed loft, and keep the current head. The framing
