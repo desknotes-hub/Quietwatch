@@ -20,7 +20,7 @@ build notes; this holds the current picture.
 
 | file | role | state |
 |---|---|---|
-| `index.html` | hub: headline, five-row index, lamp, minimal rail with live status | current |
+| `index.html` | hub: headline, five-row index, lamp, live watcher panel, minimal rail | current |
 | `watch.html` | the argument: three parts, claims, rate card, why not a monitoring tool, who it is for | current |
 | `uses.html` | six perches (job boards, tenders, prices, rules, files, community) with limits printed | strongest page, untouched |
 | `proof.html` | honest evidence: live watcher log at the top, dated measured runs, seven audit checks, four refusals | current, rebuilt today |
@@ -38,8 +38,11 @@ A real watcher, independent of the demo page:
   GOV.UK announcements.
 - `tools/proofstats.py` — turns `proof/runs.jsonl` + `proof/events.jsonl` into `proof/stats.json` and rewrites
   the live section of `proof.html` between `<!--PROOF-LIVE:START-->` and `<!--PROOF-LIVE:END-->`.
+- `tools/hub_live.py` — reads `proof/runs.jsonl` and rewrites two marked blocks in `index.html`: the
+  rail's status line and the hub's live panel (four sources, last look, state, "held back" count). The
+  page cannot claim a number the log does not support.
 - **Cron** (user crontab, verified installed):
-  - `*/10 * * * *` → `tools/watchproof.py --once`
+  - `*/10 * * * *` → `tools/watchproof.py --once && tools/hub_live.py`
   - `7 * * * *` → `tools/proofstats.py`
 - Output: `proof/runs.jsonl` (one line per source per sweep), `proof/events.jsonl` (one line per detected
   change), `proof/state.json` (snapshots, gitignored), `proof/watch.log`.
@@ -94,9 +97,12 @@ Price against an hour of a VA, not against Visualping.
 
 ## 7. Known wrong, or unfinished
 
-- **The hub says "watching 6 pages"; the real watcher runs four.** Two different numbers on one site.
-- **Mobile loses the lamp post, the countdown and the sweep** below 860px, so the front page is a different
-  design on a phone.
+- **The hub's live panel shows the time of the last build, and the live site only updates on a push.** The
+  watcher runs every 10 minutes and `hub_live.py` runs with it, so the local page is always true; Pages
+  shows whatever was true when someone last pushed. Say so, or push more often, before quoting the time.
+- **Mobile still loses the lamp post and the sweep graphics** below 860px. The hub's live panel replaced
+  the old countdown there, so the phone page now has real content in that space, but it is not the same
+  design.
 - **Currency and market are unresolved.** Statistics are UK, prices are in dollars, the footer says
   Copenhagen. Pick one.
 - **`proof.html` dates its measured runs 19 December 2026** because the proof page was written then; the runs
@@ -108,8 +114,8 @@ Price against an hour of a VA, not against Visualping.
 
 ## 8. Next, in the order I would do it
 
-1. Make the hub's "watching N pages" true, or drop the number.
-2. Put the lamp back on mobile, smaller and dimmer.
+1. Put the lamp back on mobile, smaller and dimmer.
+2. Push after a sweep, or make the panel's time label say "as of last publish".
 3. Let the watcher run a week, then rewrite `proof.html` around what actually happened, including the misses.
 4. Send the ten outreach messages, rewritten toward bookkeepers (`40-products/outreach.md`).
 5. Content rewrite in the order: `watch`, then `index`, then `uses` labels, then `proof` prose.

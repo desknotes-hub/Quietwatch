@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Rewrite the hub's live panel and status line from the watcher's own log.
+
+The hub used to say "watching 6 pages" while the watcher ran four, which is the kind of number a
+reader cannot check and a seller should not print. This derives both the count and the per-source
+state from proof/runs.jsonl, so the page cannot drift from the thing it is describing.
+
+Writes between <!--WATCH-LIVE:START--> and <!--WATCH-LIVE:END--> in index.html, and between
+<!--WATCH-RAIL:START--> and <!--WATCH-RAIL:END--> in the same file. Absolute clock times only: an
+"3 min ago" written at build time is a lie by the next sweep. Cron runs it right after each sweep.
+"""
+import html
+import json
+import os
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+PROOF = os.path.join(ROOT, "proof")
+PAGE = os.path.join(ROOT, "index.html")
+
+NAMES = {
+    "hn": "Hacker News",
+    "govstats": "GOV.UK statistics",
+    "remoteok": "RemoteOK feed",
+    "govann": "GOV.UK announcements",
+}
+ORDER = ["hn", "govstats", "remoteok", "govann"]
+
+
+def rows(path):
+    if not os.path.exists(path):
+        return []
+    out = []
+    for line in open(path):
+        line = line.strip()
+        if line:
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    return out
+
+
+def local(stamp):
+    """The log is UTC; the page is read in the shop's own timezone."""
+    try:
+        return time.strftime("%H:%M", time.localtime(
+            time.mktime(time.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")) - time.timezone))
+    except ValueError:
+        return "--:--"
+
+
+def state_of(run):
+    if run is None:
+        return ("new", "no look yet")
+    if run.get("result") == "error":
+        return ("err", "fetch failed")
+    if run.get("result") == "changed":
+        held = run.get("held", 0)
+        sent = run.get("sent", 0)
+        if sent and held:
+            return ("hot", f"{sent} sent, {held} held")
+        if sent:
+            return ("hot", f"{sent} sent")
+        return ("hot", f"{held} held back")
+    if run.get("result") == "baseline":
+        return ("new", "baselined")
+    return ("ok", "quiet")
+
+
+def block(runs):
+    latest = {}
+    for r in runs:
+        sid = r.get("src")
+        if sid and (sid not in latest or r.get("t", "") >= latest[sid].get("t", "")):
+            latest[sid] = r
+    seen = [s for s in ORDER if s in latest] + [s for s in latest if s not in ORDER]
+    out = []
+    for sid in seen:
+        run = latest.get(sid)
+        cls, text = state_of(run)
+        out.append(
+            '    <li class="%s"><b>%s</b><i>%s</i><span>%s</span></li>'
+            % (cls, html.escape(NAMES.get(sid, sid)), local(run.get("t", "")) if run else "--:--",
+               html.escape(text)))
+    if not out:
+        out.append('    <li class="new"><b>waiting</b><i>--:--</i><span>no sweep logged yet</span></li>')
+    return "\n".join(out), len(seen), latest
+
+
+def main():
+    runs = rows(os.path.join(PROOF, "runs.jsonl"))
+    live, n_src, latest = block(runs)
+    last = max((r.get("t", "") for r in runs), default="")
+    sweeps = len({r.get("t") for r in runs})
+    changed = len([r for r in runs if r.get("result") == "changed"])
+
+    page = open(PAGE).read()
+    start, end = "<!--WATCH-LIVE:START-->", "<!--WATCH-LIVE:END-->"
+    if start not in page or end not in page:
+        raise SystemExit("hub_live: markers missing in index.html")
+    head, rest = page.split(start, 1)
+    _, tail = rest.split(end, 1)
+
+    foot = ('    <li class="sum"><b>%d looks</b><i>%s</i><span>%d changes seen</span></li>'
+            % (sweeps, local(last), changed))
+    page = head + start + "\n" + live + "\n" + foot + "\n  " + end + tail
+
+    r0, r1 = "<!--WATCH-RAIL:START-->", "<!--WATCH-RAIL:END-->"
+    if r0 in page and r1 in page:
+        pre, rest = page.split(r0, 1)
+        _, post = rest.split(r1, 1)
+        rail = ('watching <b>%d</b> pages &middot; last look <b>%s</b>'
+                % (n_src or 0, local(last)))
+        page = pre + r0 + rail + r1 + post
+
+    open(PAGE, "w").write(page)
+    print("hub_live: %d sources, %d sweeps, last %s" % (n_src, sweeps, local(last)))
+
+
+if __name__ == "__main__":
+    main()

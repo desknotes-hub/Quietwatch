@@ -324,3 +324,26 @@ apology, and it belongs in a footnote, not a headline.
   contact. The numbered list below is the navigation.
 - **Inside pages get numbered rail items** (01 the watch, 02 where it sits, 03 proof, 04 the room), with
   the current page's number in ember. Numbers match the hub index, so the two navigations agree.
+
+## The hub stops lying, and the phone page stops being clipped (2026-12-20, evening)
+
+Jonas's note was that the layout still reads as dead space and that he wants objects and life rather
+than more prose. Three changes, all of them fixes before they are features.
+
+- **The live panel.** The upper-right of the hub was empty. It now carries the watcher's own log:
+  four sources, the clock time of their last look, quiet or changed, and "54 held back" in ember when
+  a sweep found something the filter stopped. Built by `tools/hub_live.py` from `proof/runs.jsonl`
+  after every sweep, so the hub cannot print a number the log does not support. The rail's status line
+  comes from the same function: it said "watching 6 pages" while the watcher ran four.
+- **Quantities, not adjectives.** One number per row, absolute clock times only. "3 min ago" written
+  at build time is a lie by the next sweep.
+- **Two layout bugs found by rendering rather than reasoning.** The fog layers ran 200px past the
+  right edge, so every page was 77px too wide at 1280 and 23px at 390; and `html,body{height:100%}`
+  locked the phone page to 844px, which put rows 03-05 and the price line below an unscrollable edge.
+  Fixed with `overflow-x:hidden` on `html` and `min-height` on `body`; checked at 360, 390, 768, 1024,
+  1280 and 1920 across all five pages: no overflow, nothing clipped.
+- Removed the three `nth-of-type` padding rules that indented rows 02-04 by 9, 19 and 29px. It read as
+  a mistake, because it was one.
+
+Publishing is still a manual `git push`, so the live page shows the time of the last push, not of the
+last sweep. That is stated in NOTES.md rather than hidden.

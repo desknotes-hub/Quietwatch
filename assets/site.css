@@ -11,7 +11,8 @@
   --hair:rgba(190,207,224,.17);
 }
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{min-height:100%}
+html{overflow-x:hidden;height:100%}
 body{margin:0;background:var(--night);color:var(--ink);font:18px/1.62 var(--serif);
   -webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--ember-soft);text-decoration:none;border-bottom:1px solid rgba(238,141,115,.3)}
@@ -104,14 +105,45 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
   transition:color .18s ease,transform .22s ease;transform-origin:0 50%}
 .idx .dots{align-self:end;margin-bottom:.42em;border-bottom:1px dotted rgba(190,207,224,.24)}
 .idx .s{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
-.idx:nth-of-type(2){padding-left:.7vw}
-.idx:nth-of-type(3){padding-left:1.5vw}
-.idx:nth-of-type(4){padding-left:2.3vw}
 .idx:hover{padding-left:1.6vw}
 .idx:hover .t{color:var(--ember-soft)}
 .idx:hover .s{color:var(--ink)}
 .hub .fine{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
   color:var(--muted);margin:2.6vh 0 0}
+
+/* the watcher's own log, printed where the page used to be empty.
+   Real rows from proof/runs.jsonl, rewritten by tools/hub_live.py after every sweep. */
+.watchsheet{position:absolute;right:7vw;top:13vh;width:19vw;min-width:238px;max-width:300px;
+  font-family:var(--mono);z-index:6}
+.watchsheet .wh{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:9px;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.livedot{width:5px;height:5px;border-radius:50%;background:#7fb08a;
+  box-shadow:0 0 9px rgba(127,176,138,.7);animation:breathe 5.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+.wl{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
+.wl li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;
+  border-bottom:1px solid rgba(190,207,224,.10);font-size:9.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-2)}
+.wl li b{font-weight:400;color:var(--ink);position:relative;padding-left:13px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.wl li b::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.65}
+.wl li.ok b::before{background:#7fb08a}
+.wl li.hot b::before{background:var(--ember);box-shadow:0 0 8px rgba(217,97,76,.8)}
+.wl li.err b::before{background:#c2563f}
+.wl li i{font-style:normal;color:var(--muted);letter-spacing:.12em}
+.wl li span{grid-column:1 / -1;color:var(--muted);letter-spacing:.13em;font-size:9px}
+.wl li.hot span{color:var(--ember-soft)}
+.wl li.sum{border-bottom:0;border-top:1px solid var(--hair);color:var(--muted);margin-top:2px}
+.wf{margin:10px 0 0;font-size:8.5px;line-height:1.6;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted)}
+.wf a{border-bottom:0;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.wf a:hover{color:var(--ember-soft)}
+@media(max-width:1100px){.watchsheet{width:22vw}}
+@media(max-width:860px){
+  .watchsheet{position:static;width:auto;min-width:0;max-width:420px;margin:26px 0 0}
+  .wl li{font-size:10px}
+}
 
 /* ---------------------------------------------------------------- inside pages
    The street changes, the sheet is lit like a window you are reading through. */
@@ -314,3 +346,4 @@ footer a{color:var(--muted)}
 .hub-lamp{transition:filter .5s ease,opacity .5s ease;
   filter:drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
 body[data-lamp="lit"] .hub-lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
+@media(max-width:600px){.hubrail .status{display:none}}
