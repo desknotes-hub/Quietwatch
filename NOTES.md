@@ -116,9 +116,16 @@ Price against an hour of a VA, not against Visualping.
 
 ## 8. Next, in the order I would do it
 
-1. Put the lamp back on mobile, smaller and dimmer.
+1. **Deferred on 2026-12-20:** the lamp on mobile. Jonas is not worried about the phone layout for now,
+   so this waits behind the content and outreach work.
 2. Say "as of" beside the panel's clock so a reader knows the file is from the last deploy.
 3. Let the watcher run a week, then rewrite `proof.html` around what actually happened, including the misses.
 4. Send the ten outreach messages, rewritten toward bookkeepers (`40-products/outreach.md`).
 5. Content rewrite in the order: `watch`, then `index`, then `uses` labels, then `proof` prose.
 6. Decide currency and beachhead market, then sweep prices and copy.
+
+## 9. Deployed
+
+- 2026-12-20 21:00 — pushed to `main` at `fd2442e` and checked on the live URL, not just locally: all
+  five pages 200, `proof/live.json` 200, the panel fills from the feed over the network, no console
+  errors, page exactly 1280x800. The hub now prints four sources, real look times and "61 held back".
