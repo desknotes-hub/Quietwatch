@@ -1,5 +1,9 @@
 # Quiet Watch
 
+**Current state, what is running, open problems: see [NOTES.md](NOTES.md).**
+This file is the long build log, newest at the bottom.
+
+
 A separate shop window for the automation and auditing work. Deliberately not on the desk site: a
 research journal whose latest fund is down 99% is a bad place to sell a service, and the two things
 should be judged on their own merits.
@@ -25,7 +29,7 @@ should be judged on their own merits.
 
 1. New GitHub repo, e.g. `quietwatch`, with this folder as its root.
 2. Settings, Pages, deploy from branch `main`, folder `/ (root)`. Live in a minute at
-   `https://<user>.github.io/quietwatch/`.
+   `https://desknotes-hub.github.io/Quietwatch/`.
 3. Optional: buy a domain and point a CNAME at it. The page has no absolute links, so it works at any
    path or domain without edits.
 4. Swap "Quiet Watch" in the title, the header and the footer if a better name appears. Three places,
