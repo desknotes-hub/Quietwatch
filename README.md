@@ -169,3 +169,24 @@ proto3.html framing notes:
   straight line across the mid-rise band that did not match the render's own ground
 - .watchclip silhouette narrowed to shoulders + body; 86%-wide hem read as a cone
 - .lit radial dropped to .34 alpha; at .50 the top of the cowl went milky
+
+## The SVG rogue is retired (2026-12-20)
+
+All four pages now use the Blender city (assets/city2.webp, baked from
+renders/city-c1.png at 4800x1600, downscaled to 3600x1200, brightness 1.22,
+top 34% faded into #05080d) and the light-only watcher:
+
+- `.rogue`, `.eye`, `.eye-glow`, `.parapet` and `.moon` are gone from site.css;
+  the baked render carries its own moon and haze
+- `.watcher` is a clip-path silhouette: `.fill` hides the city behind him,
+  `.lit` and `.rim` exist only inside a mask centred on `--lx/--ly`,
+  `.eyes` is two slanted slivers under the same mask
+- `.cone` is the 600px lamp, `mix-blend-mode:screen`, moved with translate3d
+- site.js lerps the lamp at 0.14 and writes `--lx/--ly` on a rAF tick that stops
+  when the pointer settles, so an idle page does no work (measured 58.6 fps at 1440)
+- `.city` background-size is `100% auto` (width fit, bottom anchored). The old
+  `auto 154%` zoom blew the windows up into blobs on a 3:1 render
+- hub `.before` scrim strengthened to .92/.62 so the copy survives over the skyline
+
+Render cost: 4800x1600 @ 128 samples with both fog volumes took 2949 s on this CPU.
+3600x1200 @ 96 is the sensible default from here (RES=3600,1200 SAMPLES=96).

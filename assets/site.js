@@ -3,48 +3,54 @@
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---- the eyes, which live inside assets/rogue.svg (an <object>, same origin) ---- */
-  /* The bright pupils are their own tiny elements (.eye), moved with translate3d, so tracking the
-     pointer never repaints the drawing. The soft glow behind them stays in the svg and does not move. */
-  var rogue = document.querySelector(".rogue");
-  var eyes = rogue ? [].slice.call(rogue.querySelectorAll(".eye")) : [];
-  var glows = rogue ? [].slice.call(rogue.querySelectorAll(".eye-glow")) : [];
+  /* ---- the lamp, and the figure it finds ----
+     He is drawn by light only where the lamp is, so the mask centre has to follow it. The mask
+     vars are written on a rAF tick, never per pointer event, and the tick stops when the pointer
+     settles, so an idle page is completely still. */
+  var watcher = document.querySelector(".watcher");
+  var cone = document.querySelector(".cone");
+  var lx = 0, ly = 0, tx = 0, ty = 0, lpx = -999, lpy = -999;
+  var running = false, idle = 0;
 
-  function look(x, y) {
-    if (!eyes.length) return;
-    var box = rogue.getBoundingClientRect();
-    var cx = box.left + box.width * 0.5;
-    var cy = box.top + box.height * 0.185;
-    var dx = Math.max(-1, Math.min(1, (x - cx) / Math.max(320, innerWidth * 0.46)));
-    var dy = Math.max(-1, Math.min(1, (y - cy) / Math.max(300, innerHeight * 0.55)));
-    eyes.forEach(function (e) {
-      e.style.transform = "translate3d(" + (dx * 5.4).toFixed(2) + "px," + (dy * 3.4).toFixed(2) + "px,0)";
-    });
-    glows.forEach(function (g) {
-      g.style.opacity = (0.62 + 0.38 * Math.max(0, 1 - Math.hypot(dx, dy) * 0.8)).toFixed(2);
-    });
+  function frame() {
+    var dx = tx - lx, dy = ty - ly;
+    lx += dx * 0.14; ly += dy * 0.14;
+    if (cone) cone.style.transform = "translate3d(" + (lx - 300).toFixed(1) + "px," + (ly - 300).toFixed(1) + "px,0)";
+    if (watcher) {
+      var r = watcher.getBoundingClientRect();
+      var fx = ((lx - r.left) / r.width) * 100;
+      var fy = ((ly - r.top) / r.height) * 100;
+      watcher.style.setProperty("--lx", fx.toFixed(2) + "%");
+      watcher.style.setProperty("--ly", fy.toFixed(2) + "%");
+    }
+    if (Math.abs(dx) + Math.abs(dy) > 0.4) requestAnimationFrame(frame);
+    else { running = false; }
   }
 
-  /* ---- the street drifts under the pointer. It is a transform on the city layer, not a
-     background-position, so a pointer move never repaints the panorama. ---- */
-  var px = 0, py = 0, queued = false;
-
-  function paint() { queued = false; look(px, py); }
+  function lamp(x, y) {
+    tx = x; ty = y;
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  }
 
   if (!reduce) {
     window.addEventListener("pointermove", function (e) {
-      px = e.clientX; py = e.clientY;
-      if (!queued) { queued = true; requestAnimationFrame(paint); }
+      var d = Math.hypot(e.clientX - lpx, e.clientY - lpy);
+      lpx = e.clientX; lpy = e.clientY;
+      if (d < 3) return;
+      lamp(e.clientX, e.clientY);
     }, { passive: true });
-    look(innerWidth * 0.55, innerHeight * 0.42);
+    window.addEventListener("pointerdown", function (e) { lamp(e.clientX, e.clientY); }, { passive: true });
+    lamp(innerWidth * 0.5, innerHeight * 0.46);
+  } else if (cone) {
+    cone.style.opacity = "0";
   }
 
-  /* ---- he leans in when you are choosing where to go ---- */
+  /* ---- he leans in when you are choosing where to go (a lift in the rim and the eyes) ---- */
   document.querySelectorAll(".idx").forEach(function (a) {
-    a.addEventListener("pointerenter", function () { doc.style.setProperty("--glow", "1.22"); });
-    a.addEventListener("pointerleave", function () { doc.style.setProperty("--glow", "1"); });
-    a.addEventListener("focus", function () { doc.style.setProperty("--glow", "1.22"); });
-    a.addEventListener("blur", function () { doc.style.setProperty("--glow", "1"); });
+    a.addEventListener("pointerenter", function () { doc.style.setProperty("--gaze", "1.5"); });
+    a.addEventListener("pointerleave", function () { doc.style.setProperty("--gaze", "1"); });
+    a.addEventListener("focus", function () { doc.style.setProperty("--gaze", "1.5"); });
+    a.addEventListener("blur", function () { doc.style.setProperty("--gaze", "1"); });
   });
 
   /* ---- the hub's index previews the street each door opens onto ---- */
