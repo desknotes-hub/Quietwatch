@@ -324,28 +324,26 @@ footer a{color:var(--muted)}
 
    It used to stand at 20vw/76vh on the inside pages and 7vw/88vh on the hub, so moving between pages
    shifted it for no reason a reader could name. Geometry now lives here and nowhere else: same left
-   edge, same height, same grounding, same dim glow. The only thing that changes between pages is
-   whether the light is on, and it is on when you are choosing where to go. */
+   edge, same height, same grounding. */
 .lamp{position:fixed;left:7vw;bottom:-6vh;height:88vh;width:auto;z-index:2;pointer-events:none;
-  opacity:.9;transition:filter .5s ease,opacity .5s ease;
-  filter:brightness(1.08) contrast(1.04) drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
-/* lit: the same lamp, warmer and brighter. Nothing about its position moves. */
-body[data-lamp="lit"] .lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
+  opacity:.95;transition:opacity .6s ease;filter:brightness(1.05)}
 
-/* the light the lamp actually casts.
-   The render has a lit bulb and nothing around it, so against a black sky the post read as a thin
-   dark line and the left column read as empty space. Two gradients: a small halo at the bulb (75% of
-   the box width, 33% of its height, measured off the render) and a shallow pool on the pavement below
-   the head. Static. Nothing here follows the pointer; only the bulb changes when the light comes on. */
+/* What the lamp lights: one shallow pool on the pavement under the head, from a blurred ellipse.
+
+   Three attempts are recorded here because each one failed visibly. A drop-shadow on the image glowed
+   round the pole as well as the head, which made the post read as a vertical column of light, and its
+   edge was a visible curve. Radial gradients banded on a near-black sky and the "lit" state made the
+   rings worse. A halo blob over the head (a solid ellipse, blurred) turned into a brown smudge the
+   moment it crossed the city, because the render already lights its own bulb and a second light on top
+   only dirties it. What survives is the pool, which is what a street lamp actually puts on the ground,
+   and nothing around the bulb but the bulb. */
 .lamp,.lamplight{position:fixed;left:7vw;bottom:-6vh;height:88vh}
-.lamplight{width:44vh;z-index:2;pointer-events:none;opacity:.9;transition:opacity .5s ease;
-  background:
-    radial-gradient(circle 11vh at 75% 33%,rgba(255,214,164,.26),rgba(255,198,142,.075) 50%,transparent 76%),
-    radial-gradient(ellipse 24vh 8vh at 80% 88%,rgba(255,206,150,.17),rgba(255,198,142,.055) 52%,transparent 80%)}
-body[data-lamp="lit"] .lamplight{opacity:1;
-  background:
-    radial-gradient(circle 15vh at 75% 33%,rgba(255,220,174,.36),rgba(255,200,144,.11) 50%,transparent 76%),
-    radial-gradient(ellipse 27vh 9vh at 80% 88%,rgba(255,208,152,.22),rgba(255,198,142,.07) 52%,transparent 80%)}
+.lamplight{width:44vh;z-index:2;pointer-events:none;opacity:.8;transition:opacity .6s ease}
+.lamplight::after{content:"";position:absolute;left:80%;top:90%;width:48vh;height:14vh;
+  margin:-7vh 0 0 -24vh;border-radius:50%;background:#ffe4c0;opacity:.11;filter:blur(30px)}
+body[data-lamp="lit"] .lamp{opacity:1;filter:brightness(1.18) saturate(1.04)}
+body[data-lamp="lit"] .lamplight{opacity:1}
+body[data-lamp="lit"] .lamplight::after{opacity:.17}
 @media(max-width:860px){.lamp,.lamplight{display:none}}
 
 /* the small labels above sections were inheriting body type, which made them read as stray sentences */
@@ -357,7 +355,7 @@ body[data-lamp="lit"] .lamplight{opacity:1;
 .stamp em{color:var(--ink-2);font-style:normal}
 
 /* the hub keeps its own composition in the copy column; the lamp is shared with every other page */
-@media(max-width:1100px){.lamp,.lamplight{left:4vw;height:80vh}.lamplight{width:40vh}}
+@media(max-width:1100px){.lamp,.lamplight{left:4vw;height:80vh}.lamplight{width:40vh}
 
 /* the rail: numbers on the inside pages, and on the hub only a status line, because the index list
    underneath is already the menu and the rail was saying everything twice */

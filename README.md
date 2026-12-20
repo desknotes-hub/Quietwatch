@@ -484,3 +484,27 @@ reason". Both were fair.
 
 Still open, and Jonas's call: the lamp post itself. It is atmosphere, not content, and the hub now has
 a real object a few inches to its right. Either it earns its place or it comes off.
+
+## The column of light, third time lucky, and short links (2026-12-20, late)
+
+Jonas came back with two more: the column of light was still there, and the lamp's light had visible
+edges that got worse on hover. He was right on both, and both were mine.
+
+- **The column was the drop-shadow.** `filter:drop-shadow(0 0 40px ...)` on a 620x1240 image glows
+  round the tall thin pole as well as the head, so the post read as a soft vertical shaft, and the
+  shadow's own falloff was the "edge". Removed. The lamp image is now at `brightness(1.05)` with no
+  shadow at all.
+- **The edges were radial-gradient banding.** Two gradients at 0.17-0.26 alpha over a near-black sky
+  show their own contour rings, and `body[data-lamp="lit"]` pushed the alphas up, which made the rings
+  worse on hover. Replaced with one solid ellipse plus `filter:blur(30px)`: no stops to band.
+- **The halo over the head was cut too.** A blurred warm disc over the bulb turned into a brown smudge
+  as soon as it crossed the city, because the Blender render already lights its own bulb and a second
+  light only dirties it. What is left is the pool on the pavement under the head, which is what a
+  street lamp actually puts on the ground. The lit state now brightens the image itself
+  (`brightness(1.18)`) rather than adding a light layer, so hovering cannot introduce an edge.
+- **The four links on the hub are short:** "Read the watch, what it watches, the proof, or the room."
+  The old sentence spent a clause on each destination and read as a generated call to action.
+
+Noted, not fixed: the hub's column scrim (`main.note::before`) sits above the lamp, so the post is
+dimmer there than on the inside pages. Same object, same place, one different amount of copy ink over
+it.
