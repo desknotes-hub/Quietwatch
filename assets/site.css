@@ -112,6 +112,25 @@ main.note::before{content:"";position:absolute;inset:-8% -6% -4% -6%;z-index:-1;
   text-transform:uppercase;color:var(--muted)}
 .catch .cn{margin:12px 0 0;font-family:var(--serif);font-size:14.5px;line-height:1.5;color:var(--ink-2);
   font-style:italic}
+/* the four pages, hung off one vertical rule in the empty left column, where a menu would have been a
+   numbered list and an inline sentence would have been four underlined words. One rule, four names,
+   nothing between them. The rule is the object; the labels hang off it. */
+.spine{position:absolute;left:calc(7vw + 16vh);top:13%;height:27%;z-index:6;display:flex;
+  flex-direction:column;justify-content:space-between;padding-left:18px;
+  border-left:1px solid rgba(190,207,224,.22)}
+.spine a{font-family:var(--serif);font-size:clamp(18px,1.8vw,25px);line-height:1.2;color:var(--ink-2);
+  text-decoration:none;border:0;position:relative;transition:color .25s ease}
+.spine a::before{content:"";position:absolute;left:-23px;top:50%;width:5px;height:1px;
+  background:rgba(190,207,224,.35);transition:all .25s ease}
+.spine a:hover{color:var(--ink)}
+.spine a:hover::before{width:9px;left:-27px;background:var(--ember-soft)}
+.spine a.on{color:var(--ember-soft)}
+.spine a.on::before{width:8px;background:var(--ember)}
+/* below 1100 the copy column starts at 30vw and the lamp moves to 4vw, so the index follows it in */
+@media(max-width:1100px){.spine{left:calc(4vw + 13vh);top:11%;height:28%}
+  .spine a{font-size:clamp(15px,1.5vw,19px)}}
+@media(max-width:860px){.spine{position:static;margin:88px 24px 0;height:auto;gap:14px;
+  border-left:1px solid rgba(190,207,224,.20);padding-left:18px}}
 .note .body a{color:var(--ink);border-bottom:1px solid rgba(190,207,224,.42)}
 .note .body a:hover{color:var(--ember-soft);border-bottom-color:var(--ember-soft)}
 @media(min-width:861px){body.hubpage{height:100vh;overflow:hidden}}

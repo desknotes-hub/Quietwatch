@@ -543,3 +543,25 @@ Lessons, both of them mine:
   it does not have.
 - Three rounds were spent on the lamp because the complaint said "column of light" and the lamp was the
   light I knew about. The screenshot took two minutes to settle it. Ask for one sooner.
+
+## The links get a body: the index hangs off the lamp post (2026-12-20, last of the night)
+
+Jonas: "only having simple text hyperlinks is not it. We have dead space on the left we can try to use."
+
+The four links left the sentence. `.spine` is one vertical hairline in the left column, placed at
+`calc(7vw + 16vh)`, which is exactly the x of the lamp post's pole; the four names hang off it with a
+short tick each, evenly spaced, no numbers, no per-row rules, no descriptions. Read cold it is a table of
+contents standing next to a lamp post, which is the one piece of furniture this page can have without
+looking generated.
+
+- The rule lines up with the pole so the two read as one vertical line: hairline above, dark post below.
+- Hover: the tick grows and turns ember, the name lightens. Focus does the same, so it is usable by
+  keyboard.
+- The index sits in the top-left, above the lamp head, which is the emptiest part of the page; the copy
+  column starts at 33vw so nothing collides. At 1024 it moves to `calc(4vw + 13vh)` with the lamp.
+- The centre column lost the sentence, so it now ends on the ask: "name a page you keep opening and we
+  will say whether it can be watched."
+- On a phone the spine drops to a static list above the copy, since there is no column to hang it in.
+
+Measured at 1024/1280/1440/1920: the index never reaches the copy column (1024: index ends 252, copy
+starts 307).
