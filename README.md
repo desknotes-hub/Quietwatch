@@ -190,3 +190,16 @@ top 34% faded into #05080d) and the light-only watcher:
 
 Render cost: 4800x1600 @ 128 samples with both fog volumes took 2949 s on this CPU.
 3600x1200 @ 96 is the sensible default from here (RES=3600,1200 SAMPLES=96).
+
+## The figure is gone too (2026-12-20)
+
+Dropped the `.watcher` markup, CSS and the mask-variable code from site.js. On the
+live pages he stood at the left edge in a wide sky with nothing under him, so he read
+as a shape floating in the middle of the street rather than a man on a roof. No plan
+earned him his place, so he came out.
+
+What is left of the idea is the lamp: `.cone`, 600px, `mix-blend-mode:screen`, lerped
+at 0.14 and moved with translate3d. It brightens the windows it passes over, which is
+the one part of "you are the one watching" that does not need a body. Measured 60.9 fps
+on watch.html with the pointer moving. Removed on small screens, where there is no
+pointer to hold it.

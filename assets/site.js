@@ -1,13 +1,11 @@
-/* The watcher looks at the pointer. The street shifts a little. Nothing else moves. */
+/* You hold a light. The street shifts a little. Nothing else moves. */
 (function () {
   var doc = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---- the lamp, and the figure it finds ----
-     He is drawn by light only where the lamp is, so the mask centre has to follow it. The mask
-     vars are written on a rAF tick, never per pointer event, and the tick stops when the pointer
-     settles, so an idle page is completely still. */
-  var watcher = document.querySelector(".watcher");
+     One 600px layer of light, moved with translate3d on a rAF tick. The tick stops when the
+     pointer settles, so an idle page renders nothing. */
   var cone = document.querySelector(".cone");
   var lx = 0, ly = 0, tx = 0, ty = 0, lpx = -999, lpy = -999;
   var running = false, idle = 0;
@@ -16,13 +14,6 @@
     var dx = tx - lx, dy = ty - ly;
     lx += dx * 0.14; ly += dy * 0.14;
     if (cone) cone.style.transform = "translate3d(" + (lx - 300).toFixed(1) + "px," + (ly - 300).toFixed(1) + "px,0)";
-    if (watcher) {
-      var r = watcher.getBoundingClientRect();
-      var fx = ((lx - r.left) / r.width) * 100;
-      var fy = ((ly - r.top) / r.height) * 100;
-      watcher.style.setProperty("--lx", fx.toFixed(2) + "%");
-      watcher.style.setProperty("--ly", fy.toFixed(2) + "%");
-    }
     if (Math.abs(dx) + Math.abs(dy) > 0.4) requestAnimationFrame(frame);
     else { running = false; }
   }
