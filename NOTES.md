@@ -24,6 +24,7 @@ build notes; this holds the current picture.
 | `watch.html` | the argument: three parts, claims, rate card, why not a monitoring tool, who it is for | current |
 | `uses.html` | six perches (job boards, tenders, prices, rules, files, community) with limits printed | strongest page, untouched |
 | `proof.html` | honest evidence: live watcher log at the top, dated measured runs, seven audit checks, four refusals | current, rebuilt today |
+| `privacy.html` | the notice: no cookies, no analytics, no third-party requests, what an email costs you, rights and retention | new today, linked from every footer |
 | `demo.html` | **the room**: six sources, filtered feed, mail rules, intake verdict, rules editor, health, sweep log | new today |
 | `proto.html`, `proto2.html`, `proto3.html` | prototypes from the city/figure exploration | parked, not linked |
 | `lab.html`, `lab2.html`, `lab3.html`, `lab4.html` | idea labs (figure-less directions, etc.) | parked, not linked |
@@ -57,6 +58,9 @@ A real watcher, independent of the demo page:
 Renders: `tools/city3d.py` (night city, the backdrop), `tools/lamppost.py` (the lamp post, 18s render).
 Blender needs `LD_LIBRARY_PATH=/home/agent/3dlibs/usr/lib/x86_64-linux-gnu` and
 `/home/agent/.venv-3d/bin/python`.
+
+Compliance record: `COMPLIANCE.md` (processing register, retention, the greps that back each claim on
+`privacy.html`, and what is still missing).
 
 ## 4. The angle, and why
 

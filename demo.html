@@ -150,6 +150,9 @@ body{overflow-y:auto}
 .intake input{flex:1;background:rgba(3,6,10,.7);border:1px solid var(--hair);color:var(--ink);
   padding:8px 10px;font:13px/1.3 var(--mono)}
 .intake input:focus{outline:none;border-color:var(--ember)}
+.intake-note{margin:9px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);line-height:1.5}
+.intake-note a{color:var(--ink-2);border-bottom:1px solid var(--hair)}
 .verdict{margin-top:9px;font-size:13px;color:var(--ink-2);line-height:1.5;min-height:1.5em}
 .verdict b{color:var(--ink);font-weight:400}
 .verdict .no{color:#b3705f}
@@ -257,6 +260,7 @@ body{overflow-y:auto}
           <button type="submit" class="btn">check</button>
         </div>
         <output id="verdict" class="verdict"></output>
+        <p class="intake-note">checked in this browser. the page you name is not sent to us and not saved. <a href="privacy.html">what this site knows</a></p>
       </form>
     </section>
 
@@ -401,6 +405,7 @@ body{overflow-y:auto}
   </section>
 <footer>
     <span>sample data · one room, six sources · the mail is the product, this is just where it is made</span>
+    <span><a href="privacy.html">what this page knows about you</a></span>
   </footer>
 </main>
 
