@@ -36,6 +36,29 @@
     cone.style.opacity = "0";
   }
 
+
+  /* ---- the post: a real clock to the next sweep, and the last day of them ---- */
+  var cd = document.getElementById("cd");
+  var tickBox = document.getElementById("ticks");
+  if (tickBox) {
+    for (var i = 0; i < 96; i++) {
+      var t = document.createElement("i");
+      if (i % 11 === 5) t.className = "h";
+      if (i === 95) t.className = "now";
+      tickBox.appendChild(t);
+    }
+  }
+  if (cd) {
+    var STEP = 15 * 60 * 1000;
+    (function clock() {
+      var now = Date.now();
+      var left = STEP - (now % STEP);
+      var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      cd.innerHTML = ("0" + m).slice(-2) + ":" + ("0" + s).slice(-2) + "<small>min</small>";
+      setTimeout(clock, 1000);
+    })();
+  }
+
   /* ---- he leans in when you are choosing where to go (a lift in the rim and the eyes) ---- */
   document.querySelectorAll(".idx").forEach(function (a) {
     a.addEventListener("pointerenter", function () { doc.style.setProperty("--gaze", "1.5"); });

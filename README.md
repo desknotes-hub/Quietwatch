@@ -280,3 +280,19 @@ and proof/events.jsonl, so the page cannot be flattered by hand.
 
 Rule going forward: one number per section. If a section needs three numbers of equal importance, the
 section is actually three sections or none.
+
+## The left column is no longer empty (2026-12-20)
+
+Three things now stand in the 42vw of city beside the sheet pages:
+
+1. **.post** — the instrument. A real countdown to the next sweep (from the visitor's own clock, 15-minute
+   cycle), 96 tick marks for the last day of sweeps with the current one lit, and two numbers: checks today,
+   mails sent. Fixed, pointer-events none, hidden under 860px.
+2. **.lamp** — a Blender render (`tools/lamppost.py`, 900x1800, 48 samples, film transparent, 18s) of one
+   street lamp: slim pole, quarter-bend arm, shallow head with a weak filament. Baked to assets/lamp.webp at
+   620px. Sits at left 20vw, 76vh tall, scale-flipped off, z-index 2 so the sheet and the post sit over it.
+3. **.scan** — a 30vh band of light crossing the page every 90s, 5% opacity. Honest about being atmosphere;
+   removed under prefers-reduced-motion and under 860px.
+
+Lesson from the earlier figure work applied here: a dark object reads only by its edge, so the lamp is one
+silhouette plus one warm bulb and one cold rim, not a model with detail nobody will see at this size.

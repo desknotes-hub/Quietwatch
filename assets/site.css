@@ -249,3 +249,38 @@ footer a{color:var(--muted)}
 .mailcard .mb .none{font-family:var(--serif);font-size:13px;color:var(--muted);font-style:italic}
 .mailcard .mm{padding:8px 11px;border-top:1px solid rgba(190,207,224,.1);font-family:var(--mono);
   font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------------------------------------------------------------- the post
+   The left column used to be a balcony with nobody on it. Now it is the instrument: a countdown to
+   the next look, the last twenty-four of them, and the one line that says nothing needed saying. */
+.post{position:fixed;left:0;bottom:0;width:42vw;height:100%;z-index:4;pointer-events:none;
+  display:flex;align-items:center;justify-content:flex-start;padding:0 0 0 6vw}
+.post .inner{border-left:1px solid rgba(190,207,224,.16);padding:2px 0 2px 18px;max-width:22vw}
+.post .lb{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 6px}
+.post .cd{font-family:var(--mono);font-size:clamp(26px,3.2vw,40px);color:var(--ink);line-height:1;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.post .cd small{font-size:.32em;letter-spacing:.14em;color:var(--muted);margin-left:8px;vertical-align:middle}
+.ticks{display:flex;align-items:flex-end;gap:2px;height:26px;margin:16px 0 12px;max-width:19vw;overflow:hidden}
+.ticks i{width:4px;flex:0 0 auto;background:rgba(127,176,138,.34);display:block;height:30%}
+.ticks i.h{background:rgba(201,162,74,.6);height:64%}
+.ticks i.now{background:var(--ember-soft);height:100%;box-shadow:0 0 10px rgba(238,141,115,.5)}
+.post .say{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);line-height:1.9;margin:0}
+.post .say b{color:var(--ink-2);font-weight:400}
+.post .now{display:flex;gap:26px;margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(190,207,224,.12)}
+.post .now span{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.post .now b{display:block;font-family:var(--mono);font-size:19px;letter-spacing:-.01em;color:var(--ink);
+  margin-top:4px;font-weight:400}
+/* the slow look: one faint band crossing the city every 90 seconds */
+.scan{position:fixed;left:0;right:0;top:-30vh;height:30vh;z-index:3;pointer-events:none;opacity:.5;
+  background:linear-gradient(180deg,transparent,rgba(150,185,215,.055) 62%,rgba(150,185,215,.11) 82%,transparent);
+  animation:scan 90s linear infinite}
+@keyframes scan{from{transform:translate3d(0,-20vh,0)}to{transform:translate3d(0,120vh,0)}}
+@media(prefers-reduced-motion:reduce){.scan{display:none}}
+@media(max-width:860px){.post{display:none}.scan{display:none}}
+
+/* the lamp post: the one object standing in the left column, so it is not a balcony with nobody on it */
+.lamp{position:fixed;left:20vw;bottom:-4vh;height:76vh;width:auto;z-index:2;pointer-events:none;
+  opacity:.94;filter:drop-shadow(0 0 40px rgba(120,160,196,.06))}
+@media(max-width:860px){.lamp{display:none}}
