@@ -136,6 +136,7 @@ def main():
 
     page = open(os.path.join(ROOT, "proof.html")).read()
     a = page.index("<!--PROOF-LIVE:START-->")
+    a = page.rfind("\n", 0, a) + 1   # cut at the start of the line, or the indent grows by two spaces a run
     b = page.index("<!--PROOF-LIVE:END-->") + len("<!--PROOF-LIVE:END-->")
     open(os.path.join(ROOT, "proof.html"), "w").write(page[:a] + "\n".join(html) + page[b:])
     print("stats:", stats)
