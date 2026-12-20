@@ -102,8 +102,10 @@ Price against an hour of a VA, not against Visualping.
 - **`proof/live.json` is only as fresh as the last push, and Pages caches.** Fixed 2026-12-20 late: the
   panel now prints `as of HH:MM, logged N min ago` by the visitor's clock, and turns ember with "this
   page ships when we push" past two hours.
-- **`.post` on watch/index prints sample numbers** (576 checks, 6 pages armed) while the watcher runs
-  four sources. The hub panel was fixed for exactly this; the post was not. Next honesty job.
+- **`.post` numbers.** Fixed 2026-12-20 late: the instrument now prints the log's own figures ("4 pages
+  armed", "nothing sent since 21:00", "checks logged 80", "lines kept 14"), baked by hub_live.py after
+  every sweep and refreshed from proof/live.json in the browser. What it formerly printed (576 checks,
+  6 pages armed, 2 mails) was written by hand.
 - **Mobile still loses the lamp post and the sweep graphics** below 860px. The hub's live panel replaced
   the old countdown there, so the phone page now has real content in that space, but it is not the same
   design.

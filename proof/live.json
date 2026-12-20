@@ -33,5 +33,8 @@
    "text": "quiet",
    "state": "ok"
   }
- ]
+ ],
+ "checks": 80,
+ "sent": 14,
+ "armed": "nothing sent since 21:00"
 }

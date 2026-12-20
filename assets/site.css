@@ -284,7 +284,9 @@ footer a{color:var(--muted)}
    the next look, the last twenty-four of them, and the one line that says nothing needed saying. */
 .post{position:fixed;left:0;bottom:0;width:42vw;height:100%;z-index:4;pointer-events:none;
   display:flex;align-items:center;justify-content:flex-start;padding:0 0 0 6vw}
-.post .inner{border-left:1px solid rgba(190,207,224,.16);padding:2px 0 2px 18px;max-width:22vw}
+.post .inner{border-left:1px solid rgba(190,207,224,.16);padding:2px 14px 2px 18px;max-width:22vw;
+  /* the lamp pole runs through this column, and the numbers have to win against it */
+  background:linear-gradient(90deg,rgba(4,7,11,.72),rgba(4,7,11,.34) 74%,rgba(4,7,11,0))}
 .post .lb{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
   color:var(--muted);margin:0 0 6px}
 .post .cd{font-family:var(--mono);font-size:clamp(26px,3.2vw,40px);color:var(--ink);line-height:1;

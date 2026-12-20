@@ -117,6 +117,32 @@ def main():
         _, post = rest.split(a1, 1)
         page = pre + a0 + "as of %s, the sweep before this build" % local(last) + a1 + post
 
+    # the post on the inside pages: same numbers, so a reader cannot see "6 pages armed" in one place
+    # and four in another. Baked here because the post has to say something with javascript off.
+    checks = len(runs)
+    sent = sum(int(r.get("sent") or 0) for r in runs)
+    sent_ts = [r.get("t", "") for r in runs if int(r.get("sent") or 0) > 0]
+    last_sent = local(max(sent_ts)) if sent_ts else ""
+    armed = "nothing sent yet" if not last_sent else "nothing sent since " + last_sent
+    post = {
+        "POST-ARMED": "%d pages armed" % (n_src or 0),
+        "POST-SAY": armed,
+        "POST-NOW": '<span>checks logged<b data-f="checks">%d</b></span>\n'
+                    '      <span>lines kept<b data-f="sent">%d</b></span>' % (checks, sent),
+    }
+    for name in ("watch.html", "uses.html", "proof.html"):
+        page_path = os.path.join(ROOT, name)
+        if not os.path.exists(page_path):
+            continue
+        body = open(page_path).read()
+        for key, value in post.items():
+            m0, m1 = "<!--%s:START-->" % key, "<!--%s:END-->" % key
+            if m0 in body and m1 in body:
+                head, rest = body.split(m0, 1)
+                _, tail = rest.split(m1, 1)
+                body = head + m0 + value + m1 + tail
+        open(page_path, "w").write(body)
+
     r0, r1 = "<!--WATCH-RAIL:START-->", "<!--WATCH-RAIL:END-->"
     if r0 in page and r1 in page:
         pre, rest = page.split(r0, 1)
@@ -127,7 +153,8 @@ def main():
 
     open(PAGE, "w").write(page)
     feed = {"generated": last, "sweeps": sweeps, "changes": changed,
-            "pages": n_src, "last": local(last), "rows": data}
+            "pages": n_src, "last": local(last), "rows": data,
+            "checks": checks, "sent": sent, "armed": armed}
     with open(os.path.join(PROOF, "live.json"), "w") as f:
         json.dump(feed, f, indent=1)
     print("hub_live: %d sources, %d sweeps, last %s" % (n_src, sweeps, local(last)))

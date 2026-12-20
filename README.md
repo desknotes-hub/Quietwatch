@@ -442,3 +442,21 @@ things, both fixes.
 Known and not fixed: `.post` on watch.html still prints baked sample numbers (576 checks, 6 pages
 armed) while the real watcher runs four sources. It is the same class of lie the hub panel was fixed
 for, and it wants the same treatment: read proof/live.json, or drop the counts.
+
+## The instrument stops inventing numbers (2026-12-20, later)
+
+`.post` sat in the left column of watch, uses and proof saying "6 pages armed", "checks today 576",
+"mails sent 2", "nothing to say since 09:12". Every one of those was typed by hand, on a site whose
+argument is that the numbers are the watcher's own, and the hub panel had already been fixed for
+exactly this. Now:
+
+- `tools/hub_live.py` reads `proof/runs.jsonl` once and writes the three marked spans in all three
+  pages: armed sources, the last time a line passed the filter, checks logged, lines kept. Baked, so
+  the post still says something with javascript off.
+- `assets/site.js` refreshes the same three from `proof/live.json`, which now carries `checks`, `sent`
+  and `armed` as well as the rows.
+- The label says **lines kept**, not mails sent. `watchproof.py` records `sent` as the lines that would
+  pass the filter; no mail leaves this box. A number called "mails sent" with no clients would be the
+  one lie on the page a visitor could not check.
+- `.post .inner` got a faint left-to-right scrim, because the lamp pole now runs through the numbers
+  and the numbers have to win.

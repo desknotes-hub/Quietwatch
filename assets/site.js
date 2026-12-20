@@ -109,6 +109,21 @@
         live.innerHTML = html;
         var rail = document.querySelector(".hubrail .status");
         if (rail) rail.innerHTML = "watching <b>" + d.pages + "</b> pages &middot; last look <b>" + d.last + "</b>";
+        /* the post on the inside pages reads the same log as the hub panel. It used to print 576 checks
+           and "6 pages armed" from markup written by hand, on a site whose whole claim is that the
+           numbers are the watcher's own. */
+        var post = document.querySelector(".post");
+        if (post) {
+          var set = function (k, v) {
+            var el = post.querySelector('[data-f="' + k + '"]');
+            if (el) el.textContent = v;
+          };
+          set("armed", d.pages + " pages armed");
+          set("say", d.armed || "");
+          set("checks", d.checks);
+          set("sent", d.sent);
+        }
+
         /* how old the log is, by the visitor's clock rather than the build's. The deployed file is only
            as fresh as the last push, so past two hours the line says so instead of implying freshness. */
         var age = document.querySelector(".wo");
