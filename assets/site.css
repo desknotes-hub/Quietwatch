@@ -112,25 +112,42 @@ main.note::before{content:"";position:absolute;inset:-8% -6% -4% -6%;z-index:-1;
   text-transform:uppercase;color:var(--muted)}
 .catch .cn{margin:12px 0 0;font-family:var(--serif);font-size:14.5px;line-height:1.5;color:var(--ink-2);
   font-style:italic}
-/* the four pages, hung off one vertical rule in the empty left column, where a menu would have been a
-   numbered list and an inline sentence would have been four underlined words. One rule, four names,
-   nothing between them. The rule is the object; the labels hang off it. */
-.spine{position:absolute;left:calc(7vw + 16vh);top:13%;height:27%;z-index:6;display:flex;
-  flex-direction:column;justify-content:space-between;padding-left:18px;
-  border-left:1px solid rgba(190,207,224,.22)}
-.spine a{font-family:var(--serif);font-size:clamp(18px,1.8vw,25px);line-height:1.2;color:var(--ink-2);
-  text-decoration:none;border:0;position:relative;transition:color .25s ease}
-.spine a::before{content:"";position:absolute;left:-23px;top:50%;width:5px;height:1px;
-  background:rgba(190,207,224,.35);transition:all .25s ease}
+/* the four pages, hung off the lamp post's pole in the empty left column.
+
+   First draft set the names in Garamond, which read as a book's contents page and not as this site: the
+   rest of the furniture here is monospaced, letterspaced and carries a dot that means something. So the
+   index now speaks that language, with one difference that makes it navigation rather than a list: each
+   name sits on a small lamp of its own, dark at rest and lit when you point at it. */
+.spine{position:absolute;left:calc(7vw + 16vh);top:13%;z-index:6;display:flex;
+  flex-direction:column;padding-left:20px;border-left:1px solid rgba(190,207,224,.22)}
+.spine .sh{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-family:var(--mono);
+  font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.spine .sdot{width:5px;height:5px;border-radius:50%;background:var(--muted);opacity:.6}
+.spine a{position:relative;display:block;padding:13px 0;font-family:var(--mono);font-size:12px;
+  letter-spacing:.17em;text-transform:uppercase;color:var(--ink-2);text-decoration:none;border:0;
+  transition:color .25s ease}
+.spine a::before{content:"";position:absolute;left:-24px;top:50%;width:5px;height:5px;margin-top:-2.5px;
+  border-radius:50%;background:rgba(190,207,224,.30);transition:background .25s ease,box-shadow .25s ease}
+.spine a::after{content:"";position:absolute;left:-24px;top:50%;width:14px;height:1px;margin-top:0;
+  background:rgba(190,207,224,.16);transition:background .25s ease}
 .spine a:hover{color:var(--ink)}
-.spine a:hover::before{width:9px;left:-27px;background:var(--ember-soft)}
+.spine a:hover::before{background:var(--ember);box-shadow:0 0 10px rgba(217,97,76,.85)}
+.spine a:hover::after{background:rgba(217,97,76,.5)}
+.spine a:focus-visible{outline:1px solid rgba(238,141,115,.5);outline-offset:3px}
 .spine a.on{color:var(--ember-soft)}
-.spine a.on::before{width:8px;background:var(--ember)}
-/* below 1100 the copy column starts at 30vw and the lamp moves to 4vw, so the index follows it in */
-@media(max-width:1100px){.spine{left:calc(4vw + 13vh);top:11%;height:28%}
-  .spine a{font-size:clamp(15px,1.5vw,19px)}}
-@media(max-width:860px){.spine{position:static;margin:88px 24px 0;height:auto;gap:14px;
-  border-left:1px solid rgba(190,207,224,.20);padding-left:18px}}
+.spine a.on::before{background:var(--ember);box-shadow:0 0 10px rgba(217,97,76,.85)}
+/* the foot of the index is a clock, not a label: the same fifteen minutes the watch runs on, counted
+   down by the visitor's own browser, so the empty column says something true instead of just sitting there */
+.spine .sc{margin:18px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.19em;text-transform:uppercase;
+  color:var(--muted)}
+.spine .sc b{color:var(--ink-2);font-weight:400;font-variant-numeric:tabular-nums;margin-left:7px}
+@media(max-width:1100px){.spine{left:calc(4vw + 13vh);top:11%}
+  .spine a{font-size:10px}}
+/* on a phone the index drops into the flow, but it still has to be a positioned box: the fixed city,
+   fog and grain layers are z-indexed, and a static parent leaves its caption and clock underneath them.
+   The items survived because they are position:relative themselves; the caption did not. */
+@media(max-width:860px){.spine{position:relative;z-index:6;margin:88px 24px 0;height:auto;
+  border-left:1px solid rgba(190,207,224,.20);padding-left:20px}}
 .note .body a{color:var(--ink);border-bottom:1px solid rgba(190,207,224,.42)}
 .note .body a:hover{color:var(--ember-soft);border-bottom-color:var(--ember-soft)}
 @media(min-width:861px){body.hubpage{height:100vh;overflow:hidden}}

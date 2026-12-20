@@ -565,3 +565,24 @@ looking generated.
 
 Measured at 1024/1280/1440/1920: the index never reaches the copy column (1024: index ends 252, copy
 starts 307).
+
+## The index learns the site's language (2026-12-20, last)
+
+Jonas: "better but lets see if we can do something to make it fit the theme." The first index was Garamond
+names on a hairline, which is a book's contents page: fine in itself, wrong here, because every other
+piece of furniture on this site is monospaced, letterspaced and carries a dot that means something.
+
+- Names are mono, 12px, tracked out, with the caption idiom borrowed from the watcher panel ("the pages",
+  a dot and a label). No numbers, still no rules between items.
+- Each name sits on its own small lamp: a dot on the rule, dark at rest, ember with a glow when you point
+  at it, so the index is four lights along the pole rather than four underlined words.
+- The foot of the rule is a clock, not a label: "next look 02:46", the same fifteen minutes the watch runs
+  on, counted down by the visitor's browser. The empty column now says something true instead of sitting
+  there.
+- Caption, items and clock all hang off a rule placed at `calc(7vw + 16vh)`, the pole's own x, so the
+  hairline above and the dark post below read as one vertical line.
+
+Bug found on the way, worth remembering: on a phone the index lost its caption and clock but kept its
+items. `position:static` in the mobile query put the block under the fixed, z-indexed city/fog/grain
+layers; the items survived only because they are `position:relative` themselves. The index is now
+`position:relative` on small screens too, and paints above them.
