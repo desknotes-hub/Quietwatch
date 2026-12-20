@@ -395,3 +395,26 @@ What it is now:
 - Labels say what they are: "Where it earns its keep", "the log from the watcher we run", "the dashboard
   we keep, so you don't have to". No "perches", no "the room, live".
 - On a phone the rows stack label over description instead of the old three-column grid.
+
+## The hub, reworked as a note (2026-12-20, last change of the day)
+
+Jonas: "it still looks the same... rest should be reworked bottom up." He was right that changing the
+menu's furniture was not a redesign. Kept, on his word: the lamp, the live panel, the night backdrop.
+Everything else on the hub was rebuilt.
+
+- No display headline with an italic flourish, no subline, no menu block, no numbering, no dotted
+  leaders, no rules between items. The page is one column of prose: a small stamp, one line set larger,
+  three short paragraphs at reading size, prices inside the prose.
+- The menu is a sentence. "Read what the watch does, or where it earns its keep, or the log from the one
+  we run, or the room we keep it in." Links are words in that sentence, not a list of destinations.
+- The scrim moved with the column so the text sits on a darkened patch rather than on the brightest part
+  of the skyline.
+- Two alternatives were drawn first and are kept as `lab5.html` (this note) and `lab6.html` (a broadside
+  with a large statement). The broadside was rejected because headline-over-paragraphs is the same shape
+  the generated pages use; the note is the one that does not look like a landing page.
+
+Two self-inflicted bugs on the way, both from replacing a CSS block by slicing between section comments:
+once I cut the `.watchsheet` rules and the panel rendered as a bare bulleted list, and once I restored
+15k of unrelated CSS by slicing to the wrong marker. The stylesheet was rebuilt from `fd46cf8` with the
+hub block swapped and the panel rules re-attached explicitly. Worth remembering: slice by selector, not
+by neighbourhood.

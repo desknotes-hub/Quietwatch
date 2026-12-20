@@ -80,45 +80,27 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 .rail a:hover,.rail a.on{color:var(--ember-soft)}
 
 /* ---------------------------------------------------------------- the hub
-   One screen. No scroll. The street index is a list, not four cards. */
-.hub{position:relative;z-index:5;min-height:100vh;display:flex;flex-direction:column;
-  justify-content:flex-end;padding:0 7vw 9vh 33vw}
-.hub::before{content:"";position:absolute;inset:-10% -6% -4% 8%;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 62% 66% at 40% 64%,rgba(3,6,10,.92),rgba(3,6,10,.62) 50%,rgba(3,6,10,0) 78%)}
+   One page, set as a note rather than a pitch.
+
+   What was here: a display headline with an italic flourish, a subline, and a five-row menu with numbers,
+   dotted leaders and a rule per row. That is the shape every generated landing page has. The menu is now
+   a sentence; the headline is one line of the same prose, set larger; no list, no numbering, no cards. */
+main.note{position:relative;z-index:5;min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+  padding:0 7vw 8vh 33vw}
+main.note::before{content:"";position:absolute;inset:-8% -6% -4% 4%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 56% 74% at 34% 62%,rgba(3,6,10,.95),rgba(3,6,10,.74) 52%,rgba(3,6,10,0) 80%)}
+.note .col{max-width:600px}
+.note .stamp{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 3vh}
+.note .lede{font-family:var(--serif);font-weight:400;font-size:clamp(26px,2.5vw,36px);line-height:1.2;
+  letter-spacing:-.01em;color:var(--ink);margin:0 0 .8em;max-width:20ch}
+.note .body{font-family:var(--serif);font-size:16.5px;line-height:1.66;color:var(--ink-2);
+  margin:0 0 1.05em;max-width:44ch}
+.note .body a{color:var(--ink);border-bottom:1px solid rgba(190,207,224,.42)}
+.note .body a:hover{color:var(--ember-soft);border-bottom-color:var(--ember-soft)}
 @media(min-width:861px){body.hubpage{height:100vh;overflow:hidden}}
-
-.hub .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;
-  color:var(--muted);margin:0 0 2.2vh}
-.hub .kicker::before{content:"";display:block;width:38px;height:1px;background:var(--ember);
-  opacity:.75;margin:0 0 16px}
-.hub .line{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.15vw,46px);line-height:1.16;
-  letter-spacing:-.012em;margin:0;max-width:22ch;text-shadow:0 3px 30px rgba(0,0,0,.85)}
-.hub .line em{font-style:italic;color:var(--ember-soft)}
-
-.hub .subline{margin:16px 0 0;max-width:44ch;font-size:16.5px;color:var(--ink-2);line-height:1.55}
-/* The menu is set like a list a person wrote, not a template with slots.
-
-   What it used to be: numbered rows, an uppercase monospace label in a right-hand column, dotted
-   leaders between them, one hairline per row. That is the furniture of every generated landing page,
-   and it was saying "menu" in the most generic way available. Numbers also imply an order and a
-   hierarchy the site does not have; nothing here is step one of five.
-
-   What it is now: four plain sentences, label and what it carries, separated by a gap rather than dots,
-   with one line of rules above the group and none between the items. The mail is set as prose at the
-   foot of the page, because it is an action, not a fifth destination. */
-.index{margin:4.4vh 0 0;border-top:1px solid var(--hair);max-width:720px;padding-top:1.4vh}
-.idx{display:flex;align-items:baseline;gap:20px;padding:.62vh 0;color:var(--ink);
-  border-left:0;border-bottom:0;transition:padding-left .2s ease}
-.idx b{font-family:var(--serif);font-weight:400;font-size:clamp(19px,1.8vw,25px);line-height:1.2;
-  white-space:nowrap;border-bottom:1px solid transparent;transition:color .18s ease,border-color .18s ease}
-.idx i{font-family:var(--serif);font-style:normal;font-size:15.5px;line-height:1.35;color:var(--muted);
-  transition:color .18s ease}
-.idx:hover{padding-left:6px}
-.idx:hover b{color:var(--ember-soft);border-bottom-color:rgba(238,141,115,.55)}
-.idx:hover i{color:var(--ink-2)}
-.door{margin:3.4vh 0 0;max-width:52ch;font-size:15.5px;line-height:1.5;color:var(--ink-2)}
-.hub .fine{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
-  color:var(--muted);margin:2.6vh 0 0}
+@media(max-width:1100px){main.note{padding-left:30vw}}
+@media(max-width:860px){main.note{padding:92px 24px 64px}}
 
 /* the watcher's own log, printed where the page used to be empty.
    Real rows from proof/runs.jsonl, rewritten by tools/hub_live.py after every sweep. */
