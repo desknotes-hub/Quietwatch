@@ -2,3 +2,9 @@
 *.bak
 proof/state.json
 proof/publish.log
+
+# Blender output from the city/figure exploration. 55 MB of iterations, none of them used by the site:
+# the two images the pages actually load live in assets/. Kept on disk, out of the repo.
+renders/*.png
+renders/*.webp
+renders/*.jpg
