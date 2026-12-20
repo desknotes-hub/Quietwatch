@@ -93,8 +93,9 @@ def main():
     html = []
     html.append("  <!--PROOF-LIVE:START-->")
     html.append('  <section class="live">')
-    html.append('    <p class="sec-label">running since %s</p>'
-                % first.replace("T", " ").replace("Z", " UTC"))
+    html.append('    <p class="sec-label">running since %s · %d hours logged · last check %s</p>'
+                % (first.replace("T", " ").replace("Z", " UTC"), max(1, int(stats["hours"] + 0.99)),
+                   last.replace("T", " ").replace("Z", " UTC")))
     html.append('    <div class="hero">')
     html.append('      <div class="hero-n">%d<span> / %d</span></div>' % (sent, sent + held))
     html.append('      <p class="hero-l">lines passed the filter against lines held back, across '

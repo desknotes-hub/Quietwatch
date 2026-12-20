@@ -284,3 +284,11 @@ footer a{color:var(--muted)}
 .lamp{position:fixed;left:20vw;bottom:-4vh;height:76vh;width:auto;z-index:2;pointer-events:none;
   opacity:.94;filter:drop-shadow(0 0 40px rgba(120,160,196,.06))}
 @media(max-width:860px){.lamp{display:none}}
+
+/* the small labels above sections were inheriting body type, which made them read as stray sentences */
+.sec-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 4px}
+/* a date on a number turns a claim into a record */
+.stamp{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 14px}
+.stamp em{color:var(--ink-2);font-style:normal}
