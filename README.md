@@ -149,3 +149,8 @@ rejected, it reads as the wrong thing entirely.
 Next: build the cloak out of a few overlapping panels (front left, front right, back, each
 a rolled-edge sheet) rather than one closed loft, and keep the current head. The framing
 that works is the close portrait (p1); the waist-up shot needs the panels first.
+
+## Simple fallback
+
+`assets/watcher-sil.png` is the f22 render flattened to a silhouette by script (no more 3D work):
+darks crushed, colour pulled cold, embers left. One asset, no live geometry.
