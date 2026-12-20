@@ -166,6 +166,16 @@ th{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:up
   color:var(--muted);text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--hair);font-weight:400}
 td{padding:10px 12px 10px 0;border-bottom:1px solid var(--hair);vertical-align:top;color:var(--ink-2)}
 
+/* claims: one number, one sentence. The replacement for the three-tile grid, which gave every
+   number the same weight and therefore none. */
+.claim{display:grid;grid-template-columns:clamp(84px,9vw,132px) 1fr;gap:20px;align-items:baseline;
+  padding:16px 0;border-top:1px solid var(--hair)}
+.claim:last-of-type{border-bottom:1px solid var(--hair)}
+.claim .cn{font-family:var(--mono);font-size:clamp(20px,2.4vw,30px);color:var(--ember-soft);
+  line-height:1;letter-spacing:-.02em}
+.claim .cl{margin:0;font-size:16.5px;color:var(--ink-2);line-height:1.55;max-width:52ch}
+@media(max-width:560px){.claim{grid-template-columns:1fr;gap:6px}}
+
 /* scenarios */
 .scenario{border-top:1px solid var(--hair);padding:26px 0 4px}
 .scenario h2{margin:0 0 6px;font-size:23px}

@@ -268,3 +268,15 @@ Replaced the equal-weight tile grid in the live section with:
 
 Generator: tools/proofstats.py, run hourly by cron. The strip and cards are built from proof/runs.jsonl
 and proof/events.jsonl, so the page cannot be flattered by hand.
+
+## Killing the three-tile grid (2026-12-20)
+
+`.figures` gave every number the same weight, so nothing landed. Replaced on watch.html and proof.html:
+
+- **.claim** — one number (mono, ember, 20-30px) against one sentence, ruled top and bottom. Used for
+  "15 min / 1 / $0" and for the 205 / 4 / 0 measured runs.
+- **.docket** — the existing price-list pattern (label · dotted leader · value), now also used for what
+  the monthly covers. Reads as a rate card rather than three equal boxes.
+
+Rule going forward: one number per section. If a section needs three numbers of equal importance, the
+section is actually three sections or none.
