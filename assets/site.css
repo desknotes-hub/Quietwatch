@@ -96,18 +96,27 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 .hub .line em{font-style:italic;color:var(--ember-soft)}
 
 .hub .subline{margin:16px 0 0;max-width:44ch;font-size:16.5px;color:var(--ink-2);line-height:1.55}
-.index{margin:4.2vh 0 0;border-top:1px solid var(--hair);max-width:640px}
-.idx{display:grid;grid-template-columns:2.2rem auto minmax(28px,1fr) auto;align-items:baseline;gap:14px;
-  padding:1.55vh 0;border-bottom:1px solid var(--hair);color:var(--ink);border-left:0;
-  transition:padding-left .22s ease}
-.idx .n{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ember);opacity:.8}
-.idx .t{font-family:var(--serif);font-size:clamp(19px,1.85vw,27px);line-height:1.1;
-  transition:color .18s ease,transform .22s ease;transform-origin:0 50%}
-.idx .dots{align-self:end;margin-bottom:.42em;border-bottom:1px dotted rgba(190,207,224,.24)}
-.idx .s{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
-.idx:hover{padding-left:1.6vw}
-.idx:hover .t{color:var(--ember-soft)}
-.idx:hover .s{color:var(--ink)}
+/* The menu is set like a list a person wrote, not a template with slots.
+
+   What it used to be: numbered rows, an uppercase monospace label in a right-hand column, dotted
+   leaders between them, one hairline per row. That is the furniture of every generated landing page,
+   and it was saying "menu" in the most generic way available. Numbers also imply an order and a
+   hierarchy the site does not have; nothing here is step one of five.
+
+   What it is now: four plain sentences, label and what it carries, separated by a gap rather than dots,
+   with one line of rules above the group and none between the items. The mail is set as prose at the
+   foot of the page, because it is an action, not a fifth destination. */
+.index{margin:4.4vh 0 0;border-top:1px solid var(--hair);max-width:720px;padding-top:1.4vh}
+.idx{display:flex;align-items:baseline;gap:20px;padding:.62vh 0;color:var(--ink);
+  border-left:0;border-bottom:0;transition:padding-left .2s ease}
+.idx b{font-family:var(--serif);font-weight:400;font-size:clamp(19px,1.8vw,25px);line-height:1.2;
+  white-space:nowrap;border-bottom:1px solid transparent;transition:color .18s ease,border-color .18s ease}
+.idx i{font-family:var(--serif);font-style:normal;font-size:15.5px;line-height:1.35;color:var(--muted);
+  transition:color .18s ease}
+.idx:hover{padding-left:6px}
+.idx:hover b{color:var(--ember-soft);border-bottom-color:rgba(238,141,115,.55)}
+.idx:hover i{color:var(--ink-2)}
+.door{margin:3.4vh 0 0;max-width:52ch;font-size:15.5px;line-height:1.5;color:var(--ink-2)}
 .hub .fine{font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
   color:var(--muted);margin:2.6vh 0 0}
 
@@ -246,8 +255,7 @@ footer a{color:var(--muted)}
   .hub{padding:96px 26px 9vh 22px;justify-content:center}
   .hub .line{max-width:100%}
   .hub .line{max-width:100%}
-  .idx{grid-template-columns:1.9rem 1fr auto;gap:10px}
-  .idx .dots{display:none}
+  .idx{flex-direction:column;align-items:flex-start;gap:2px}
   .sheet{margin-left:0;min-height:auto;border-left:0;border-top:1px solid var(--hair);
     padding:96px 22px 70px}
 }

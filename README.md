@@ -375,3 +375,23 @@ room and has no lamp at all; it is the one page that is deliberately a different
 Also worth knowing: an early pass thought the hub's menu rows were indented, 13px per row. Pixel-scanning
 the render put every row's number at x=423 and every title at x=474. The diagonal was the dotted leaders,
 which start after titles of different lengths. Nothing was misaligned; the eye was.
+
+## The menu stops looking generated (2026-12-20)
+
+Jonas: "it feels very AI right now." He was right, and the menu was the clearest example.
+
+What it was: five numbered rows, `01` to `05` in ember, an uppercase monospace label in a right-hand
+column, dotted leaders between label and description, a hairline under every row. That is the exact
+furniture of a thousand generated landing pages, and worse, the numbers implied a sequence and a
+priority the site does not have. There is no step one of five.
+
+What it is now:
+
+- Four plain sentences, no numbers: name, then what it carries, separated by a gap instead of dots.
+- One rule above the group, none between the items. (The first attempt still had red lines between the
+  rows: they were the global `a` underline, not a deliberate border. Killed with `border-bottom:0` on
+  the row and an underline that appears only under the label on hover.)
+- The mail is prose at the foot of the page rather than a fifth menu item, because it is an action.
+- Labels say what they are: "Where it earns its keep", "the log from the watcher we run", "the dashboard
+  we keep, so you don't have to". No "perches", no "the room, live".
+- On a phone the rows stack label over description instead of the old three-column grid.
