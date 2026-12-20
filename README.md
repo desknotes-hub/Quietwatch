@@ -154,3 +154,18 @@ that works is the close portrait (p1); the waist-up shot needs the panels first.
 
 `assets/watcher-sil.png` is the f22 render flattened to a silhouette by script (no more 3D work):
 darks crushed, colour pulled cold, embers left. One asset, no live geometry.
+
+## proto3 — Blender night city + the lamp
+
+tools/city3d.py renders the backdrop (procedural boxes, procedural window shader,
+ground, moon, two haze volumes, glare). Latest bake: renders/city-city3.png at
+2400x800 -> assets/city2.webp (top 42% faded into #05080d) -> proto3.html.
+
+proto3.html framing notes:
+- city sits `center bottom/100% auto`, filter brightness(1.16) saturate(1.02) blur(.6px)
+  so the windows stop reading as hard rectangles
+- .sky::after scrim is only rgba(4,7,11,.14); the old flat 30% wash killed the glow
+- the old .horizon line at 26vh and the .ground slab were removed: they drew a
+  straight line across the mid-rise band that did not match the render's own ground
+- .watchclip silhouette narrowed to shoulders + body; 86%-wide hem read as a cone
+- .lit radial dropped to .34 alpha; at .50 the top of the cowl went milky
