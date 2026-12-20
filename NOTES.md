@@ -32,10 +32,10 @@ build notes; this holds the current picture.
 
 A real watcher, independent of the demo page:
 
-- `tools/watchproof.py` — fetches four public pages, normalises, hashes, records what moved and whether a
+- `tools/watchproof.py` — fetches six public pages, normalises, hashes, records what moved and whether a
   filter would have sent or held it. Failures are logged as failures, never as changes.
   Sources: Hacker News front page (filtered to `hiring|Show HN`), RemoteOK job feed, GOV.UK statistics list,
-  GOV.UK announcements.
+  GOV.UK announcements, GOV.UK consultations, Companies House filing history.
 - `tools/proofstats.py` — turns `proof/runs.jsonl` + `proof/events.jsonl` into `proof/stats.json` and rewrites
   the live section of `proof.html` between `<!--PROOF-LIVE:START-->` and `<!--PROOF-LIVE:END-->`.
 - `tools/hub_live.py` — reads `proof/runs.jsonl` and rewrites two marked blocks in `index.html`: the
@@ -43,9 +43,13 @@ A real watcher, independent of the demo page:
   also writes `proof/live.json`, which `assets/site.js` fetches on load, so the clock on the page is the
   real one rather than the time of the last build. The baked rows stay as the no-JavaScript fallback.
   The page cannot claim a number the log does not support.
+- `tools/publish.sh` — the publisher. Rebakes the pages (`hub_live.py`, `proofstats.py`), re-stamps the
+  cache-busting hashes (`bump.py`), and commits and pushes **only if something changed**. One commit an
+  hour at most, with the numbers that are now baked in; silent no-op otherwise.
 - **Cron** (user crontab, verified installed):
   - `*/10 * * * *` → `tools/watchproof.py --once && tools/hub_live.py`
   - `7 * * * *` → `tools/proofstats.py`
+  - `12 * * * *` → `tools/publish.sh` (hourly deploy, so the site never goes stale waiting for a hand push)
 - Output: `proof/runs.jsonl` (one line per source per sweep), `proof/events.jsonl` (one line per detected
   change), `proof/state.json` (snapshots, gitignored), `proof/watch.log`.
 - First hours of data: 5 sweeps, 20 checks, 3 real changes, 203 lines held back, 0 sent.

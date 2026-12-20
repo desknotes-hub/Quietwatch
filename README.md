@@ -586,3 +586,44 @@ Bug found on the way, worth remembering: on a phone the index lost its caption a
 items. `position:static` in the mobile query put the block under the fixed, z-indexed city/fog/grain
 layers; the items survived only because they are `position:relative` themselves. The index is now
 `position:relative` on small screens too, and paints above them.
+
+## 2026-12-20 — the rail stops numbering, and the site publishes itself
+
+Two things, both about the site telling the truth without a person in the loop.
+
+**The rail lost its numbers.** The inside pages carried `01`–`04` beside their links while the hub's left
+index had already dropped them. Numbers imply a sequence and a priority the site does not have, and the two
+navigations disagreed on the same page-turning. So the rail now speaks the hub's language: a 4px dot, then
+a mono name, ember on the current page. Labels match the hub word for word (the watch / what it watches /
+the proof / the room), and `contact` stays dotless because it is not a page.
+
+The rail's dots did not appear at desktop width after that edit, and the cause was not the rail at all.
+`@media(max-width:1100px){.lamp,.lamplight{...}` was never closed. Every rule below it, including the whole
+new rail block, was nested inside a max-width query, so it applied on narrow screens and vanished on wide
+ones. `awk`-reading the file top to bottom hid it because the media line looked complete. A brace counter
+over the whole file found it in one pass:
+
+    python3 - <<'PY'
+    s = open("assets/site.css").read(); d = 0
+    for ch in s: d += (ch == "{") - (ch == "}")
+    print("final depth", d)
+    PY
+
+Rule: after any CSS edit that changes nothing visible, count braces before debugging the selector.
+
+**The publisher.** `tools/publish.sh`, hourly at :12. It rebakes from the logs, re-stamps the hashes, and
+commits only when the tree actually changed, then pushes. The page used to say "this page ships when we
+push", which was honest about a real weakness: the watcher wrote a line every ten minutes and the site only
+learned about it when someone deployed by hand. Now the sentence only appears if the publisher itself has
+stalled for two hours, and it says that instead.
+
+The first version of the publisher committed every run, forever. `proofstats.py` found its marker with
+`page.index("<!--PROOF-LIVE:START-->")` and then re-inserted the line with a two-space indent, so the
+indent grew by two spaces a run: a one-character diff, a new commit, an hour later another. The fix is to
+cut at the start of the line, not at the start of the marker:
+
+    a = page.index("<!--PROOF-LIVE:START-->")
+    a = page.rfind("\n", 0, a) + 1
+
+Rule: any generator that rewrites its own output has to be run twice in a row before you trust it. The
+second run must print `nothing changed`.
