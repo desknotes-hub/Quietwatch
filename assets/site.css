@@ -292,3 +292,9 @@ footer a{color:var(--muted)}
 .stamp{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--muted);margin:0 0 14px}
 .stamp em{color:var(--ink-2);font-style:normal}
+
+/* the hub keeps its own composition: the lamp stands further left and taller, because the copy
+   column starts at 33vw and the list runs to about 78vw */
+.hub-lamp{left:7vw;height:88vh;bottom:-6vh;opacity:.9}
+.hub-scan{opacity:.35}
+@media(max-width:1100px){.hub-lamp{left:2vw;height:76vh}}
