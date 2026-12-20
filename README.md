@@ -296,3 +296,16 @@ Three things now stand in the 42vw of city beside the sheet pages:
 
 Lesson from the earlier figure work applied here: a dark object reads only by its edge, so the lamp is one
 silhouette plus one warm bulb and one cold rim, not a model with detail nobody will see at this size.
+
+## Disclaimers rewritten as policy (2026-12-20)
+
+The proof page had a section headed "Better printed here than discovered later" that listed everything we
+cannot do, starting with "No clients". Read cold, that is a page telling the visitor why to leave. Replaced:
+
+- lede: "This page is measurements, not testimonials" instead of "there are no clients yet"
+- section: "Four things we turn down, and why" as a docket of refusals (login walls never, banned reading
+  never, sub-15-minute not sold, interpretation is your adviser's call), with one paragraph explaining the
+  reason for each
+
+Rule: a limit stated as a rule we keep is a standard. The same limit stated as a thing we lack is an
+apology, and it belongs in a footnote, not a headline.
