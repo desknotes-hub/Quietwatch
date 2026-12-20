@@ -117,7 +117,7 @@
             age.textContent = "as of " + d.last + ", logged " + ago;
             if (mins > 120) {
               age.classList.add("old");
-              age.textContent += ". this page ships when we push";
+              age.textContent += ". the hourly publisher has stalled";
             }
           }
         }
