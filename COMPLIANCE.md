@@ -31,7 +31,7 @@ Each line of `privacy.html` is verifiable from the repo. The checks that back th
 - **No cookies set by this site.** No server code, no `document.cookie` anywhere in `assets/site.js` or the
   pages. `curl -sI` on the live page returns no `Set-Cookie`.
 - **No analytics, pixels, frames.** `grep -i "gtag|analytics|googletagmanager|plausible|<iframe"` over the
-  five public pages returns nothing.
+  six public pages returns nothing.
 - **No third-party requests at all.** Every `src` in the public pages points at this domain, and the only
   `href` that leaves it is the link to Datatilsynet on `privacy.html`, which is a link, not a load. The fonts
   are local woff2 with their OFL licence files in `fonts/`.
