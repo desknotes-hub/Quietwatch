@@ -39,8 +39,10 @@ A real watcher, independent of the demo page:
 - `tools/proofstats.py` — turns `proof/runs.jsonl` + `proof/events.jsonl` into `proof/stats.json` and rewrites
   the live section of `proof.html` between `<!--PROOF-LIVE:START-->` and `<!--PROOF-LIVE:END-->`.
 - `tools/hub_live.py` — reads `proof/runs.jsonl` and rewrites two marked blocks in `index.html`: the
-  rail's status line and the hub's live panel (four sources, last look, state, "held back" count). The
-  page cannot claim a number the log does not support.
+  rail's status line and the hub's live panel (four sources, last look, state, "held back" count). It
+  also writes `proof/live.json`, which `assets/site.js` fetches on load, so the clock on the page is the
+  real one rather than the time of the last build. The baked rows stay as the no-JavaScript fallback.
+  The page cannot claim a number the log does not support.
 - **Cron** (user crontab, verified installed):
   - `*/10 * * * *` → `tools/watchproof.py --once && tools/hub_live.py`
   - `7 * * * *` → `tools/proofstats.py`
@@ -97,9 +99,9 @@ Price against an hour of a VA, not against Visualping.
 
 ## 7. Known wrong, or unfinished
 
-- **The hub's live panel shows the time of the last build, and the live site only updates on a push.** The
-  watcher runs every 10 minutes and `hub_live.py` runs with it, so the local page is always true; Pages
-  shows whatever was true when someone last pushed. Say so, or push more often, before quoting the time.
+- **`proof/live.json` is only as fresh as the last push, and Pages caches.** The panel is live relative
+  to the deployed file; on the public site that file is from the last push. Nothing on the page says
+  "as of" yet.
 - **Mobile still loses the lamp post and the sweep graphics** below 860px. The hub's live panel replaced
   the old countdown there, so the phone page now has real content in that space, but it is not the same
   design.
@@ -115,7 +117,7 @@ Price against an hour of a VA, not against Visualping.
 ## 8. Next, in the order I would do it
 
 1. Put the lamp back on mobile, smaller and dimmer.
-2. Push after a sweep, or make the panel's time label say "as of last publish".
+2. Say "as of" beside the panel's clock so a reader knows the file is from the last deploy.
 3. Let the watcher run a week, then rewrite `proof.html` around what actually happened, including the misses.
 4. Send the ten outreach messages, rewritten toward bookkeepers (`40-products/outreach.md`).
 5. Content rewrite in the order: `watch`, then `index`, then `uses` labels, then `proof` prose.

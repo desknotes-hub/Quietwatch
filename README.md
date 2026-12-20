@@ -347,3 +347,9 @@ than more prose. Three changes, all of them fixes before they are features.
 
 Publishing is still a manual `git push`, so the live page shows the time of the last push, not of the
 last sweep. That is stated in NOTES.md rather than hidden.
+- Follow-up the same evening: the panel's clock was a build-time clock, which is stale within ten
+  minutes on a page about not being stale. `hub_live.py` now also writes `proof/live.json` and
+  `assets/site.js` fetches it on load, with the baked rows left in the HTML as the no-JS fallback.
+  `bump.py` hashes `site.js` as well as the stylesheet now, for the same cache reason. Checked over
+  http (not file://, where fetch would fail silently): panel and rail both render from the live feed,
+  no console errors, and all five pages stay clean at 360, 390, 768, 1024, 1280 and 1920.

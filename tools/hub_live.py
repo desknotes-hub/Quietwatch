@@ -86,12 +86,16 @@ def block(runs):
                html.escape(text)))
     if not out:
         out.append('    <li class="new"><b>waiting</b><i>--:--</i><span>no sweep logged yet</span></li>')
-    return "\n".join(out), len(seen), latest
+    data = [{"id": sid, "name": NAMES.get(sid, sid),
+             "at": local(latest[sid].get("t", "")) if latest.get(sid) else "--:--",
+             "text": state_of(latest.get(sid))[1], "state": state_of(latest.get(sid))[0]}
+            for sid in seen]
+    return "\n".join(out), len(seen), latest, data
 
 
 def main():
     runs = rows(os.path.join(PROOF, "runs.jsonl"))
-    live, n_src, latest = block(runs)
+    live, n_src, latest, data = block(runs)
     last = max((r.get("t", "") for r in runs), default="")
     sweeps = len({r.get("t") for r in runs})
     changed = len([r for r in runs if r.get("result") == "changed"])
@@ -116,6 +120,10 @@ def main():
         page = pre + r0 + rail + r1 + post
 
     open(PAGE, "w").write(page)
+    feed = {"generated": last, "sweeps": sweeps, "changes": changed,
+            "pages": n_src, "last": local(last), "rows": data}
+    with open(os.path.join(PROOF, "live.json"), "w") as f:
+        json.dump(feed, f, indent=1)
     print("hub_live: %d sources, %d sweeps, last %s" % (n_src, sweeps, local(last)))
 
 

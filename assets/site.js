@@ -89,4 +89,26 @@
       setTimeout(tick, 1000);
     })();
   }
+
+  /* ---- the hub's live panel: read the watcher's own log, so the clock on the page is the real one.
+     The rows baked into index.html by hub_live.py stay if this fails; they are a real sweep, just an
+     older one. */
+  var live = document.querySelector(".wl");
+  if (live && window.fetch) {
+    fetch("proof/live.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.rows || !d.rows.length) return;
+        var html = d.rows.map(function (x) {
+          return '<li class="' + x.state + '"><b>' + x.name + '</b><i>' + x.at +
+                 '</i><span>' + x.text + '</span></li>';
+        }).join("");
+        html += '<li class="sum"><b>' + d.sweeps + ' looks</b><i>' + d.last +
+                '</i><span>' + d.changes + ' changes seen</span></li>';
+        live.innerHTML = html;
+        var rail = document.querySelector(".hubrail .status");
+        if (rail) rail.innerHTML = "watching <b>" + d.pages + "</b> pages &middot; last look <b>" + d.last + "</b>";
+      })
+      .catch(function () {});
+  }
 })();
