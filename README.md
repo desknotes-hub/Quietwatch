@@ -221,3 +221,16 @@ Working, not a picture:
 Standing rule the copy has to keep working around: the site sells "no dashboard",
 so the room is always framed as the room we sit in, never one the client has to open.
 Pages that contradicted that were reworded: index kicker, watch.html h1.
+
+## Copy pass from the market research (2026-12-20)
+
+Research note: /srv/library/30-analysis/quietwatch-market.md (LSBS 2025 + BPE 2025 + one secondary).
+
+- hub: added a subline that names the pages ("a tender portal, a competitor's price, a filing list,
+  a supplier's stock feed ... no notification, no RSS, nobody to ask"), so the first screen sells the
+  job rather than the concept
+- watch.html: new "Who this is for" section, three profiles (sole trader bidding, maker selling online,
+  two-person firm with obligations) plus the bookkeeper line
+- outreach.md: bookkeeper/accountant variant added, with the reasoning (34% of no-employee businesses
+  ask an accountant; they are the only channel that does not need the website to work)
+- bump.py now stamps demo.html too (it was carrying a stale ?v=)

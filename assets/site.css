@@ -93,7 +93,8 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
   letter-spacing:-.012em;margin:0;max-width:22ch;text-shadow:0 3px 30px rgba(0,0,0,.85)}
 .hub .line em{font-style:italic;color:var(--ember-soft)}
 
-.index{margin:5.5vh 0 0;border-top:1px solid var(--hair);max-width:640px}
+.hub .subline{margin:16px 0 0;max-width:44ch;font-size:16.5px;color:var(--ink-2);line-height:1.55}
+.index{margin:4.2vh 0 0;border-top:1px solid var(--hair);max-width:640px}
 .idx{display:grid;grid-template-columns:2.2rem auto minmax(28px,1fr) auto;align-items:baseline;gap:14px;
   padding:1.55vh 0;border-bottom:1px solid var(--hair);color:var(--ink);border-left:0;
   transition:padding-left .22s ease}
