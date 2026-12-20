@@ -247,9 +247,9 @@ def main():
         (0.80, 0.744, 0.548, 0.035),
         (0.94, 0.660, 0.505, 0.030),
         (1.06, 0.586, 0.465, 0.025),
-        (1.16, 0.512, 0.432, 0.020),
-        (1.25, 0.432, 0.404, 0.012),
-        (1.34, 0.374, 0.382, 0.012),
+        (1.16, 0.520, 0.432, 0.020),
+        (1.23, 0.452, 0.408, 0.014),
+        (1.32, 0.396, 0.386, 0.012),
         (1.44, 0.344, 0.352, 0.024),
         (1.52, 0.312, 0.326, 0.050),
         (1.60, 0.272, 0.288, 0.090),
@@ -268,10 +268,13 @@ def main():
         k = 1.0 + (0.072 * w + 0.024) * math.sin(8.0 * a + 1.1 + 2.4 * (1.0 - t)) * (0.30 + 0.70 * w)
         k += 0.030 * w * math.sin(13.0 * a - 0.6)
         k += 0.014 * math.sin(4.0 * a + 0.4) * (0.30 + 0.70 * (1.0 - t))
-        wt = smooth(1.58, 1.75, v.co.z)
-        v.co.z += 0.085 * wt
-        v.co.y += 0.045 * wt
-        v.co.x *= k * (1.0 - 0.055 * clamp((v.co.z - 1.30) / 0.45) - 0.20 * wt)
+        wt = smooth(1.50, 1.74, v.co.z)
+        v.co.z += 0.018 * wt
+        v.co.y += 0.055 * wt
+        v.co.x += 0.012 * wt
+        # square the cheek section off rather than letting it bulge
+        cheek = clamp((v.co.z - 1.28) / 0.30) * (1.0 - clamp((v.co.z - 1.58) / 0.22))
+        v.co.x *= k * (1.0 - 0.09 * cheek - 0.20 * wt)
         v.co.y *= k * 1.02
         peak = clamp((v.co.z - 1.56) / 0.22) ** 2 * clamp((0.25 - v.co.y) / 0.55)
         v.co.z += 0.085 * peak
@@ -328,6 +331,7 @@ def main():
         brow = max(0.0, math.sin(t)) ** 1.5
         cx = ax * wob * math.cos(t) * (1.0 - 0.60 * brow)
         cz = az_t * wob * math.sin(t) * (1.0 - 0.14 * brow) - 0.038 * brow
+        cz -= 0.030 * brow * math.cos(t)
         pz = zc + cz
         rr = roll_r * (0.52 + 0.70 * (0.5 - 0.5 * math.sin(t)))
         # sit the roll on the hood surface, a hair proud of it, and let it follow the curve
@@ -368,7 +372,8 @@ def main():
     nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
     for (x, y, z, r) in ((-0.036, -0.318, 1.456, 0.0076), (0.034, -0.322, 1.463, 0.0067)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, z))
-        bpy.context.object.scale = (1.15, 0.8, 0.62)
+        bpy.context.object.scale = (1.45, 0.7, 0.52)
+        bpy.context.object.rotation_euler = (0, math.radians(15.0 if x < 0 else -15.0), 0)
         bpy.context.object.data.materials.append(eye_mat)
         bpy.ops.object.shade_smooth()
 

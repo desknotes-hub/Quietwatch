@@ -138,7 +138,13 @@ cowl has creases, the material is wool not silk (sheen 0.38), the key sits furth
 so the brow shadows the eyes, and the camera is a little below eye line. The lining is a pure
 diffuse black, so it cannot catch a highlight.
 
-`renders/watcher-f16.png` (also `watcher-best.png`) is the current best frame.
+Menace pass: the embers are now flat slanted lozenges (scaled 1.45 x 0.52 and turned inwards 15
+degrees), which reads as a glare where two round dots read as eyes; the cheeks are squared off
+instead of bulging; the shoulder line is squarer; the brow line is tilted so the shadow over the
+eyes is not level; the crown slouches backwards off centre. A tall pointed crown was tried and
+rejected, it reads as the wrong thing entirely.
+
+`renders/watcher-f22.png` (also `watcher-best.png`) is the current best frame.
 
 Next: build the cloak out of a few overlapping panels (front left, front right, back, each
 a rolled-edge sheet) rather than one closed loft, and keep the current head. The framing
