@@ -234,3 +234,22 @@ Research note: /srv/library/30-analysis/quietwatch-market.md (LSBS 2025 + BPE 20
 - outreach.md: bookkeeper/accountant variant added, with the reasoning (34% of no-employee businesses
   ask an accountant; they are the only channel that does not need the website to work)
 - bump.py now stamps demo.html too (it was carrying a stale ?v=)
+
+## Room features added from the need research (2026-12-20)
+
+Four features, each one answering a failure the rival tools are known for:
+
+1. **Broken-watch detection.** Every watch re-read in full nightly; if the rows change shape the watch is
+   paused and the client is told with old and new layout side by side. Evidence: selectors "can be noisy
+   without proper selectors" and JS-rendered pages fail silently (thunderbit comparison, fetched).
+2. **Friday heartbeat.** One line a week when nothing has happened, so silence means "nothing changed"
+   rather than "nothing is watching". Evidence: the whole pitch rests on quiet, and unearned quiet is the
+   one failure a client cannot see.
+3. **Intake verdict.** Paste a url and the page classifies it: feed / plain html / procurement portal /
+   login wall we will not take. Evidence: Visualping "states it will not solve CAPTCHAs or bypass crawling
+   protections" (same source), so the limits have to be said at the door, not in terms.
+4. **Rules editor with a price on each rule.** Toggling a suppress rule off shows "+22 mails a week".
+   Evidence: the value is the filter, so the room has to make the filter visible and make weakening it
+   feel expensive.
+
+All four are inference from the research plus the existing pitch, not measured demand.

@@ -15,6 +15,7 @@
    A working page, not a screenshot of one. Every number below is sample data held in the markup,
    but the filtering, the toggles and the test send are real, so the thing behaves like the room. */
 body{overflow-y:auto}
+.rail{background:linear-gradient(180deg,rgba(4,7,11,.94) 40%,rgba(4,7,11,0))}
 .room{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:86px 26px 70px}
 .room .top{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;flex-wrap:wrap;
   border-bottom:1px solid var(--hair);padding-bottom:18px}
@@ -120,6 +121,41 @@ body{overflow-y:auto}
 .btn.go:hover{background:#f0775c;color:#12080a}
 .note{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
+/* rules + health */
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin-top:18px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.rule{display:grid;grid-template-columns:44px 1fr auto;gap:11px;padding:10px 14px;align-items:center;
+  border-bottom:1px solid rgba(190,207,224,.08);cursor:pointer;user-select:none}
+.rule:hover{background:rgba(190,207,224,.045)}
+.rule .k{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--hair);padding:3px 0;text-align:center}
+.rule[data-kind="out"] .k{color:#b3705f;border-color:rgba(179,112,95,.5)}
+.rule[data-kind="in"] .k{color:#7fb08a;border-color:rgba(127,176,138,.5)}
+.rule .rx{font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+.rule .c{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+.rule[aria-pressed="false"]{opacity:.38}
+.rulesum{padding:11px 14px;font-size:13.5px;color:var(--ink-2);line-height:1.55}
+.rulesum b{color:var(--ink);font-weight:400}
+.rulesum .warnline{display:block;margin-top:6px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:#b3705f}
+.health{padding:0}
+.hitem{padding:11px 14px;border-bottom:1px solid rgba(190,207,224,.08);font-size:13.5px;color:var(--ink-2);
+  line-height:1.5;display:grid;grid-template-columns:10px 1fr;gap:10px}
+.hitem .b{width:7px;height:7px;border-radius:50%;margin-top:6px;background:#7fb08a}
+.hitem .b.warn{background:#c9a24a}
+.hitem .b.dead{background:#9a5a52}
+.hitem b{color:var(--ink);font-weight:400}
+.intake{border-top:1px solid var(--hair);padding:12px 14px}
+.intake label{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.inrow{display:flex;gap:8px;margin-top:8px}
+.intake input{flex:1;background:rgba(3,6,10,.7);border:1px solid var(--hair);color:var(--ink);
+  padding:8px 10px;font:13px/1.3 var(--mono)}
+.intake input:focus{outline:none;border-color:var(--ember)}
+.verdict{margin-top:9px;font-size:13px;color:var(--ink-2);line-height:1.5;min-height:1.5em}
+.verdict b{color:var(--ink);font-weight:400}
+.verdict .no{color:#b3705f}
+.verdict .yes{color:#7fb08a}
+
 /* log */
 .log{margin-top:18px}
 .log .rows{max-height:none}
@@ -212,7 +248,18 @@ body{overflow-y:auto}
           <span><span class="nm">Internal changelog</span><span class="u">intranet.example/changelog</span></span>
           <span class="m"><b>44 min</b>6h</span></button></li>
       </ul>
-      <div class="addsrc">+ name a page · $199 setup</div>
+      <li><button class="src" aria-pressed="false" data-src="council">
+          <span class="d warn"></span>
+          <span><span class="nm">Council planning list</span><span class="u">planning.example.gov.uk/weekly</span></span>
+          <span class="m"><b>paused</b>page moved</span></button></li>
+      <form class="intake" id="intake">
+        <label for="url">name a page</label>
+        <div class="inrow">
+          <input id="url" name="url" type="text" placeholder="paste a url" autocomplete="off">
+          <button type="submit" class="btn">check</button>
+        </div>
+        <output id="verdict" class="verdict"></output>
+      </form>
     </section>
 
     <!-- feed -->
@@ -278,6 +325,10 @@ body{overflow-y:auto}
         <span class="sw"></span>
         <span><span class="lb">Quiet hours</span><span class="sb">23:00–07:00 · held, then sent together</span></span>
       </div>
+      <div class="tog" role="button" tabindex="0" aria-pressed="true" data-t="beat">
+        <span class="sw"></span>
+        <span><span class="lb">Say it when nothing happened</span><span class="sb">fridays · "still watching, nothing to report"</span></span>
+      </div>
       <div class="tog" role="button" tabindex="0" aria-pressed="false" data-t="second">
         <span class="sw"></span>
         <span><span class="lb">Second address</span><span class="sb">off · add a colleague, not a group</span></span>
@@ -296,6 +347,43 @@ body{overflow-y:auto}
       <div class="send">
         <button class="btn go" id="test">Send a test</button>
         <span class="note" id="testnote">goes to one address only</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="pane" aria-labelledby="h-rules">
+      <header><h2 id="h-rules">The rules that keep it quiet</h2><span class="tag">last seven days</span></header>
+      <div id="rules">
+        <div class="rule" data-kind="out" aria-pressed="true" data-n="22"><span class="k">out</span>
+          <span class="rx">banner|cookie|consent</span><span class="c">22 held</span></div>
+        <div class="rule" data-kind="out" aria-pressed="true" data-n="9"><span class="k">out</span>
+          <span class="rx">newsletter|subscribe|sign up</span><span class="c">9 held</span></div>
+        <div class="rule" data-kind="out" aria-pressed="true" data-n="6"><span class="k">out</span>
+          <span class="rx">in stock|stock count</span><span class="c">6 held</span></div>
+        <div class="rule" data-kind="out" aria-pressed="true" data-n="4"><span class="k">out</span>
+          <span class="rx">order-only diff · same rows, new order</span><span class="c">4 held</span></div>
+        <div class="rule" data-kind="in" aria-pressed="true" data-n="3"><span class="k">in</span>
+          <span class="rx">deadline|closing date|notice</span><span class="c">3 sent</span></div>
+        <div class="rule" data-kind="in" aria-pressed="true" data-n="2"><span class="k">in</span>
+          <span class="rx">price|per month|£|$</span><span class="c">2 sent</span></div>
+      </div>
+      <div class="rulesum" id="rulesum"></div>
+    </section>
+
+    <section class="pane" aria-labelledby="h-health">
+      <header><h2 id="h-health">Is it still watching</h2><span class="tag" id="healthtag">6 ok · 1 paused</span></header>
+      <div class="health">
+        <div class="hitem"><span class="b"></span><span><b>Every watch re-read in full once a night.</b>
+          A selector that has stopped matching is found even when the page still loads.</span></div>
+        <div class="hitem"><span class="b warn"></span><span><b>Council planning list moved on Sunday.</b>
+          The rows changed shape, the watch kept finding nothing. Paused Sunday 21:04, you were told Monday
+          08:00 with the old and new layout side by side.</span></div>
+        <div class="hitem"><span class="b"></span><span id="beatline"><b>Friday note is on.</b>
+          One line a week when nothing has happened, so silence means something.</span></div>
+        <div class="hitem"><span class="b dead"></span><span><b>Supplier feed has refused us since Thursday.</b>
+          A 403 is not a change, so nothing was mailed about the content. The failure itself was mailed
+          once, then left alone until it clears.</span></div>
       </div>
     </section>
   </div>
@@ -421,6 +509,72 @@ body{overflow-y:auto}
     b.style.height = h + "%";
     bars.appendChild(b);
   }
+
+
+  /* ---- the rules: what each one is holding back, and what turning it off would cost ---- */
+  var rules = [].slice.call(document.querySelectorAll(".rule"));
+  var rulesum = document.getElementById("rulesum");
+  function rulesOut() {
+    var held = 0, sent = 0, off = [];
+    rules.forEach(function (r) {
+      var n = parseInt(r.dataset.n, 10) || 0;
+      if (r.dataset.kind === "out") {
+        if (r.getAttribute("aria-pressed") === "true") held += n; else off.push(n);
+      } else if (r.getAttribute("aria-pressed") === "true") sent += n;
+    });
+    var extra = off.reduce(function (a, b) { return a + b; }, 0);
+    rulesum.innerHTML = "<b>" + held + " held back</b> · <b>" + sent + " sent</b> · from " +
+      (held + sent) + " changes." + (extra ? '<span class="warnline">a rule is off: +' + extra +
+      " mails a week</span>" : "");
+  }
+  rules.forEach(function (r) {
+    r.addEventListener("click", function () {
+      r.setAttribute("aria-pressed", r.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      rulesOut();
+    });
+  });
+  rulesOut();
+
+  /* ---- what happens when someone pastes a page in ---- */
+  var intake = document.getElementById("intake");
+  var verdict = document.getElementById("verdict");
+  if (intake) intake.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = (document.getElementById("url").value || "").trim().toLowerCase();
+    if (!v) { verdict.innerHTML = "Paste a page and we will tell you what kind of job it is."; return; }
+    var host = v.replace(/^https?:\/\//, "").split("/")[0];
+    var msg;
+    if (!host.includes(".")) {
+      msg = '<span class="no">That is not a url.</span> A domain, like supplier.example, is enough to start.';
+    } else if (/linkedin|facebook|instagram|tiktok|amazon|ebay/.test(host)) {
+      msg = '<span class="no">Login wall, and their terms forbid it.</span> We do not take these. ' +
+            'If the numbers matter, the seller dashboard exports them; we would watch the export instead.';
+    } else if (/tender|contracts|procurement|find-tender/.test(host)) {
+      msg = '<span class="yes">Procurement portal.</span> Public pages, no login, changes most weekdays. ' +
+            'Two weeks free, then $199 setup and $25 a month.';
+    } else if (/greenhouse|lever|workable|ashby|bamboohr|job|career/.test(v)) {
+      msg = '<span class="yes">Board with a feed.</span> The cheapest kind: about an hour to set up, ' +
+            'filtered by title and location.';
+    } else if (/\.gov\.uk|\.gov$|gov\./.test(host)) {
+      msg = '<span class="yes">Public page, plain html.</span> Readable today. If it moves we find out ' +
+            'that night and pause rather than go quiet.';
+    } else {
+      msg = '<span class="yes">Plain page, no feed.</span> We read it before quoting: what counts as a ' +
+            'change here is the whole job, and we will not guess at it in an email.';
+    }
+    verdict.innerHTML = msg;
+  });
+
+  /* ---- the friday note, said back in plain words ---- */
+  var beatTog = document.querySelector('[data-t="beat"]');
+  var beatline = document.getElementById("beatline");
+  function beat() {
+    var on = beatTog.getAttribute("aria-pressed") === "true";
+    beatline.innerHTML = on
+      ? "<b>Friday note is on.</b> One line a week when nothing has happened, so silence means something."
+      : "<b>Friday note is off.</b> Then silence is ambiguous: nothing changed, or nothing is watching.";
+  }
+  if (beatTog) { beatTog.addEventListener("click", function () { setTimeout(beat, 0); }); beat(); }
 
   apply();
 })();
