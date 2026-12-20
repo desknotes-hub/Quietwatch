@@ -418,3 +418,6 @@ body[data-lamp="lit"] .lamplight::after{opacity:.17}
 /* the sweep of light is the same on every page too: the hub ran it at .35 and the inside pages at .5,
    another difference with no reason behind it. Set in the .scan rule above. */
 @media(max-width:600px){.hubrail .status{display:none}}
+
+.fine{margin:14px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);line-height:1.6}

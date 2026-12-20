@@ -42,8 +42,11 @@ an hour of a VA, not against Visualping. That is why the rate card is $199 setup
 
 ## 4. Known wrong, or unfinished
 
-- **Currency and market are unresolved.** Statistics are UK, prices are in dollars, the footer says
-  Copenhagen. One decision, then a sweep of prices and copy.
+- **Currency and market: decided 2026-12-21.** Britain, in pounds. Every source the watcher reads is British
+  (GOV.UK statistics, announcements and consultations, Companies House filings), so the prices now speak the same
+  currency as the evidence: £149 setup, £19 a month, £79 audit, £6 a page beyond three, against £8 self-serve
+  monitors. Copenhagen stays in the footer as the workshop, not the market, and `watch.html` says so in one
+  line. The dollar prices are gone from every page, including the demo's worked example.
 - **Mobile loses the lamp and the sweep graphics** below 860px. Jonas deferred this on 2026-12-20; it waits
   behind content and outreach.
 - **"1 hours logged"** in the proof page's live line when the watcher is young. Grammar, not logic, and it
