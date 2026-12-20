@@ -397,13 +397,18 @@ body[data-lamp="lit"] .lamplight::after{opacity:.17}
 .stamp em{color:var(--ink-2);font-style:normal}
 
 /* the hub keeps its own composition in the copy column; the lamp is shared with every other page */
-@media(max-width:1100px){.lamp,.lamplight{left:4vw;height:80vh}.lamplight{width:40vh}
+@media(max-width:1100px){.lamp,.lamplight{left:4vw;height:80vh}.lamplight{width:40vh}}
 
 /* the rail: numbers on the inside pages, and on the hub only a status line, because the index list
    underneath is already the menu and the rail was saying everything twice */
-.rail a i{font-style:normal;color:var(--muted);opacity:.7;margin-right:7px;font-size:9px;letter-spacing:.1em}
-.rail a.on i{color:var(--ember);opacity:1}
-.rail a:hover i{color:var(--ember-soft);opacity:1}
+/* the rail speaks the same language as the hub's index: a dot, then a name. The numbers implied a
+   sequence and a priority the site does not have, and the hub's index had already dropped them. */
+.rail a:not(.mark):not(.last){position:relative;padding-left:12px}
+.rail a:not(.mark):not(.last)::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;
+  margin-top:-2px;border-radius:50%;background:rgba(190,207,224,.32);transition:background .25s ease,box-shadow .25s ease}
+.rail a.on::before{background:var(--ember);box-shadow:0 0 8px rgba(217,97,76,.85)}
+.rail a:hover::before{background:var(--ember-soft)}
+.rail a.on{color:var(--ink)}
 .hubrail .status{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
   color:var(--muted)}
 .hubrail .status b{color:var(--ink-2);font-weight:400}

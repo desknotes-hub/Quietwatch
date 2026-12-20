@@ -43,6 +43,16 @@ SOURCES = [
      "url": "https://www.gov.uk/government/announcements",
      "drop": r"cookie|accept|reject",
      "keep": r"."},
+    # the two the pitch names and the log did not have: a rules list and a filing list. Both are plain
+    # server-rendered HTML, which is the only kind of page this watcher can honestly claim to read.
+    {"id": "consult", "name": "GOV.UK consultations",
+     "url": "https://www.gov.uk/government/consultations",
+     "drop": r"cookie|accept|reject|show all|hide all",
+     "keep": r"open|closed|consultation"},
+    {"id": "filings", "name": "Companies House filings",
+     "url": "https://find-and-update.company-information.service.gov.uk/company/00102498/filing-history",
+     "drop": r"cookie|accept|reject|sign in|cookie settings",
+     "keep": r"filed|accounts|confirmation|appointment|termination|resolution"},
 ]
 
 

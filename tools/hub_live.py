@@ -24,8 +24,10 @@ NAMES = {
     "govstats": "GOV.UK statistics",
     "remoteok": "RemoteOK feed",
     "govann": "GOV.UK announcements",
+    "consult": "GOV.UK consultations",
+    "filings": "Companies House filings",
 }
-ORDER = ["hn", "govstats", "remoteok", "govann"]
+ORDER = ["hn", "govstats", "remoteok", "govann", "consult", "filings"]
 
 
 def rows(path):

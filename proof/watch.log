@@ -28,3 +28,8 @@ hub_live: 4 sources, 22 sweeps, last 21:40
 hub_live: 4 sources, 23 sweeps, last 21:50
 22:00:06 swept 4 sources
 hub_live: 4 sources, 24 sweeps, last 22:00
+stats: {'runs': 96, 'sweeps': 24, 'sources': 4, 'checks_ok': 96, 'errors': 0, 'changes': 23, 'lines_sent': 14, 'lines_held': 1809, 'since': '2026-12-20T17:38:30Z', 'until': '2026-12-20T21:00:02Z', 'hours': 3.5}
+22:10:04 swept 4 sources
+hub_live: 4 sources, 25 sweeps, last 22:10
+22:20:07 swept 6 sources
+hub_live: 6 sources, 27 sweeps, last 22:20
