@@ -66,7 +66,8 @@ safeguards in its privacy statement. We do not receive those logs.
   a client's own compliance team asks.
 - The contact address is a personal Gmail rather than a domain address. Not a GDPR issue, but it reads as one
   to a procurement reviewer.
-- No privacy notice on the parked prototype pages (`lab*.html`, `proto*.html`). They are unlinked but public,
-  so they inherit the same behaviour: no cookies, no third-party requests.
+- ~~No privacy notice on the parked prototype pages (`lab*.html`, `proto*.html`).~~ Resolved 2026-12-20: the
+  nine parked pages and their unused svgs are deleted from the repo, so the only pages served are the six with
+  a notice or a rail.
 - A client's own data (their filters, their page list) is not encrypted at rest beyond the host's disk. Worth
   a line to clients if the first real engagement involves anything sensitive.

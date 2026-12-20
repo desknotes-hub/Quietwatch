@@ -33,3 +33,5 @@ stats: {'runs': 96, 'sweeps': 24, 'sources': 4, 'checks_ok': 96, 'errors': 0, 'c
 hub_live: 4 sources, 25 sweeps, last 22:10
 22:20:07 swept 6 sources
 hub_live: 6 sources, 27 sweeps, last 22:20
+22:30:07 swept 6 sources
+hub_live: 6 sources, 28 sweeps, last 22:30

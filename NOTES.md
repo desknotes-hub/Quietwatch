@@ -26,8 +26,6 @@ build notes; this holds the current picture.
 | `proof.html` | honest evidence: live watcher log at the top, dated measured runs, seven audit checks, four refusals | current, rebuilt today |
 | `privacy.html` | the notice: no cookies, no analytics, no third-party requests, what an email costs you, rights and retention | new today, linked from every footer |
 | `demo.html` | **the room**: six sources, filtered feed, mail rules, intake verdict, rules editor, health, sweep log | new today |
-| `proto.html`, `proto2.html`, `proto3.html` | prototypes from the city/figure exploration | parked, not linked |
-| `lab.html`, `lab2.html`, `lab3.html`, `lab4.html` | idea labs (figure-less directions, etc.) | parked, not linked |
 
 ## 3. What is actually running
 

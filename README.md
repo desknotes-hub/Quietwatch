@@ -627,3 +627,18 @@ cut at the start of the line, not at the start of the marker:
 
 Rule: any generator that rewrites its own output has to be run twice in a row before you trust it. The
 second run must print `nothing changed`.
+
+## 2026-12-20 — the repo stops carrying what the site does not load
+
+The tracked tree was 57 MB, and 55 of it was `renders/`: ninety PNGs of city and figure iterations, every one of
+them an intermediate. The pages load two images, both already in `assets/`. So `renders/` is now gitignored and
+its PNGs are deleted from disk; the render scripts stay, and re-running them rebuilds any frame.
+
+Nine parked pages went the same way (`lab.html`, `lab2`-`lab6`, `proto`, `proto2`, `proto3`) along with the ten
+`assets/lab/*.svg` they used. They were unlinked, unreachable from any page, and the only pages on the site
+without a notice. Nothing references them; `grep` for their filenames across the six live pages returns nothing.
+
+History was then rewritten to drop both from every commit, and the remote force-pushed. A tree of 1.6 MB sitting
+on 59 MB of history is not a small repo, it is a small repo with a large receipt. Backup bundle taken first.
+
+Lesson worth keeping: version control is not a backup and not an archive. Intermediates belong on disk.
