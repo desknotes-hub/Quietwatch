@@ -111,6 +111,12 @@ def main():
             % (sweeps, local(last), changed))
     page = head + start + "\n" + live + "\n" + foot + "\n  " + end + tail
 
+    a0, a1 = "<!--WATCH-AGE:START-->", "<!--WATCH-AGE:END-->"
+    if a0 in page and a1 in page:
+        pre, rest = page.split(a0, 1)
+        _, post = rest.split(a1, 1)
+        page = pre + a0 + "as of %s, the sweep before this build" % local(last) + a1 + post
+
     r0, r1 = "<!--WATCH-RAIL:START-->", "<!--WATCH-RAIL:END-->"
     if r0 in page and r1 in page:
         pre, rest = page.split(r0, 1)

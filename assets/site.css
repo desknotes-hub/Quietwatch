@@ -42,7 +42,7 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 
 /* a corner of deeper dark where he stands */
 .vignette{position:fixed;left:0;bottom:0;width:44vw;height:72vh;z-index:2;pointer-events:none;
-  background:radial-gradient(ellipse 78% 86% at 8% 92%,rgba(1,3,6,.85),rgba(1,3,6,.34) 52%,transparent 74%)}
+  background:radial-gradient(ellipse 78% 86% at 8% 92%,rgba(1,3,6,.62),rgba(1,3,6,.22) 52%,transparent 74%)}
 
 /* fog. Two slow sheets of it at different heights, so the street has depth. Kept very low opacity: a fog you notice is a glow. */
 .fog{position:fixed;left:-22%;right:-22%;bottom:-6vh;z-index:1;height:54vh;pointer-events:none;
@@ -130,6 +130,13 @@ main.note::before{content:"";position:absolute;inset:-8% -6% -4% 4%;z-index:-1;p
   color:var(--muted)}
 .wf a{border-bottom:0;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .wf a:hover{color:var(--ember-soft)}
+/* when the log was written, said out loud. The panel prints the sweep's clock; this line says how old
+   that sweep is by the visitor's own clock, because the deployed file is only as fresh as the last push
+   and Pages caches. Past two hours it turns ember and admits the file is older than the watch. */
+.wo{margin:9px 0 0;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  opacity:.85}
+.wo.old{color:var(--ember-soft);opacity:1}
+.note footer{max-width:600px}
 @media(max-width:1100px){.watchsheet{width:22vw}}
 @media(max-width:860px){
   .watchsheet{position:static;width:auto;min-width:0;max-width:420px;margin:26px 0 0}
@@ -310,10 +317,25 @@ footer a{color:var(--muted)}
    whether the light is on, and it is on when you are choosing where to go. */
 .lamp{position:fixed;left:7vw;bottom:-6vh;height:88vh;width:auto;z-index:2;pointer-events:none;
   opacity:.9;transition:filter .5s ease,opacity .5s ease;
-  filter:drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
+  filter:brightness(1.7) contrast(1.06) drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.10))}
 /* lit: the same lamp, warmer and brighter. Nothing about its position moves. */
 body[data-lamp="lit"] .lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}
-@media(max-width:860px){.lamp{display:none}}
+
+/* the light the lamp actually casts.
+   The render has a lit bulb and nothing around it, so against a black sky the post read as a thin
+   dark line and the left column read as empty space. Two gradients: a small halo at the bulb (75% of
+   the box width, 33% of its height, measured off the render) and a shallow pool on the pavement below
+   the head. Static. Nothing here follows the pointer; only the bulb changes when the light comes on. */
+.lamp,.lamplight{position:fixed;left:7vw;bottom:-6vh;height:88vh}
+.lamplight{width:44vh;z-index:2;pointer-events:none;opacity:.9;transition:opacity .5s ease;
+  background:
+    radial-gradient(circle 11vh at 75% 33%,rgba(255,214,164,.26),rgba(255,198,142,.075) 50%,transparent 76%),
+    radial-gradient(ellipse 24vh 8vh at 80% 88%,rgba(255,206,150,.17),rgba(255,198,142,.055) 52%,transparent 80%)}
+body[data-lamp="lit"] .lamplight{opacity:1;
+  background:
+    radial-gradient(circle 15vh at 75% 33%,rgba(255,220,174,.36),rgba(255,200,144,.11) 50%,transparent 76%),
+    radial-gradient(ellipse 27vh 9vh at 80% 88%,rgba(255,208,152,.22),rgba(255,198,142,.07) 52%,transparent 80%)}
+@media(max-width:860px){.lamp,.lamplight{display:none}}
 
 /* the small labels above sections were inheriting body type, which made them read as stray sentences */
 .sec-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
@@ -324,7 +346,7 @@ body[data-lamp="lit"] .lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba
 .stamp em{color:var(--ink-2);font-style:normal}
 
 /* the hub keeps its own composition in the copy column; the lamp is shared with every other page */
-@media(max-width:1100px){.lamp{left:4vw;height:80vh}}
+@media(max-width:1100px){.lamp,.lamplight{left:4vw;height:80vh}.lamplight{width:40vh}}
 
 /* the rail: numbers on the inside pages, and on the hub only a status line, because the index list
    underneath is already the menu and the rail was saying everything twice */

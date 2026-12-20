@@ -1,35 +1,35 @@
 {
- "generated": "2026-12-20T19:50:01Z",
- "sweeps": 17,
- "changes": 16,
+ "generated": "2026-12-20T20:20:00Z",
+ "sweeps": 20,
+ "changes": 19,
  "pages": 4,
- "last": "20:50",
+ "last": "21:20",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:50",
-   "text": "61 held back",
+   "at": "21:20",
+   "text": "80 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:50",
+   "at": "21:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:50",
+   "at": "21:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:50",
+   "at": "21:20",
    "text": "quiet",
    "state": "ok"
   }

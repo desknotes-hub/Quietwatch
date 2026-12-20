@@ -418,3 +418,27 @@ once I cut the `.watchsheet` rules and the panel rendered as a bare bulleted lis
 15k of unrelated CSS by slicing to the wrong marker. The stylesheet was rebuilt from `fd46cf8` with the
 hub block swapped and the panel rules re-attached explicitly. Worth remembering: slice by selector, not
 by neighbourhood.
+
+## The lamp gets its light, and the panel says how old it is (2026-12-20, last)
+
+Jonas's note stood: the page still read as dead space, objects and life rather than more prose. Two
+things, both fixes.
+
+- **The lamp now casts.** The render has a lit bulb and nothing around it, so against a black sky the
+  post read as a thin line and the 42vw to its left read as empty. `.lamplight` is one fixed div the
+  same size and place as the lamp image (44vh wide, 88vh tall, 75% / 33% for the bulb, measured off the
+  render): a small warm halo at the head and a shallow pool on the pavement below it. Static, pointer-
+  events none, gone under 860px with the lamp. Only the bulb changes when the light comes on.
+- **The vignette was eating it.** `.vignette` still held `rgba(1,3,6,.85)` at 8% 92% of a 44vw box,
+  written when a figure stood there. It darkened the exact corner the lamp occupies. Down to .62.
+  The lamp image itself is at `brightness(1.7)`, which is what makes the pole's cold edge read at all.
+- **"As of".** The live panel prints the sweep's clock, which says nothing about how old the sweep is.
+  A new `.wo` line under the panel prints `as of 21:20, logged 2 min ago`, computed in site.js from
+  `proof/live.json`'s `generated` stamp against the visitor's clock. Past two hours it turns ember and
+  adds "this page ships when we push", because the deployed file is only as fresh as the last push.
+  hub_live.py bakes a no-JavaScript fallback between `<!--WATCH-AGE-->` markers.
+- **A footer on the hub**, so the page ends on something to do (the mail) instead of 250px of skyline.
+
+Known and not fixed: `.post` on watch.html still prints baked sample numbers (576 checks, 6 pages
+armed) while the real watcher runs four sources. It is the same class of lie the hub panel was fixed
+for, and it wants the same treatment: read proof/live.json, or drop the counts.

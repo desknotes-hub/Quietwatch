@@ -109,6 +109,21 @@
         live.innerHTML = html;
         var rail = document.querySelector(".hubrail .status");
         if (rail) rail.innerHTML = "watching <b>" + d.pages + "</b> pages &middot; last look <b>" + d.last + "</b>";
+        /* how old the log is, by the visitor's clock rather than the build's. The deployed file is only
+           as fresh as the last push, so past two hours the line says so instead of implying freshness. */
+        var age = document.querySelector(".wo");
+        if (age && d.generated) {
+          var t = Date.parse(d.generated);
+          if (!isNaN(t)) {
+            var mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+            var ago = mins < 2 ? "just now" : mins < 60 ? mins + " min ago" : Math.round(mins / 60) + " h ago";
+            age.textContent = "as of " + d.last + ", logged " + ago;
+            if (mins > 120) {
+              age.classList.add("old");
+              age.textContent += ". this page ships when we push";
+            }
+          }
+        }
       })
       .catch(function () {});
   }

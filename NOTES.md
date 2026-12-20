@@ -99,9 +99,11 @@ Price against an hour of a VA, not against Visualping.
 
 ## 7. Known wrong, or unfinished
 
-- **`proof/live.json` is only as fresh as the last push, and Pages caches.** The panel is live relative
-  to the deployed file; on the public site that file is from the last push. Nothing on the page says
-  "as of" yet.
+- **`proof/live.json` is only as fresh as the last push, and Pages caches.** Fixed 2026-12-20 late: the
+  panel now prints `as of HH:MM, logged N min ago` by the visitor's clock, and turns ember with "this
+  page ships when we push" past two hours.
+- **`.post` on watch/index prints sample numbers** (576 checks, 6 pages armed) while the watcher runs
+  four sources. The hub panel was fixed for exactly this; the post was not. Next honesty job.
 - **Mobile still loses the lamp post and the sweep graphics** below 860px. The hub's live panel replaced
   the old countdown there, so the phone page now has real content in that space, but it is not the same
   design.
