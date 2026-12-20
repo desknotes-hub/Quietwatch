@@ -83,8 +83,14 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
    a sentence; the headline is one line of the same prose, set larger; no list, no numbering, no cards. */
 main.note{position:relative;z-index:5;min-height:100vh;display:flex;flex-direction:column;justify-content:center;
   padding:0 7vw 8vh 33vw}
-main.note::before{content:"";position:absolute;inset:-8% -6% -4% 4%;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 56% 74% at 34% 62%,rgba(3,6,10,.95),rgba(3,6,10,.74) 52%,rgba(3,6,10,0) 80%)}
+/* The scrim under the copy. It used to be a single ellipse, which darkened the middle of the page and
+   left the far left at half strength: the city showed through as a brighter vertical strip beside the
+   column of text, and read as a column of light. A flat wash over the whole page plus a softer ellipse
+   behind the words keeps the text on darkness without drawing a boundary anywhere. */
+main.note::before{content:"";position:absolute;inset:-8% -6% -4% -6%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 50% 66% at 32% 60%,rgba(3,6,10,.72),rgba(3,6,10,.42) 55%,rgba(3,6,10,0) 80%),
+    linear-gradient(rgba(3,6,10,.46),rgba(3,6,10,.46))}
 .note .col{max-width:600px}
 .note .stamp{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
   color:var(--muted);margin:0 0 3vh}

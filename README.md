@@ -523,3 +523,23 @@ have outlived the change.
 
 If a column is still visible after this, it is not the lamp and not the pointer light, and it wants to be
 described rather than guessed at: full height or lower half, at the very edge or a third in.
+
+## The column of light was the scrim's left inset (2026-12-20, found at last)
+
+Jonas sent a screenshot. That ended three rounds of guessing, and the answer had nothing to do with the
+lamp: `main.note::before`, the scrim that darkens the page under the hub's copy, was declared
+`inset:-8% -6% -4% 4%`. The fourth value is the left inset, so the scrim started 4% in from the left edge
+and never covered the last ~80px. The city panorama showed through that strip at full brightness, next to
+the scrimmed column of text, and the result read exactly as described: a column of light down the left
+side with a soft edge.
+
+Measured, at 2071x963 in the region below the copy: the strip was 19 against 10 a few hundred pixels in.
+Now that the scrim reaches past the left edge (`-6%`), it is 10, 10, 10 across. The scrim also became a
+flat 0.46 wash plus a softer ellipse behind the words, so there is no single boundary anywhere on the
+page to read as an edge.
+
+Lessons, both of them mine:
+- A four-value `inset` is a rectangle, not a margin. The scrim was drawn as if the page had a left margin
+  it does not have.
+- Three rounds were spent on the lamp because the complaint said "column of light" and the lamp was the
+  light I knew about. The screenshot took two minutes to settle it. Ask for one sooner.
