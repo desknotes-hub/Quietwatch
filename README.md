@@ -309,3 +309,14 @@ cannot do, starting with "No clients". Read cold, that is a page telling the vis
 
 Rule: a limit stated as a rule we keep is a standard. The same limit stated as a thing we lack is an
 apology, and it belongs in a footnote, not a headline.
+
+## Hub rework: one fixed object, and a rail that says something (2026-12-20)
+
+- **The lamp stays still.** The hub's index rows used to pan the city on hover, which read as the lamp
+  drifting because the whole background slid under it. That preview is gone. The lamp is now the fixed
+  object on the page: hovering a row sets body[data-lamp=lit], which warms the bulb's drop-shadow.
+- **The menu is the index list.** The hub rail no longer repeats four links that appear two inches below
+  it. It shows mark, a status line ("watching 6 pages · next look 04:24", off the visitor's clock) and
+  contact. The numbered list below is the navigation.
+- **Inside pages get numbered rail items** (01 the watch, 02 where it sits, 03 proof, 04 the room), with
+  the current page's number in ember. Numbers match the hub index, so the two navigations agree.

@@ -298,3 +298,19 @@ footer a{color:var(--muted)}
 .hub-lamp{left:7vw;height:88vh;bottom:-6vh;opacity:.9}
 .hub-scan{opacity:.35}
 @media(max-width:1100px){.hub-lamp{left:2vw;height:76vh}}
+
+/* the rail: numbers on the inside pages, and on the hub only a status line, because the index list
+   underneath is already the menu and the rail was saying everything twice */
+.rail a i{font-style:normal;color:var(--muted);opacity:.7;margin-right:7px;font-size:9px;letter-spacing:.1em}
+.rail a.on i{color:var(--ember);opacity:1}
+.rail a:hover i{color:var(--ember-soft);opacity:1}
+.hubrail .status{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted)}
+.hubrail .status b{color:var(--ink-2);font-weight:400}
+.hubrail .status::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:#7fb08a;box-shadow:0 0 8px rgba(127,176,138,.6);margin-right:9px;vertical-align:1px}
+
+/* the lamp is the one fixed thing on the hub: the copy moves under it, the light reacts */
+.hub-lamp{transition:filter .5s ease,opacity .5s ease;
+  filter:drop-shadow(0 0 var(--lg,40px) rgba(120,160,196,.06))}
+body[data-lamp="lit"] .hub-lamp{--lg:76px;opacity:1;filter:drop-shadow(0 0 76px rgba(238,170,120,.16))}

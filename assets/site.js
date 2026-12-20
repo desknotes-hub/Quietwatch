@@ -67,18 +67,26 @@
     a.addEventListener("blur", function () { doc.style.setProperty("--gaze", "1"); });
   });
 
-  /* ---- the hub's index previews the street each door opens onto ---- */
-  var city = document.querySelector(".city");
-  var base = getComputedStyle(doc).getPropertyValue("--pan") || "50%";
-  document.querySelectorAll("[data-pan]").forEach(function (a) {
-    a.addEventListener("pointerenter", function () {
-      doc.style.setProperty("--pan", a.getAttribute("data-pan"));
-      if (city) city.style.transition = "background-position .9s cubic-bezier(.33,.7,.3,1)";
-    });
-    a.addEventListener("pointerleave", function () {
-      doc.style.setProperty("--pan", base.trim());
-    });
-    a.addEventListener("focus", function () { doc.style.setProperty("--pan", a.getAttribute("data-pan")); });
-    a.addEventListener("blur", function () { doc.style.setProperty("--pan", base.trim()); });
+  /* ---- the hub: the street stays still and the lamp answers the pointer ----
+     The pan preview used to slide the whole city under the lamp, which read as the lamp drifting.
+     One fixed object is the whole idea, so the lamp is what reacts now. */
+  var rows = document.querySelectorAll(".idx");
+  [].forEach.call(rows, function (a) {
+    a.addEventListener("pointerenter", function () { document.body.dataset.lamp = "lit"; });
+    a.addEventListener("pointerleave", function () { delete document.body.dataset.lamp; });
+    a.addEventListener("focus", function () { document.body.dataset.lamp = "lit"; });
+    a.addEventListener("blur", function () { delete document.body.dataset.lamp; });
   });
+
+  /* ---- the rail's status line and the post's countdown run off the same clock ---- */
+  var railcd = document.getElementById("railcd");
+  if (railcd) {
+    var STEP = 15 * 60 * 1000;
+    (function tick() {
+      var left = STEP - (Date.now() % STEP);
+      railcd.textContent = ("0" + Math.floor(left / 60000)).slice(-2) + ":" +
+                           ("0" + Math.floor((left % 60000) / 1000)).slice(-2);
+      setTimeout(tick, 1000);
+    })();
+  }
 })();
