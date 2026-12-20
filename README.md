@@ -508,3 +508,18 @@ edges that got worse on hover. He was right on both, and both were mine.
 Noted, not fixed: the hub's column scrim (`main.note::before`) sits above the lamp, so the post is
 dimmer there than on the inside pages. Same object, same place, one different amount of copy ink over
 it.
+
+## The post is a silhouette now (2026-12-20, later still)
+
+Jonas: "light column is still there". Every light layer had been removed, so the only thing left on the
+left that emits anything was the post itself: the render's pole is a 1px line at 86/102/119 over 252
+alpha, which at 88vh reads as a thin luminous column rather than a dark object against the sky.
+
+`assets/lamp2.webp` is the same render with the darks multiplied by 0.42 and everything above 150
+luminance untouched, so the pole and head go dark and the bulb stays white. That is the rule the figure
+work ended on: a dark object reads by its edge and its one highlight, never by a surrounding glow.
+Renamed rather than overwritten, because an image URL is not hashed by `bump.py` and a cached lamp would
+have outlived the change.
+
+If a column is still visible after this, it is not the lamp and not the pointer light, and it wants to be
+described rather than guessed at: full height or lower half, at the very edge or a third in.
