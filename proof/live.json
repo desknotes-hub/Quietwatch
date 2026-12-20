@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-20T21:30:02Z",
- "sweeps": 28,
- "changes": 27,
+ "generated": "2026-12-20T22:10:02Z",
+ "sweeps": 32,
+ "changes": 31,
  "pages": 6,
- "last": "22:30",
+ "last": "23:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "22:30",
-   "text": "90 held back",
+   "at": "23:10",
+   "text": "61 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "22:30",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "22:30",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "22:30",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "22:30",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "22:30",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 118,
- "sent": 14,
- "armed": "nothing sent since 21:00",
+ "checks": 142,
+ "sent": 15,
+ "armed": "nothing sent since 22:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "21:00",
-  "line": "Show HN: Supergif \u2013 Rethinking GIF compression 38 years later",
+  "at": "22:40",
+  "line": "Show HN: Open list of 51 direct cancellation links and refund dispute scripts",
   "sent": true,
-  "note": "93 lines came and went that hour. one matched the filter."
+  "note": "100 lines came and went that hour. one matched the filter."
  }
 }
