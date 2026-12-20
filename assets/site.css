@@ -69,7 +69,8 @@ a:hover{color:#ffb198;border-bottom-color:#ffb198}
 
 /* ---------------------------------------------------------------- top rail */
 .rail{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:22px;
-  padding:15px 22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase}
+  padding:15px 22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;
+  background:linear-gradient(180deg,rgba(4,7,11,.94) 42%,rgba(4,7,11,0))}
 .rail .mark{color:var(--ink);border:0;display:flex;align-items:center;gap:9px}
 .rail .mark .dot{width:5px;height:5px;border-radius:50%;background:var(--ember);
   box-shadow:0 0 9px 2px rgba(217,97,76,.6)}

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#04070b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='11' cy='16' r='2.6' fill='%23ee8d73'/><circle cx='21' cy='16' r='2.6' fill='%23ee8d73'/></svg>">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
-<link rel="stylesheet" href="assets/site.css?v=abdfef21">
+<link rel="stylesheet" href="assets/site.css?v=9fd08eea">
 </head>
 <body style="--pan:22%;--rogue-x:5vw;--rogue-b:-2vh;--roof:9vh;--moon-right:61vw">
 <a class="skip" href="#main">skip to content</a>
@@ -33,6 +33,28 @@
 <p class="eyebrow">proof</p>
 <h1>What we can show, and what we cannot.</h1>
 <p class="lede">There are no client case studies here, because there are no clients yet. What exists is a working watcher, measured runs against live sources, and a method we run on our own machine first.</p>
+
+        <!--PROOF-LIVE:START-->
+  <section class="live">
+    <p class="sec-label">running since 2026-12-20 17:38:30 UTC</p>
+    <h2>12 checks on four real pages, and what it decided to say.</h2>
+    <div class="figures">
+      <div class="f"><div class="n">12</div><div class="l">checks run, 12 succeeded, 0 failed</div></div>
+      <div class="f"><div class="n">1</div><div class="l">times a page had actually changed</div></div>
+      <div class="f"><div class="n">0 / 40</div><div class="l">lines sent against lines held back</div></div>
+    </div>
+    <table><tr><th>source</th><th>checks</th><th>failed</th><th>changes</th></tr>
+      <tr><td>GOV.UK announcements</td><td>3</td><td>0</td><td>0</td></tr>
+      <tr><td>GOV.UK statistics list</td><td>3</td><td>0</td><td>0</td></tr>
+      <tr><td>Hacker News front page</td><td>3</td><td>0</td><td>1</td></tr>
+      <tr><td>RemoteOK job feed</td><td>3</td><td>0</td><td>0</td></tr>
+    </table>
+    <div class="panel"><p><strong>Last thing it said.</strong> 
+2026-12-20 17:41:11 · Hacker News front page · no line survived the filter<br>
+</p></div>
+    <p class="muted small">Uptime of the watcher itself: 100.0%. A failed check is logged as a failure, never as a change. Rebuilt from the watcher's own log, not typed by hand.</p>
+  </section>
+  <!--PROOF-LIVE:END-->
 
   <section style="padding-top:56px">
     <div class="figures">
