@@ -253,3 +253,18 @@ Four features, each one answering a failure the rival tools are known for:
    feel expensive.
 
 All four are inference from the research plus the existing pitch, not measured demand.
+
+## Presentation pass on proof.html (2026-12-20)
+
+Replaced the equal-weight tile grid in the live section with:
+
+- **a hero number**: lines sent over lines held ("0 / 40"). One number per section, sized to be the
+  only thing you read first
+- **a sweep strip**: one fixed-width mark per sweep, coloured quiet / held / sent / failed, right-aligned
+  and capped at 72 marks (12 hours). Quiet becomes a shape instead of a claim, and the page gets better
+  the longer it runs
+- **the mails themselves** as small cards: source, timestamp, the lines that were sent (or the plain
+  "no line survived the filter, nothing was sent"), and the added/removed/held counts
+
+Generator: tools/proofstats.py, run hourly by cron. The strip and cards are built from proof/runs.jsonl
+and proof/events.jsonl, so the page cannot be flattered by hand.

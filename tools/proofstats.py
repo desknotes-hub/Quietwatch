@@ -72,42 +72,64 @@ def main():
         if r.get("result") == "changed":
             per_source[r["src"]]["changed"] += 1
 
+    # ---- the strip: one mark per sweep, so quiet is a shape you can see ----
+    sweeps = []
+    seen = set()
+    for r in runs:
+        if r["t"] in seen:
+            continue
+        seen.add(r["t"])
+        group = [x for x in runs if x["t"] == r["t"]]
+        sweeps.append(group)
+    ticks = []
+    for g in sweeps[-72:]:
+        sent = sum(x.get("sent", 0) for x in g)
+        held = sum(x.get("held", 0) for x in g)
+        bad = sum(1 for x in g if x.get("result") == "error")
+        cls = "sent" if sent else ("held" if held else ("bad" if bad else "quiet"))
+        h = 100 if sent else (72 if held else (56 if bad else 16))
+        ticks.append('<i class="%s" style="height:%d%%"></i>' % (cls, h))
+
     html = []
     html.append("  <!--PROOF-LIVE:START-->")
     html.append('  <section class="live">')
-    html.append('    <p class="sec-label">running since %s</p>' % first.replace("T", " ").replace("Z", " UTC"))
-    html.append("    <h2>%d checks on four real pages, and what it decided to say.</h2>" % len(runs))
-    html.append('    <div class="figures">')
-    html.append('      <div class="f"><div class="n">%d</div><div class="l">checks run, %d succeeded, %d failed'
-                % (len(runs), len(ok), len(errs)) + "</div></div>")
-    if changes:
-        html.append('      <div class="f"><div class="n">%d</div><div class="l">times a page had actually changed'
-                    % len(changes) + "</div></div>")
-        html.append('      <div class="f"><div class="n">%d / %d</div><div class="l">lines sent against lines held back'
-                    % (sent, held) + "</div></div>")
-    else:
-        html.append('      <div class="f"><div class="n">0</div><div class="l">changes so far, and it has said '
-                    'nothing. That is the claim, not an absence of one</div></div>')
-        html.append('      <div class="f"><div class="n">%d h</div><div class="l">watching, no gaps logged'
-                    % max(1, int(stats["hours"])) + "</div></div>")
+    html.append('    <p class="sec-label">running since %s</p>'
+                % first.replace("T", " ").replace("Z", " UTC"))
+    html.append('    <div class="hero">')
+    html.append('      <div class="hero-n">%d<span> / %d</span></div>' % (sent, sent + held))
+    html.append('      <p class="hero-l">lines passed the filter against lines held back, across '
+                '%d checks of four real pages.</p>' % len(runs))
     html.append("    </div>")
+    html.append('    <div class="strip-log" aria-hidden="true">' + "".join(ticks) + "</div>")
+    html.append('    <p class="strip-key">one mark per sweep · quiet · held · <em>sent</em> · '
+                'failed</p>')
+
+    # ---- the mails themselves, which is what a client actually receives ----
+    if events:
+        html.append('    <div class="mails">')
+        for e in events[-3:][::-1]:
+            bits = (e.get("sent") or [])[:3]
+            body = ("".join("<p>%s</p>" % b for b in bits) if bits
+                    else '<p class="none">No line survived the filter. Nothing was sent.</p>')
+            html.append('      <article class="mailcard">')
+            html.append('        <div class="mh"><b>%s</b><span>%s</span></div>'
+                        % (e["src"], e["t"].replace("T", " ").replace("Z", "")))
+            html.append("        <div class=\"mb\">%s</div>" % body)
+            html.append('        <div class="mm">%d lines added · %d removed · %d held back</div>'
+                        % (e.get("added", 0), e.get("removed", 0), len(e.get("held") or [])))
+            html.append("      </article>")
+        html.append("    </div>")
+
     html.append('    <table><tr><th>source</th><th>checks</th><th>failed</th><th>changes</th></tr>')
     names = {"hn": "Hacker News front page", "govstats": "GOV.UK statistics list",
              "remoteok": "RemoteOK job feed", "govann": "GOV.UK announcements"}
-    for s in sources:
-        p = per_source[s]
+    for s2 in sources:
+        p2 = per_source[s2]
         html.append("      <tr><td>%s</td><td>%d</td><td>%d</td><td>%d</td></tr>"
-                    % (names.get(s, s), p["ok"] + p["bad"], p["bad"], p["changed"]))
+                    % (names.get(s2, s2), p2["ok"] + p2["bad"], p2["bad"], p2["changed"]))
     html.append("    </table>")
-    if events:
-        html.append('    <div class="panel"><p><strong>Last thing it said.</strong> ')
-        for e in events[-3:][::-1]:
-            bits = (e.get("sent") or [])[:2]
-            html.append("%s · %s · %s" % (e["t"].replace("T", " ").replace("Z", ""), e["src"],
-                                          "; ".join(bits)[:180] or "no line survived the filter") + "<br>")
-        html.append("</p></div>")
-    html.append('    <p class="muted small">Uptime of the watcher itself: %.1f%%. A failed check is logged as a'
-                " failure, never as a change. Rebuilt from the watcher's own log, not typed by hand.</p>" % uptime)
+    html.append('    <p class="muted small">Uptime of the watcher itself: %.1f%%. A failed check is logged '
+                'as a failure, never as a change. Rebuilt hourly from the watcher\'s own log.</p>' % uptime)
     html.append("  </section>")
     html.append("  <!--PROOF-LIVE:END-->")
 

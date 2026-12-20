@@ -209,3 +209,33 @@ footer a{color:var(--muted)}
   .sheet{margin-left:0;min-height:auto;border-left:0;border-top:1px solid var(--hair);
     padding:96px 22px 70px}
 }
+
+/* ---------------------------------------------------------------- the live proof
+   A hero number, a strip where quiet is visible as flatness, and the mails themselves.
+   Added because a table of counts says "we did work"; a strip says "how much we did not say". */
+.live .hero{display:flex;align-items:baseline;gap:22px;margin:8px 0 22px;flex-wrap:wrap}
+.live .hero-n{font-family:var(--mono);font-size:clamp(44px,7vw,86px);line-height:.9;color:var(--ink);
+  letter-spacing:-.03em}
+.live .hero-n span{font-size:.34em;color:var(--muted);letter-spacing:0}
+.live .hero-l{margin:0;max-width:34ch;font-size:16px;color:var(--ink-2);line-height:1.5}
+.strip-log{display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;height:64px;
+  border-bottom:1px solid var(--hair);padding-bottom:1px;margin:0 0 8px;overflow:hidden}
+.strip-log i{flex:0 0 auto;width:clamp(4px,.7vw,9px);background:rgba(127,176,138,.30);display:block}
+.strip-log i.held{background:rgba(201,162,74,.55)}
+.strip-log i.sent{background:var(--ember-soft);box-shadow:0 0 12px rgba(238,141,115,.45)}
+.strip-log i.bad{background:#9a5a52}
+.strip-key{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 26px}
+.strip-key em{color:var(--ember-soft);font-style:normal}
+.mails{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 26px}
+@media(max-width:820px){.mails{grid-template-columns:1fr}}
+.mailcard{border:1px solid var(--hair);background:rgba(9,14,20,.86)}
+.mailcard .mh{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;
+  border-bottom:1px solid rgba(190,207,224,.1);font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.06em;color:var(--muted)}
+.mailcard .mh b{color:var(--ink);font-weight:400}
+.mailcard .mb{padding:10px 11px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.mailcard .mb p{margin:0 0 5px;font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.mailcard .mb .none{font-family:var(--serif);font-size:13px;color:var(--muted);font-style:italic}
+.mailcard .mm{padding:8px 11px;border-top:1px solid rgba(190,207,224,.1);font-family:var(--mono);
+  font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}

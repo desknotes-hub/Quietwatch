@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#04070b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='11' cy='16' r='2.6' fill='%23ee8d73'/><circle cx='21' cy='16' r='2.6' fill='%23ee8d73'/></svg>">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
-<link rel="stylesheet" href="assets/site.css?v=9fd08eea">
+<link rel="stylesheet" href="assets/site.css?v=897b1457">
 </head>
 <body style="--pan:22%;--rogue-x:5vw;--rogue-b:-2vh;--roof:9vh;--moon-right:61vw">
 <a class="skip" href="#main">skip to content</a>
@@ -34,14 +34,21 @@
 <h1>What we can show, and what we cannot.</h1>
 <p class="lede">There are no client case studies here, because there are no clients yet. What exists is a working watcher, measured runs against live sources, and a method we run on our own machine first.</p>
 
-        <!--PROOF-LIVE:START-->
+          <!--PROOF-LIVE:START-->
   <section class="live">
     <p class="sec-label">running since 2026-12-20 17:38:30 UTC</p>
-    <h2>12 checks on four real pages, and what it decided to say.</h2>
-    <div class="figures">
-      <div class="f"><div class="n">12</div><div class="l">checks run, 12 succeeded, 0 failed</div></div>
-      <div class="f"><div class="n">1</div><div class="l">times a page had actually changed</div></div>
-      <div class="f"><div class="n">0 / 40</div><div class="l">lines sent against lines held back</div></div>
+    <div class="hero">
+      <div class="hero-n">0<span> / 40</span></div>
+      <p class="hero-l">lines passed the filter against lines held back, across 12 checks of four real pages.</p>
+    </div>
+    <div class="strip-log" aria-hidden="true"><i class="quiet" style="height:16%"></i><i class="quiet" style="height:16%"></i><i class="held" style="height:72%"></i></div>
+    <p class="strip-key">one mark per sweep · quiet · held · <em>sent</em> · failed</p>
+    <div class="mails">
+      <article class="mailcard">
+        <div class="mh"><b>Hacker News front page</b><span>2026-12-20 17:41:11</span></div>
+        <div class="mb"><p class="none">No line survived the filter. Nothing was sent.</p></div>
+        <div class="mm">20 lines added · 20 removed · 6 held back</div>
+      </article>
     </div>
     <table><tr><th>source</th><th>checks</th><th>failed</th><th>changes</th></tr>
       <tr><td>GOV.UK announcements</td><td>3</td><td>0</td><td>0</td></tr>
@@ -49,10 +56,7 @@
       <tr><td>Hacker News front page</td><td>3</td><td>0</td><td>1</td></tr>
       <tr><td>RemoteOK job feed</td><td>3</td><td>0</td><td>0</td></tr>
     </table>
-    <div class="panel"><p><strong>Last thing it said.</strong> 
-2026-12-20 17:41:11 · Hacker News front page · no line survived the filter<br>
-</p></div>
-    <p class="muted small">Uptime of the watcher itself: 100.0%. A failed check is logged as a failure, never as a change. Rebuilt from the watcher's own log, not typed by hand.</p>
+    <p class="muted small">Uptime of the watcher itself: 100.0%. A failed check is logged as a failure, never as a change. Rebuilt hourly from the watcher's own log.</p>
   </section>
   <!--PROOF-LIVE:END-->
 
