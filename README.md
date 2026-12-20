@@ -203,3 +203,21 @@ at 0.14 and moved with translate3d. It brightens the windows it passes over, whi
 the one part of "you are the one watching" that does not need a body. Measured 60.9 fps
 on watch.html with the pointer moving. Removed on small screens, where there is no
 pointer to hold it.
+
+## demo.html — the room (2026-12-20)
+
+The dashboard is ours, not the client's: six sources, the feed of what came out,
+the mail rules, and the sweep log. Self-contained page (site.css for the chrome,
+inline <style> and <script> for the dashboard), sample data in the markup.
+
+Working, not a picture:
+- click a source to filter the feed to it; chips filter everything / mailed / held back
+- four mail toggles; turning off both instant and digest greys the preview and says
+  the message would be dropped
+- "send a test" appends a row to the sweep log and raises a toast
+- clock and "next sweep in N min" are real, from the visitor's own clock
+- the 24-bar strip is generated, two bars marked as the days changes came in
+
+Standing rule the copy has to keep working around: the site sells "no dashboard",
+so the room is always framed as the room we sit in, never one the client has to open.
+Pages that contradicted that were reworded: index kicker, watch.html h1.

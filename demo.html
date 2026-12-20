@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiet Watch — the room</title>
+<meta name="description" content="The room we sit in: six sources, the filters that keep it quiet, and the mail that leaves it. You are not in here.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#04070b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305080c'/><circle cx='11' cy='16' r='2.6' fill='%23ee8d73'/><circle cx='21' cy='16' r='2.6' fill='%23ee8d73'/></svg>">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/garamond.woff2">
+<link rel="stylesheet" href="assets/site.css?v=90cab7c1">
+<style>
+/* ---------------------------------------------------------------- the room
+   A working page, not a screenshot of one. Every number below is sample data held in the markup,
+   but the filtering, the toggles and the test send are real, so the thing behaves like the room. */
+body{overflow-y:auto}
+.room{position:relative;z-index:5;max-width:1440px;margin:0 auto;padding:86px 26px 70px}
+.room .top{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;flex-wrap:wrap;
+  border-bottom:1px solid var(--hair);padding-bottom:18px}
+.room h1{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.2vw,42px);line-height:1.1;
+  margin:4px 0 8px;letter-spacing:-.015em}
+.room .sub{color:var(--ink-2);font-size:17px;max-width:52ch;margin:0}
+.clock{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+  text-align:right;line-height:1.9}
+.clock b{display:block;color:var(--ink);font-weight:400;font-size:13px;letter-spacing:.08em}
+
+/* strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hair);
+  border:1px solid var(--hair);border-top:0;margin:0 0 26px}
+.strip .s{background:rgba(6,10,15,.86);padding:15px 16px}
+.strip .n{font-family:var(--mono);font-size:24px;color:var(--ember-soft);line-height:1}
+.strip .n small{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-left:6px}
+.strip .l{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.35}
+@media(max-width:820px){.strip{grid-template-columns:repeat(2,1fr)}}
+
+/* grid */
+.grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1.35fr) minmax(300px,1fr);
+  gap:18px;align-items:start}
+@media(max-width:1180px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.pane{border:1px solid var(--hair);background:rgba(6,10,15,.94)}
+.pane>header{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--hair)}
+.pane>header h2{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);margin:0;font-weight:400}
+.pane>header .tag{margin-left:auto;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted)}
+.pane .pad{padding:12px 14px}
+
+/* watch list */
+.srcs{list-style:none;margin:0;padding:0}
+.srcs li{border-bottom:1px solid rgba(190,207,224,.09)}
+.srcs li:last-child{border-bottom:0}
+.src{display:grid;grid-template-columns:9px 1fr auto;gap:10px;align-items:center;width:100%;
+  background:none;border:0;padding:11px 14px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.src:hover,.src[aria-pressed="true"]{background:rgba(190,207,224,.045)}
+.src .d{width:7px;height:7px;border-radius:50%;background:#3d4b58}
+.src .d.live{background:#7fb08a;box-shadow:0 0 8px rgba(127,176,138,.55)}
+.src .d.changed{background:var(--ember-soft);box-shadow:0 0 9px rgba(238,141,115,.6)}
+.src .d.warn{background:#c9a24a}
+.src .d.dead{background:#9a5a52}
+.src .nm{font-size:16px;color:var(--ink);line-height:1.25}
+.src .u{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.02em;
+  display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:24ch}
+.src .m{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);text-align:right;white-space:nowrap;line-height:1.6}
+.src .m b{display:block;color:var(--ink-2);font-weight:400}
+.addsrc{padding:10px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ember-soft)}
+
+/* feed */
+.chips{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--hair);flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  background:none;border:1px solid var(--hair);color:var(--muted);padding:6px 10px;cursor:pointer}
+.chip:hover{border-color:rgba(190,207,224,.4);color:var(--ink-2)}
+.chip[aria-pressed="true"]{border-color:var(--ember);color:var(--ember-soft)}
+.chip b{font-weight:400;opacity:.65;margin-left:5px}
+.feed{list-style:none;margin:0;padding:0}
+.al{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:13px 14px;
+  border-bottom:1px solid rgba(190,207,224,.08)}
+.al .t{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);padding-top:3px}
+.al .h{font-size:15.5px;color:var(--ink);line-height:1.35;margin:0 0 4px}
+.al .b{font-size:13.5px;color:var(--ink-2);margin:0;line-height:1.5}
+.al .meta{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.al .meta .sent{color:#7fb08a}
+.al .meta .sup{color:#8b7f6a}
+.al.dim{opacity:.52}
+.al.hide{display:none}
+.diff{font-family:var(--mono);font-size:12px;margin-top:7px;border-left:1px solid var(--hair);padding-left:9px;
+  line-height:1.7;color:var(--muted)}
+.diff .was{color:#8f7a72;text-decoration:line-through}
+.diff .now{color:#9abfa4}
+
+/* mail */
+.tog{display:flex;align-items:flex-start;gap:11px;padding:11px 14px;border-bottom:1px solid rgba(190,207,224,.09);
+  cursor:pointer;user-select:none}
+.tog .sw{flex:none;width:28px;height:15px;border:1px solid var(--hair);border-radius:9px;position:relative;
+  margin-top:2px;transition:border-color .2s,background .2s}
+.tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;border-radius:50%;
+  background:#4b5a68;transition:transform .2s,background .2s}
+.tog[aria-pressed="true"] .sw{border-color:var(--ember);background:rgba(217,97,76,.16)}
+.tog[aria-pressed="true"] .sw::after{transform:translateX(12px);background:var(--ember-soft)}
+.tog .lb{font-size:15px;color:var(--ink);line-height:1.3}
+.tog .sb{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);margin-top:3px;
+  display:block;text-transform:uppercase}
+.mail{margin:12px 14px 4px;border:1px solid var(--hair);background:rgba(9,14,20,.9)}
+.mail .hd{padding:9px 11px;border-bottom:1px solid rgba(190,207,224,.1);
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-2);line-height:1.7}
+.mail .hd b{color:var(--ink);font-weight:400}
+.mail .bd{padding:11px;font-size:13.5px;color:var(--ink-2);line-height:1.6}
+.mail .bd .k{color:var(--ink)}
+.mail .bd a{border:0;color:var(--ember-soft)}
+.mail.off{opacity:.4}
+.send{margin:10px 14px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--hair);background:none;color:var(--ink-2);padding:8px 11px;cursor:pointer}
+.btn:hover{border-color:var(--ember);color:var(--ember-soft)}
+.btn.go{background:var(--ember);border-color:var(--ember);color:#12080a}
+.btn.go:hover{background:#f0775c;color:#12080a}
+.note{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* log */
+.log{margin-top:18px}
+.log .rows{max-height:none}
+.lr{display:grid;grid-template-columns:74px 1fr 90px 66px;gap:12px;padding:9px 14px;
+  border-bottom:1px solid rgba(190,207,224,.07);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.lr .s{color:var(--ink-2)}
+.lr .ok{color:#7fb08a}
+.lr .no{color:#b3705f}
+.bars{display:flex;align-items:flex-end;gap:2px;height:34px;padding:8px 14px 10px}
+.bars i{flex:1;background:rgba(127,176,138,.42);min-height:2px}
+.bars i.hot{background:var(--ember-soft)}
+@media(max-width:820px){.lr{grid-template-columns:64px 1fr 60px}}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:20;
+  background:#0a1017;border:1px solid var(--ember);color:var(--ink);padding:11px 16px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body style="--pan:64%">
+<a class="skip" href="#main">skip to content</a>
+<div class="city" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="fog" aria-hidden="true"></div>
+<div class="fog b" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="cone" aria-hidden="true"></div>
+
+<nav class="rail">
+  <a class="mark" href="index.html"><span class="dot"></span>Quiet Watch</a>
+  <span class="spacer"></span>
+  <a href="watch.html">the watch</a>
+  <a href="uses.html">where it sits</a>
+  <a href="proof.html">proof</a>
+  <a href="demo.html" class="on">the room</a>
+  <a class="last" href="mailto:techyyy000@gmail.com?subject=Watcher">contact</a>
+</nav>
+
+<main id="main" class="room">
+  <div class="top">
+    <div>
+      <p class="eyebrow">the room</p>
+      <h1>Six sources, and you're not in here.</h1>
+      <p class="sub">This is what we open in the morning. Every row is a page somebody used to check by hand.
+        The point of the room is how little happens in it.</p>
+    </div>
+    <div class="clock">
+      <b id="now">—</b>
+      last mail 09:12<br>
+      next sweep in <span id="sweep">—</span>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="s"><div class="n">576</div><div class="l">checks run today<br>six sources, every fifteen minutes</div></div>
+    <div class="s"><div class="n">3<small>/ 7d</small></div><div class="l">changes worth a mail<br>the rest were noise</div></div>
+    <div class="s"><div class="n">41</div><div class="l">suppressed by filters<br>cookie banners, clocks, stock counts</div></div>
+    <div class="s"><div class="n">0.4<small>%</small></div><div class="l">alerts that were wrong<br>two in five hundred</div></div>
+  </div>
+
+  <div class="grid">
+    <!-- watch list -->
+    <section class="pane" aria-labelledby="h-src">
+      <header><h2 id="h-src">Watching</h2><span class="tag">6 live</span></header>
+      <ul class="srcs" id="srcs">
+        <li><button class="src" aria-pressed="false" data-src="acme">
+          <span class="d changed"></span>
+          <span><span class="nm">Acme tender portal</span><span class="u">tenders.acme.example/notice</span></span>
+          <span class="m"><b>2 min</b>15m</span></button></li>
+        <li><button class="src" aria-pressed="false" data-src="stripe">
+          <span class="d changed"></span>
+          <span><span class="nm">Stripe pricing</span><span class="u">stripe.com/pricing</span></span>
+          <span class="m"><b>11 min</b>1h</span></button></li>
+        <li><button class="src" aria-pressed="false" data-src="house">
+          <span class="d live"></span>
+          <span><span class="nm">Companies House</span><span class="u">find-update.example/09876543</span></span>
+          <span class="m"><b>3 h</b>daily</span></button></li>
+        <li><button class="src" aria-pressed="false" data-src="jobs">
+          <span class="d live"></span>
+          <span><span class="nm">Greenhouse board</span><span class="u">boards.example/quietwatch</span></span>
+          <span class="m"><b>6 min</b>30m</span></button></li>
+        <li><button class="src" aria-pressed="false" data-src="stock">
+          <span class="d dead"></span>
+          <span><span class="nm">Supplier stock feed</span><span class="u">supplier.example/feed.csv</span></span>
+          <span class="m"><b>403</b>15m</span></button></li>
+        <li><button class="src" aria-pressed="false" data-src="change">
+          <span class="d live"></span>
+          <span><span class="nm">Internal changelog</span><span class="u">intranet.example/changelog</span></span>
+          <span class="m"><b>44 min</b>6h</span></button></li>
+      </ul>
+      <div class="addsrc">+ name a page · $199 setup</div>
+    </section>
+
+    <!-- feed -->
+    <section class="pane" aria-labelledby="h-feed">
+      <header><h2 id="h-feed">What came out of it</h2><span class="tag" id="feedcount">4 of 4</span></header>
+      <div class="chips" role="group" aria-label="Filter the feed">
+        <button class="chip" data-f="all" aria-pressed="true">everything<b>4</b></button>
+        <button class="chip" data-f="sent" aria-pressed="false">mailed<b>2</b></button>
+        <button class="chip" data-f="sup" aria-pressed="false">held back<b>2</b></button>
+        <button class="chip" data-f="src" aria-pressed="false" id="chip-src" hidden>this source<b>0</b></button>
+      </div>
+      <ul class="feed" id="feed">
+        <li class="al" data-kind="sent" data-src="acme">
+          <span class="t">mon<br>09:12</span>
+          <div>
+            <p class="h">New notice on Acme tender portal</p>
+            <p class="b">Tender 2026/44, "Grounds maintenance, three sites". Closes 12 Jan, 14:00.</p>
+            <div class="diff"><span class="was">no notices this week</span><br><span class="now">+ 1 notice, 14 days to close</span></div>
+            <div class="meta"><span class="sent">mailed · 1 recipient</span><span>0.9 s after the sweep</span></div>
+          </div>
+        </li>
+        <li class="al" data-kind="sent" data-src="stripe">
+          <span class="t">mon<br>04:02</span>
+          <div>
+            <p class="h">Pro tier went up on Stripe pricing</p>
+            <p class="b">The tier you resell moved, and the annual figure moved with it.</p>
+            <div class="diff"><span class="was">Pro · $25 / mo · $240 / yr</span><br><span class="now">Pro · $29 / mo · $278 / yr</span></div>
+            <div class="meta"><span class="sent">mailed · 1 recipient</span><span>caught at 04:02, sent 09:00 · digest</span></div>
+          </div>
+        </li>
+        <li class="al dim" data-kind="sup" data-src="stripe">
+          <span class="t">sun<br>22:47</span>
+          <div>
+            <p class="h">Cookie banner wording changed</p>
+            <p class="b">Matches an exclude rule: <code>banner|cookie|consent</code>. Never reached you.</p>
+            <div class="meta"><span class="sup">held back</span><span>filter: consent noise</span></div>
+          </div>
+        </li>
+        <li class="al dim" data-kind="sup" data-src="jobs">
+          <span class="t">sun<br>16:20</span>
+          <div>
+            <p class="h">Board re-sorted two listings</p>
+            <p class="b">Same two jobs, order swapped. The hash changed, the content did not.</p>
+            <div class="meta"><span class="sup">held back</span><span>filter: order-only diff</span></div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- mail -->
+    <section class="pane" aria-labelledby="h-mail">
+      <header><h2 id="h-mail">Where it lands</h2><span class="tag" id="mailstate">instant</span></header>
+
+      <div class="tog" role="button" tabindex="0" aria-pressed="true" data-t="instant">
+        <span class="sw"></span>
+        <span><span class="lb">Send as it happens</span><span class="sb">1 recipient · 09:12 today</span></span>
+      </div>
+      <div class="tog" role="button" tabindex="0" aria-pressed="true" data-t="digest">
+        <span class="sw"></span>
+        <span><span class="lb">Morning digest</span><span class="sb">08:00 · everything since the last one</span></span>
+      </div>
+      <div class="tog" role="button" tabindex="0" aria-pressed="true" data-t="quiet">
+        <span class="sw"></span>
+        <span><span class="lb">Quiet hours</span><span class="sb">23:00–07:00 · held, then sent together</span></span>
+      </div>
+      <div class="tog" role="button" tabindex="0" aria-pressed="false" data-t="second">
+        <span class="sw"></span>
+        <span><span class="lb">Second address</span><span class="sb">off · add a colleague, not a group</span></span>
+      </div>
+
+      <div class="mail" id="mailprev">
+        <div class="hd"><b>Acme tender portal</b> changed · 1 of 1<br>to techyyy000@gmail.com</div>
+        <div class="bd">
+          <p><span class="k">Tender 2026/44 · Grounds maintenance, three sites</span><br>
+          Closes 12 Jan, 14:00. No attachment, no login.</p>
+          <p>Seen at 09:12. Source: tenders.acme.example/notice<br>
+          <a href="#">open the notice</a> · <a href="#">mute this source for a week</a></p>
+        </div>
+      </div>
+
+      <div class="send">
+        <button class="btn go" id="test">Send a test</button>
+        <span class="note" id="testnote">goes to one address only</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- run log -->
+  <section class="pane log" aria-labelledby="h-log">
+    <header><h2 id="h-log">Sweeps</h2><span class="tag">last twenty-four hours</span></header>
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <div class="rows" id="log">
+      <div class="lr"><span>09:12</span><span class="s">acme · notice page</span><span class="ok">changed</span><span>0.8 s</span></div>
+      <div class="lr"><span>09:00</span><span class="s">digest sent · 1 change</span><span class="ok">mailed</span><span>—</span></div>
+      <div class="lr"><span>08:57</span><span class="s">stripe · pricing table</span><span>no change</span><span>0.6 s</span></div>
+      <div class="lr"><span>08:57</span><span class="s">supplier · feed.csv</span><span class="no">403 refused</span><span>0.3 s</span></div>
+      <div class="lr"><span>08:42</span><span class="s">greenhouse · board</span><span>no change</span><span>1.1 s</span></div>
+      <div class="lr"><span>08:27</span><span class="s">house · filing list</span><span>no change</span><span>2.4 s</span></div>
+    </div>
+  </section>
+<footer>
+    <span>sample data · one room, six sources · the mail is the product, this is just where it is made</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/site.js"></script>
+<script>
+(function () {
+  var now = document.getElementById("now");
+  function tick() {
+    var d = new Date();
+    now.textContent = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    var next = 15 - (d.getMinutes() % 15);
+    document.getElementById("sweep").textContent = next + " min";
+  }
+  tick(); setInterval(tick, 15000);
+
+  /* ---- one source at a time, so the feed can be read as "what did this page do" ---- */
+  var srcBtns = [].slice.call(document.querySelectorAll(".src"));
+  var chips = [].slice.call(document.querySelectorAll(".chip"));
+  var rows = [].slice.call(document.querySelectorAll(".al"));
+  var chipSrc = document.getElementById("chip-src");
+  var count = document.getElementById("feedcount");
+  var mode = "all", only = null;
+
+  function apply() {
+    var shown = 0;
+    rows.forEach(function (r) {
+      var kindOk = mode === "all" || r.dataset.kind === mode;
+      var srcOk = !only || r.dataset.src === only;
+      r.classList.toggle("hide", !(kindOk && srcOk));
+      if (kindOk && srcOk) shown++;
+    });
+    chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.f === mode)); });
+    srcBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.src === only)); });
+    if (chipSrc) {
+      chipSrc.hidden = !only;
+      var n = rows.filter(function (r) { return r.dataset.src === only; }).length;
+      chipSrc.querySelector("b").textContent = n;
+    }
+    count.textContent = shown + " of " + rows.length;
+  }
+
+  srcBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      only = only === b.dataset.src ? null : b.dataset.src;
+      apply();
+    });
+  });
+  chips.forEach(function (c) {
+    if (c.id === "chip-src") return;
+    c.addEventListener("click", function () { mode = c.dataset.f; apply(); });
+  });
+  if (chipSrc) chipSrc.addEventListener("click", function () { only = null; apply(); });
+
+  /* ---- toggles, and the preview follows the one that matters ---- */
+  var togs = [].slice.call(document.querySelectorAll(".tog"));
+  var preview = document.getElementById("mailprev");
+  var state = document.getElementById("mailstate");
+  function syncPreview() {
+    var instant = document.querySelector('[data-t="instant"]').getAttribute("aria-pressed") === "true";
+    var digest = document.querySelector('[data-t="digest"]').getAttribute("aria-pressed") === "true";
+    preview.classList.toggle("off", !instant && !digest);
+    state.textContent = instant ? "instant" : digest ? "digest only" : "nothing on";
+    document.getElementById("testnote").textContent = instant || digest
+      ? "goes to one address only"
+      : "no channel is on, this would be dropped";
+  }
+  togs.forEach(function (t) {
+    function flip() {
+      t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      syncPreview();
+    }
+    t.addEventListener("click", flip);
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+    });
+  });
+  syncPreview();
+
+  /* ---- a test send appends to the log, because that is what would really happen ---- */
+  var toast = document.getElementById("toast"), tid;
+  function say(msg) {
+    toast.textContent = msg; toast.classList.add("on");
+    clearTimeout(tid); tid = setTimeout(function () { toast.classList.remove("on"); }, 2600);
+  }
+  document.getElementById("test").addEventListener("click", function () {
+    var lg = document.getElementById("log");
+    var d = new Date();
+    var row = document.createElement("div");
+    row.className = "lr";
+    row.innerHTML = '<span>' + d.toTimeString().slice(0, 5) + '</span><span class="s">test message</span>' +
+                    '<span class="ok">mailed</span><span>—</span>';
+    lg.insertBefore(row, lg.firstChild);
+    say("test queued · one address");
+  });
+
+  /* ---- the day, as a strip of sweeps ---- */
+  var bars = document.getElementById("bars");
+  for (var i = 0; i < 24; i++) {
+    var b = document.createElement("i");
+    var h = 18 + Math.round(Math.random() * 62);
+    if (i === 4 || i === 9) { b.className = "hot"; h = 96; }
+    b.style.height = h + "%";
+    bars.appendChild(b);
+  }
+
+  apply();
+})();
+</script>
+</body>
+</html>
