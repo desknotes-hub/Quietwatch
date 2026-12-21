@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T09:10:01Z",
- "sweeps": 99,
- "changes": 126,
+ "generated": "2026-12-21T10:10:01Z",
+ "sweeps": 105,
+ "changes": 138,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "92 held back",
+   "at": "11:10",
+   "text": "83 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
-   "text": "16 held back",
-   "state": "hot"
+   "at": "11:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
-   "text": "16 sent",
+   "at": "11:10",
+   "text": "18 sent",
    "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
-   "text": "2 sent, 32 held",
-   "state": "hot"
+   "at": "11:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 544,
- "sent": 161,
- "armed": "nothing sent since 10:10",
+ "checks": 580,
+ "sent": 304,
+ "armed": "nothing sent since 11:10",
  "catch": {
-  "src": "GOV.UK consultations",
-  "at": "10:10",
-  "line": "Smart Secure Electricity Systems (SSES) Programme: first phase energy smart appliances regulations - consultation document (accessible webpage)",
+  "src": "GOV.UK announcements",
+  "at": "11:10",
+  "line": "141,919 results",
   "sent": true,
-  "note": "34 lines came and went that hour. one matched the filter."
+  "note": "18 lines came and went that hour. one matched the filter."
  }
 }
