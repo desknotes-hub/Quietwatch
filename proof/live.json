@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T18:10:01Z",
- "sweeps": 153,
- "changes": 234,
+ "generated": "2026-12-21T19:10:01Z",
+ "sweeps": 159,
+ "changes": 242,
  "pages": 6,
- "last": "19:10",
+ "last": "20:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "19:10",
-   "text": "92 held back",
+   "at": "20:10",
+   "text": "100 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "19:10",
+   "at": "20:10",
    "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "19:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "20:10",
+   "text": "12 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 868,
- "sent": 644,
- "armed": "nothing sent since 18:50",
+ "checks": 904,
+ "sent": 657,
+ "armed": "nothing sent since 20:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "18:50",
-  "line": "Show HN: Rumio Assets, the physics layer for SIM-ready objects",
+  "src": "GOV.UK announcements",
+  "at": "20:10",
+  "line": "141,933 results",
   "sent": true,
-  "note": "100 lines came and went that hour. one matched the filter."
+  "note": "12 lines came and went that hour. one matched the filter."
  }
 }
