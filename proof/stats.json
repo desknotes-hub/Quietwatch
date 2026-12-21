@@ -1,13 +1,13 @@
 {
- "runs": 580,
- "sweeps": 105,
+ "runs": 616,
+ "sweeps": 111,
  "sources": 6,
- "checks_ok": 579,
+ "checks_ok": 615,
  "errors": 1,
- "changes": 138,
- "lines_sent": 304,
- "lines_held": 8335,
+ "changes": 153,
+ "lines_sent": 387,
+ "lines_held": 8833,
  "since": "2026-12-20T17:38:30Z",
- "until": "2026-12-21T10:10:01Z",
- "hours": 16.6
+ "until": "2026-12-21T11:10:01Z",
+ "hours": 17.6
 }
