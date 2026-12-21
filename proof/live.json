@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T11:10:01Z",
- "sweeps": 111,
- "changes": 153,
+ "generated": "2026-12-21T12:10:01Z",
+ "sweeps": 117,
+ "changes": 165,
  "pages": 6,
- "last": "12:10",
+ "last": "13:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "12:10",
-   "text": "67 held back",
+   "at": "13:10",
+   "text": "68 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "12:10",
-   "text": "12 sent",
+   "at": "13:10",
+   "text": "23 sent",
    "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "12:10",
-   "text": "1 sent, 5 held",
+   "at": "13:10",
+   "text": "2 sent, 12 held",
    "state": "hot"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 616,
- "sent": 387,
- "armed": "nothing sent since 12:10",
+ "checks": 652,
+ "sent": 461,
+ "armed": "nothing sent since 13:10",
  "catch": {
   "src": "GOV.UK consultations",
-  "at": "12:10",
-  "line": "Annex B: Privacy notice for consultations",
+  "at": "13:10",
+  "line": "Environment Agency charges consultation: Water resources charges",
   "sent": true,
-  "note": "6 lines came and went that hour. one matched the filter."
+  "note": "14 lines came and went that hour. one matched the filter."
  }
 }
