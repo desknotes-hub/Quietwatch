@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T03:10:01Z",
- "sweeps": 63,
- "changes": 71,
+ "generated": "2026-12-21T04:10:01Z",
+ "sweeps": 69,
+ "changes": 80,
  "pages": 6,
- "last": "04:10",
+ "last": "05:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "04:10",
-   "text": "59 held back",
+   "at": "05:10",
+   "text": "79 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "04:10",
-   "text": "20 held back",
+   "at": "05:10",
+   "text": "4 sent, 15 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 328,
- "sent": 39,
- "armed": "nothing sent since 02:30",
+ "checks": 364,
+ "sent": 49,
+ "armed": "nothing sent since 05:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "02:30",
-  "line": "\"position\": \"Backend Engineer III, User Safety\",",
+  "at": "05:10",
+  "line": "\"position\": \"Senior Full-Stack Software Engineer, Storage Management Platform - DGX Cloud\",",
   "sent": true,
-  "note": "20 lines came and went that hour. one matched the filter."
+  "note": "19 lines came and went that hour. one matched the filter."
  }
 }
