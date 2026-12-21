@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T06:10:01Z",
- "sweeps": 81,
- "changes": 99,
+ "generated": "2026-12-21T07:10:01Z",
+ "sweeps": 87,
+ "changes": 106,
  "pages": 6,
- "last": "07:10",
+ "last": "08:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "07:10",
-   "text": "57 held back",
+   "at": "08:10",
+   "text": "86 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "07:10",
-   "text": "45 sent",
-   "state": "hot"
-  },
-  {
-   "id": "remoteok",
-   "name": "RemoteOK feed",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
+   "id": "remoteok",
+   "name": "RemoteOK feed",
+   "at": "08:10",
+   "text": "1 sent, 16 held",
+   "state": "hot"
+  },
+  {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "07:10",
-   "text": "13 sent",
-   "state": "hot"
+   "at": "08:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 436,
- "sent": 108,
- "armed": "nothing sent since 07:10",
+ "checks": 472,
+ "sent": 111,
+ "armed": "nothing sent since 08:10",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "07:10",
-  "line": "141,917 results",
+  "src": "RemoteOK job feed",
+  "at": "08:10",
+  "line": "\"description\": \"<p>As a global leader in cybersecurity, CrowdStrike protects the people, processes and technologies that drive modern organizations. Since 2011, our mission hasn\\u00e2\\u0080\\u0099t changed \\u00e2\\u0080\\u0094 we\\u00e2\\u0080\\u0099re here to stop breaches, and we\\u00e2\\u0080\\u0099ve redefined modern security with the world\\u00e2\\u0080\\u0099s most advanced AI-native platform. We work on large scale distributed systems, processing almost 3 trillion events per day and this traffic is growing daily. Our customers span all industries, and they count on CrowdStrike to keep their businesses running, their communities safe and their lives moving forward. We're proud to work for a mission-driven company leveraging AI to transform the way we work. CrowdStrikers drive their careers through flexibility and autonomy while also being expected to contribute to a culture of responsible AI adoption, experimentation, and innovation. We use an AI-first mindset as a force multiplier to proactively and continuously accelerate execution, build expertise, uncover insights, and solve complex problems. We\\u00e2\\u0080\\u0099re always looking to add talented CrowdStrikers to the team who have limitless passion, a relentless focus on innovation and a fanatical commitment to our customers, our community and each other. Ready to join a mission that matters? The future of cybersecurity starts with you.</p><br /><p><b>About the Role:</b><br />We are looking for a<b> Corporate Account Executive </b>(CAE) to join the team. You will be responsible for a specific territory within the region to <b>drive new business opportunities and welcome new customer logos</b>. You must be extremely results driven, customer focused, technologically savvy, and innovative at building internal relationships and external partnerships to attack the market with passion!<br /><br />The right candidate will possess excellent energy and drive and a real <b>desire </b>to build business across a portfolio of accounts. They will have the ability to <b>build </b>effective relationships quickly, understand business challenges, have the ability to simplify complex messaging and communicate clearly and transparently.<br /><br /><b>What You\\u00e2\\u0080\\u0099ll Do: </b></p><ul><li>Actively engage our prospective customers to identify new opportunities</li><li>Run a sophisticated <b>end-to-end </b>sales process from prospecting to closure.</li><li><b>Collaborate </b>with our Sales Engineers (SE\\u00e2\\u0080\\u0099s) to devise and execute account strategies and plans.</li><li>Work with our Sales Development Representative (SDR) function to establish pipeline building activities.</li><li>Forecast and report updates to the management team.</li><li>Become an insider within the Cyber Security Industry and become an expert of CrowdStrike products.</li><li>Stay well educated and informed as to the CrowdStrike <b>competitive landscape </b>and how to sell the value of our solutions and services when compared to the relevant competitors in the <b>Next Generation Endpoint </b>market space.</li><li>Be a go-getter that sets their sights above and beyond to blow out their established targets and quotas.</li><li>Provide existing customer success management for subscription renewal and cross/up sell</li></ul><br /><p><b>What You\\u00e2\\u0080\\u0099ll Need: </b></p><ul><li>Sales experience; <b>cold calling </b>and generating net new business<b>.</b></li><li>Proven experience selling a complex multi-product architecture; sell into C-level executives to evaluator-level engineers.</li><li>Track record of exceeding expectations in an individually focused, quota carrying role.</li><li>Technical aptitude and ability to learn new business and technical concepts quickly.</li><li>Persistence \\u00e2\\u0080\\u0093 Doesn\\u00e2\\u0080\\u0099t stop at \\u00e2\\u0080\\u009cno\\u00e2\\u0080\\u009d. Believes they can overcome.</li><li>Coachability - Seeks help; knows how to get help, when to ask for it and what situations call for it.</li><li>Proven experience utilizing AI technologies to enhance decision-making, streamline workflows and processes, improve efficiency and drive business outcomes.\\u00c2\\u00a0</li><li>Charismatic - knows how to use it.</li><li>Sharp/Quick Witted - thinks on their feet. Flexibility to handle a curveball.</li><li>Creative \\u00e2\\u0080\\u0093 Can think outside the box (when appropriate).</li><li>Motivated - to learn, to succeed, to win, to grow.</li><li>Aptitude - Able to learn and implement new concepts quickly.</li><li>Confidence with absence of ego.</li><li>Self-Disciplined - Proven to be good at time management, organization, and demonstrate discipline in their process and everyday business.</li><li>Proven experience utilizing AI technologies to enhance decision-making, streamline workflows and processes, improve efficiency and drive business outcomes.Self-aware \\u00e2\\u0080\\u0093 Has a solid understanding of their strengths and weaknesses and what they need to work on.</li></ul><br /><p><b>Bonus Points: </b></p><ul><li>Cyber Security industry experience</li><li>Security and/or SaaS Sales experience</li><li>Experience with cloud-native security platforms and solutions</li><li>Knowledge of endpoint detection and response (EDR) technologies</li></ul><p><br /><br /></p><p>#LI-RT2</p><p>#LI-Remote</p><br /><br /><p><b>Benefits of Working at CrowdStrike: </b></p><ul><li>Market leader in compensation and equity awards</li><li>Comprehensive physical and mental wellness programs</li><li>Competitive vacation and holidays for recharge</li><li>Paid parental and adoption leaves</li><li>Professional development opportunities for all employees regardless of level or role</li><li>Employee Networks, geographic neighborhood groups, and volunteer opportunities to build connections</li><li>Vibrant office culture with world class amenities</li><li>Great Place to Work Certified\\u00e2\\u0084\\u00a2 across the globe </li></ul><br /><p>CrowdStrike is proud to be an equal opportunity employer. We are committed to fostering a culture of belonging where everyone is valued for who they are and empowered to succeed. We support veterans and individuals with disabilities through our affirmative action program.</p><br /><p>CrowdStrike is committed to providing equal employment opportunity for all employees and applicants for employment. The Company does not discriminate in employment opportunities or practices on the basis of race, color, creed, ethnicity, religion, sex (including pregnancy or pregnancy-related medical conditions), sexual orientation, gender identity, marital or family status, veteran status, age, national origin, ancestry, physical disability (including HIV and AIDS), mental disability, medical condition, genetic information, membership or activity in a local human rights commission, status with regard to public assistance, or any other characteristic protected by law. We base all employment decisions--including recruitment, selection, training, compensation, benefits, discipline, promotions, transfers, lay-offs, return from lay-off, terminations and social/recreational programs--on valid job requirements.</p><br /><p>If you need assistance accessing or reviewing the information on this website or need help submitting an application for employment or requesting an accommodation, please contact us at <a href=\\\"mailto:recruiting@crowdstrike.com\\\">recruiting@crowdstrike.com</a> for further assistance.</p><br /><p>\\u00c2\\u00a0</p><br/><br/>Please mention the word **SKILL** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "13 lines came and went that hour. one matched the filter."
+  "note": "17 lines came and went that hour. one matched the filter."
  }
 }
