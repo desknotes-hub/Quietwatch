@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T15:10:01Z",
- "sweeps": 135,
- "changes": 200,
+ "generated": "2026-12-21T16:10:01Z",
+ "sweeps": 141,
+ "changes": 215,
  "pages": 6,
- "last": "16:10",
+ "last": "17:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "16:10",
-   "text": "86 held back",
+   "at": "17:10",
+   "text": "80 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "16:10",
-   "text": "1 sent, 15 held",
+   "at": "17:10",
+   "text": "2 sent, 22 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "16:10",
-   "text": "12 sent",
+   "at": "17:10",
+   "text": "4 sent",
    "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 760,
- "sent": 587,
- "armed": "nothing sent since 16:10",
+ "checks": 796,
+ "sent": 628,
+ "armed": "nothing sent since 17:10",
  "catch": {
   "src": "GOV.UK announcements",
-  "at": "16:10",
-  "line": "141,928 results",
+  "at": "17:10",
+  "line": "How to submit applications and complaints to the CAC",
   "sent": true,
-  "note": "12 lines came and went that hour. one matched the filter."
+  "note": "4 lines came and went that hour. one matched the filter."
  }
 }
