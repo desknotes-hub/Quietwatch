@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T00:10:00Z",
- "sweeps": 45,
- "changes": 44,
+ "generated": "2026-12-21T01:10:01Z",
+ "sweeps": 51,
+ "changes": 53,
  "pages": 6,
- "last": "01:10",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:10",
-   "text": "86 held back",
+   "at": "02:10",
+   "text": "85 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:10",
-   "text": "4 sent, 17 held",
+   "at": "02:10",
+   "text": "3 sent, 16 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 220,
- "sent": 20,
- "armed": "nothing sent since 01:10",
+ "checks": 256,
+ "sent": 31,
+ "armed": "nothing sent since 02:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "01:10",
-  "line": "\"position\": \"Staff Backend Engineer (Python), AI Platform: Evaluations\",",
+  "at": "02:10",
+  "line": "\"position\": \"Engineering Manager - Performance & Reliability\",",
   "sent": true,
-  "note": "21 lines came and went that hour. one matched the filter."
+  "note": "19 lines came and went that hour. one matched the filter."
  }
 }
