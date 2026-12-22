@@ -883,3 +883,33 @@ The sitemaps are open, so product URLs are enumerable, but a product page fetche
 That is the opposite of the retailers in §38, where two of six hand over their full catalogue as JSON. So the
 source of truth stays the retailer; a comparison site only makes sense through a commercial feed or affiliate
 agreement, not a scraper.
+
+## 40. Google Shopping, and big retailers for common products (measured 2026-12-22)
+
+The question: for everyday products (not specialist garden stock), could Google Shopping be the lookup layer?
+
+- `google.co.uk/search?q=...&udm=28` (the old `tbm=shop` now redirects to `udm=28`): 200, ~95KB, and a
+  JavaScript redirect shell. Zero occurrences of a price, GBP or a currency symbol; the visible text is
+  "Please click here if you are not redirected". `&gbv=1`, the old basic-HTML parameter, gives the same shell.
+- The free reader on the same URL: **403 from Google in under a second.** Google refuses the reader outright.
+- Google's robots.txt disallows `/search`, so a polite crawler would not ask.
+- The official Content API for Shopping is for a merchant's own Merchant Center account, not for looking up
+  other shops' prices; there is no public query API for Google Shopping results.
+- The workable-but-paid route is a third-party SERP API that handles Google's bot defences and bills per
+  thousand searches. It returns merchant, price and link per offer, which is exactly the grid we want, so it
+  is a real option if a client will pay per lookup; it is not the free path.
+
+Big UK retailers, same probe as §38 (robots.txt, sitemap, Shopify feed):
+
+| retailer | robots | sitemap | product feed |
+|---|---|---|---|
+| argos.co.uk | 403 | - | 403 |
+| currys.co.uk | 403 | - | 403 |
+| johnlewis.com | 200 | siteindex.xml | timed out |
+| screwfix.com | 200 | sitemap-en-gb.xml | 404 (not Shopify) |
+| diy.com (B&Q) | 200 | sitemap-index.xml | 404 |
+
+So for common products it is the same picture as garden centres: several of the big ones are behind a bot wall
+even for robots.txt, and the ones that are open are open through sitemaps, not feeds. Google is not the
+shortcut around that. A reasonable next probe for common products would be the handful of open retailers
+(John Lewis, Screwfix, B&Q) rather than the closed ones or Google.

@@ -35,3 +35,9 @@ answer 200 but price data is not in the HTML and its search and price-history ro
 robots.txt; PriceSpy, Kelkoo and idealo answer 403 to a plain fetch; Google and Bing Shopping return pages
 with no prices in the HTML. The primary retailer sites are both more accessible and the real source. A
 comparison site would be a commercial feed question, not a scraping one.
+
+**Google Shopping: not a source (measured 2026-12-22).** Google returns a JavaScript shell to a plain fetch
+(no price anywhere in the HTML), 403 to the free reader, and disallows /search in robots.txt. The Content API
+for Shopping only serves a merchant's own account. A paid SERP API is the only workable route and bills per
+search. Big UK retailers measured the same day: Argos and Currys 403; John Lewis, Screwfix and B&Q publish
+sitemaps. Details in NOTES.md §40.
