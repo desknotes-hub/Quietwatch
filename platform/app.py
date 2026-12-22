@@ -346,20 +346,29 @@ def mark_terms(text, rule):
     return "".join(out)
 
 
-def lines_html(lines, r, cls=""):
-    """Render changed lines, following any link we captured for them. Untrusted hrefs are escaped and only
-    http(s) is honoured: a page must never be able to put a javascript: URL on this screen."""
-    links = {}
+def event_links(r):
+    """The label -> URL map captured when the page was fetched, or an empty map."""
     try:
-        links = json.loads(r["links"] or "{}") if "links" in r.keys() else {}
+        return json.loads(r["links"] or "{}") if "links" in r.keys() else {}
     except Exception:
-        links = {}
+        return {}
+
+
+def href_for(links, line):
+    """Only http(s) is honoured: a page must never be able to put a javascript: URL on this screen."""
+    href = links.get(line, "")
+    return href if href.startswith(("http://", "https://")) else ""
+
+
+def lines_html(lines, r, cls=""):
+    """Render changed lines, following any link we captured for them."""
+    links = event_links(r)
     out = []
     for line in lines:
-        href = links.get(line, "")
+        href = href_for(links, line)
         rule = r["keep_rule"] if "keep_rule" in r.keys() and cls != "gone" else ""
         shown = mark_terms(line, rule)
-        if href.startswith(("http://", "https://")):
+        if href:
             out.append(f'<li><a href="{esc(href)}" target="_blank" rel="noopener noreferrer">{shown}</a></li>')
         else:
             out.append(f"<li>{shown}</li>")
@@ -374,10 +383,15 @@ def lines_with_tuning(lines, r, u, mode):
     into something that matches everything, and the button says plainly that it applies from now on.
     """
     label = "always send this" if mode == "keep" else "treat this as noise"
+    links = event_links(r)     # the detail page is where you go to read the line, so it has to link too
     out = []
     for line in lines:
+        href = href_for(links, line)
+        shown = esc(line)
+        if href:
+            shown = f'<a href="{esc(href)}" target="_blank" rel="noopener noreferrer">{shown}</a>'
         out.append(
-            f'<li><span class="linetext">{esc(line)}</span>'
+            f'<li><span class="linetext">{shown}</span>'
             f'<form method=post action=/rule class="tune">'
             f'<input type=hidden name=csrf value="{u["csrf"]}">'
             f'<input type=hidden name=id value="{r["id"]}">'

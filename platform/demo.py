@@ -224,12 +224,16 @@ def fill(con):
         ids[sid] = con.execute("SELECT id FROM sources WHERE client_id = ? AND sid = ?",
                                (cid, sid)).fetchone()["id"]
 
-    for sid, mins, added, removed, held, sent, why in EVENTS:
+    for ev in EVENTS:
+        # seven fields historically; an eighth, optional one carries the label -> URL map so the demo's
+        # lines are clickable on the change page the same way a swept page's lines are
+        sid, mins, added, removed, held, sent, why = ev[:7]
+        links = ev[7] if len(ev) > 7 else {}
         url = con.execute("SELECT url FROM sources WHERE id = ?", (ids[sid],)).fetchone()["url"]
         con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held,
-                       sent, why, demo) VALUES (?,?,?,?,?,?,?,?,?,1)""",
+                       sent, why, links, demo) VALUES (?,?,?,?,?,?,?,?,?,?,1)""",
                     (cid, ids[sid], when(mins), url, json.dumps(added), json.dumps(removed),
-                     json.dumps(held), sent, why))
+                     json.dumps(held), sent, why, json.dumps(links)))
 
     for mins, who, body, level, quote, status, resolution in REQUESTS:
         closed = when(mins - 60) if status in ("shipped", "declined") else None

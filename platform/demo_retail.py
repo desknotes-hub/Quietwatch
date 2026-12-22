@@ -88,7 +88,9 @@ def real_lines(url, want=3):
                     if w in low)
         scored.append((-score, len(label), label))
     out = [label for _s, _l, label in sorted(scored)[:want]]
-    return out
+    # the labels alone were a half-fix: the line said "Christmas Sale" and went nowhere. Keep the URL the
+    # fetch captured against each label so the demo's change pages link like a real one.
+    return out, {label: links.get(label, "") for label in out if links.get(label)}
 
 
 def build_events():
@@ -97,13 +99,13 @@ def build_events():
     events = []
     minutes = [90, 210, 480, 900, 1320]
     for (sid, url, *_rest), mins in zip(D.WATCHES, minutes):
-        lines = real_lines(url, 2)
+        lines, links = real_lines(url, 2)
         if lines:
             events.append((sid, mins, lines, [], ["Cookie banner", "Newsletter pop-up"], 1,
-                           "matched the offer rule on the front page"))
+                           "matched the offer rule on the front page", links))
         else:
             events.append((sid, mins, ["Homepage headline changed"], [], [], 1,
-                           "the front page moved but nothing matched the offer rule"))
+                           "the front page moved but nothing matched the offer rule", {}))
     events.append(("squires-offers", 1500, [], [], ["Two 'free delivery over £50' strips",
                                                     "Cookie banner"], 0,
                    "all of it matched the drop rule, so nothing was sent"))

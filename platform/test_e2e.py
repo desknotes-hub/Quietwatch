@@ -251,6 +251,21 @@ check("and its line never appears", "only second-co should see" not in b)
 s, b, _ = req(op2, f"/event?id={foreign}")
 check("the operator can read any change", s == 200, str(s))
 
+# ---- the change page follows the links the sweep captured for the line
+con.execute("UPDATE events SET links = ? WHERE id = ?",
+            (json.dumps({"a line only second-co should see": "https://example.org/landing"}), foreign))
+con.commit()
+s, b, _ = req(op2, f"/event?id={foreign}")
+check("the change page links a line the feed links",
+      'href="https://example.org/landing"' in b and 'rel="noopener noreferrer"' in b, str(s))
+con.execute("UPDATE events SET links = ? WHERE id = ?",
+            (json.dumps({"a line only second-co should see": "javascript:alert(1)"}), foreign))
+con.commit()
+s, b, _ = req(op2, f"/event?id={foreign}")
+check("and refuses a link that is not http", "javascript:" not in b, str(s))
+con.execute("UPDATE events SET links = '{}' WHERE id = ?", (foreign,))
+con.commit()
+
 # ---- logout
 c3 = csrf(req(op3, "/events")[1])
 s, b, _ = req(op3, "/logout", {"csrf": c3})
