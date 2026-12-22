@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-22T19:00:02Z",
- "sweeps": 219,
- "changes": 344,
+ "generated": "2026-12-22T19:10:02Z",
+ "sweeps": 220,
+ "changes": 346,
  "pages": 6,
- "last": "20:00",
+ "last": "20:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:00",
-   "text": "92 held back",
+   "at": "20:10",
+   "text": "1 sent, 103 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:00",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:00",
-   "text": "quiet",
-   "state": "ok"
+   "at": "20:10",
+   "text": "2 sent, 16 held",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:00",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "20:00",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "20:00",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1264,
- "sent": 1184,
- "armed": "nothing sent since 19:50",
+ "checks": 1270,
+ "sent": 1187,
+ "armed": "nothing sent since 20:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "19:50",
-  "line": "Show HN: Free EU stock prices API thanks to EU reg. MiFID II",
+  "src": "RemoteOK job feed",
+  "at": "20:10",
+  "line": "\"description\": \"<p><strong>About AppGate</strong></p><p>AppGate secures and protects an organization's most valuable assets with its high performance Zero Trust Network Access (ZTNA) solution. AppGate is the only direct-routed ZTNA solution built for peak performance, superior protection and seamless interoperability. AppGate safeguards Fortune 500 enterprises worldwide. Learn more at appgate.com.\\u00c2\\u00a0 </p><p> </p><p><strong>About the Role</strong></p><p>As Senior Product Manager, Integrations, you own the AppGate ZTNA integration portfolio end to end: what the integration does for the customer, how it is built, how it is certified, and how the field sells it. You will report to the Chief Product Officer's organization and work closely with Partnerships team and GTM team to execute on partnership strategy..</p><p>We measure success by outcomes, not by the number of connectors shipped:</p><ul><li>Adoption: share of customers and new deals using at least one partner integration</li><li>Partner standing: certified or marketplace-listed status with each strategic partner, and a working relationship with their product and engineering teams</li><li>Quality: time from partner API change to fixed integration, and integration-related support cases</li><li>Field confidence: sellers and SEs can demo and position each integration independently</li></ul><p><strong>Key Responsibilities</strong></p><p><strong>Own the integration strategy and portfolio</strong></p><ul><li>Define the integration strategy for AppGate ZTNA: strategic platform integrations, certified integrations and community or partner-built adapters.</li></ul><ul><li>Decide where to go deep and where to stay light, using customer demand, deal data, competitive position and partner commitment as the filter.</li></ul><ul><li>Own the integration roadmap and make the trade-offs visible.</li></ul><p><strong>Build first-class experiences, not connectors</strong></p><ul><li>Define what \\\"first-class\\\" means for each ecosystem: how AppGate shows up in the partner's console, marketplace and workflows, and how partner signals (device risk, ZTA scores, identity context, threat detections) drive AppGate's dynamic policy in real time.</li></ul><ul><li>Write clear PRDs focused on the customer problem, and work with integration partners from design through release.</li></ul><ul><li>Treat integrations as products with a lifecycle: versioning, compatibility with partner API changes, telemetry, documentation and deprecation.</li></ul><p><strong>Be the product counterpart to our technology partners</strong></p><ul><li>Build and maintain trusted relationships with product and engineering leads at partners such as CrowdStrike, SentinelOne, Microsoft and others.</li></ul><ul><li>Work with the Partnerships team to scope joint value, validate and certify integrations, and secure marketplace listings and co-sell eligibility.</li></ul><ul><li>Track partner roadmaps and platform changes, and turn them into early warnings and opportunities for AppGate.</li></ul><p><strong>Make the field successful</strong></p><ul><li>Partner with Product Marketing, Sales Engineering and Enablement to deliver positioning, demo environments, reference architectures and battlecards for each integration.</li></ul><ul><li>Train sellers, SEs and channel partners, and join key customer and partner calls where an integration decides the deal.</li></ul><ul><li>Close the loop: bring win/loss, support and customer feedback back into the roadmap.</li></ul><p><strong>Required Qualifications</strong></p><ul><li>7+ years in product management, with ownership of integrations, APIs or a platform/partner ecosystem for B2B security or infrastructure software.</li></ul><ul><li>Shipped integrations with at least one major security platform (EDR/XDR, identity, SIEM/SOAR or ITSM), including marketplace listing or partner certification.</li></ul><ul><li>Technical depth to hold your own with engineers and partner architects: REST APIs, webhooks and event streams, SDKs, and how security telemetry such as device posture and risk scores is produced and consumed.</li></ul><ul><li>A track record of partnering with Partnerships/Alliances and Sales to turn an integration into sales pipeline, not just a datasheet.</li></ul><ul><li>Clear, concise writing. You can write a PRD an engineer, a seller and a partner can all act on.</li></ul><ul><li>Experience managing integrations built by a third-party engineering partner or services firm.</li></ul><p></p><ul><li>Technology Proficiency: Proficiency in Microsoft Office Suite (Word, Excel, PowerPoint, Outlook, and Teams) and the ability to effectively utilize technology and digital tools to perform job responsibilities. Must be comfortable learning and adapting to new software, systems, and technology as business needs evolve.</li></ul><p><strong>Travel</strong></p><ul><li>Fully Remote</li></ul><p><em>AppGate is An Equal Opportunity/Affirmative Action Employer and a federal contractor subject to the Rehabilitation Act of 1973 and the Vietnam Era Veterans Readjustment Assistance Act of 1974 as amended, and their corresponding regulations. All qualified applicants will receive consideration for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, disability or veteran status, age or any other federally protected class.\\u00c2\\u00a0 Further, AppGate is an affirmative action employer committed to taking positive steps to employ, advance in employment and otherwise afford equal employment opportunity to protected veterans and individuals with disabilities.\\u00c2\\u00a0 In furtherance of AppGate\\u00e2\\u0080\\u0099s policy regarding affirmative action and equal employment opportunity, AppGate has developed a written affirmative action program. This program is available for review upon request by any applicant or employee during normal business hours by contacting the company\\u00e2\\u0080\\u0099s EEO Coordinator. </em><a href=\\\"http://www.appgate.com/careers\\\"><em>www.appgate.com/careers</em></a></p><p>\\u00c2\\u00a0</p><br/><br/>Please mention the word **SIMPLIFIES** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "109 lines came and went that hour. one matched the filter."
+  "note": "18 lines came and went that hour. one matched the filter."
  }
 }
