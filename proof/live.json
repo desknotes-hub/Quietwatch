@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-21T23:10:01Z",
- "sweeps": 183,
- "changes": 279,
+ "generated": "2026-12-22T00:10:01Z",
+ "sweeps": 189,
+ "changes": 287,
  "pages": 6,
- "last": "00:10",
+ "last": "01:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "00:10",
-   "text": "96 held back",
+   "at": "01:10",
+   "text": "88 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "00:10",
-   "text": "2 held back",
+   "at": "01:10",
+   "text": "5 sent, 17 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1048,
- "sent": 676,
- "armed": "nothing sent since 23:40",
+ "checks": 1084,
+ "sent": 681,
+ "armed": "nothing sent since 01:10",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "23:40",
-  "line": "141,934 results",
+  "src": "RemoteOK job feed",
+  "at": "01:10",
+  "line": "\"position\": \"Senior Manager, Software Engineering\",",
   "sent": true,
-  "note": "12 lines came and went that hour. one matched the filter."
+  "note": "22 lines came and went that hour. one matched the filter."
  }
 }
