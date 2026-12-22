@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-22T21:50:02Z",
- "sweeps": 236,
- "changes": 371,
+ "generated": "2026-12-22T22:10:01Z",
+ "sweeps": 238,
+ "changes": 374,
  "pages": 6,
- "last": "22:50",
+ "last": "23:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "22:50",
-   "text": "108 held back",
+   "at": "23:10",
+   "text": "1 sent, 110 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "22:50",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "22:50",
-   "text": "1 sent, 21 held",
+   "at": "23:10",
+   "text": "7 sent, 14 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "22:50",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "22:50",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "22:50",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1366,
- "sent": 1219,
- "armed": "nothing sent since 22:50",
+ "checks": 1378,
+ "sent": 1228,
+ "armed": "nothing sent since 23:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "22:50",
-  "line": "\"description\": \"<p><b><strong>Principal Analyst, Actuarial Services</strong></b><b><strong> </strong></b></p><p><span>Remote Opportunity</span><span> </span></p><p><b><strong>About Reveleer</strong></b><b><strong> </strong></b></p><p><span>Reveleer delivers a unified platform spanning risk adjustment, quality improvement, clinical intelligence, and member management for health plans and provider organizations navigating the complexity of value-based care. Trusted by 80+ customer organizations nationwide, the platform integrates data, analytics, and intelligent workflow automation into one governed system designed to support traceable documentation across diagnoses, quality measures, and submissions. With regulatory expertise and transparent, human-in-the-loop AI at its core, Reveleer supports organizations working to advance care quality, strengthen documentation integrity, and sustain the operational readiness needed to navigate audits with confidence.</span><span> </span></p><p><b><strong>About the role:</strong></b><b><strong> </strong></b></p><p><span>You will impact Health plan and provider customers price, forecast, and plan programs from the models you build. You will also set how actuarial services work gets done at Reveleer. As our Principal Analyst, Actuarial Services you will lead health plan and risk adjustment analytics for each line of business for Reveleer customers across Medicare Advantage (MA), Medicare Advantage Prescription Drug (MAPD), Affordable Care Act (ACA), Medicaid, and provider value-based contracts.</span><span> </span></p><p><span>This role builds member-level models that quantify risk adjustment performance, HCC (Hierarchical Condition Category) capture, value, ROI, medical economics, utilization, and population health trends, and translates those models into customer-facing dashboards that inform pricing, forecasting, and program strategy.</span><span> </span></p><p><span>The Principal Analyst, Actuarial Services works directly with customer success, analytics, product, technical, engineering, operations, and clinical teams to convert raw claims, encounter, member, provider, and clinical data into decision-ready outputs. The role requires both technical model-building skill and the ability to explain actuarial and risk adjustment concepts to non-actuarial stakeholders, including provider and health plan executives. This is an individual contributor role with no direct reports.</span><span> </span></p><p><b><strong>What you will do:</strong></b><b><strong> </strong></b></p><ul><li><span>Build and maintain member-level actuarial models covering risk adjustment (RAF) performance, HCC capture and recapture, medical economics, utilization patterns, and population health metrics across MA, MAPD, ACA, and Medicaid populations.</span><span> </span></li><li><span>Develop analytics that support rate-setting for Medicare Advantage Bids, ACA rate filings, Medicaid capitation arrangements, and value-based contract terms.</span><span> </span></li><li><span>Reconcile RAF calculations against source files, including the Monthly Membership Report (MMR), Model Output Report (MOR), MAO-004, and the Beneficiary-Level file, and extend that reconciliation logic into customer-facing reporting.</span><span> </span></li><li><span>Design the actuarial and analytic logic behind customer-facing dashboards, partnering with data engineering and product teams to translate member-level models into usable, accurate, and timely visualizations.</span><span> </span></li><li><span>Produce forecasting and accrual models that support midyear and final settlement estimates, transfer payments, capital planning, and financial reporting for risk adjustment programs.</span><span> </span></li><li><span>Analyze utilization trends, medical loss ratio (MLR) drivers, and cost-of-care patterns to identify actionable opportunities for customers managing value-based contracts.</span><span> </span></li><li><span>Support MA and HHS RADV (Risk Adjustment Data Validation) readiness by modeling audit exposure and prioritizing chart review and coding efforts based on financial impact.</span><span> </span></li><li><span>Communicate model methodology, assumptions, and results clearly to actuarial and non-actuarial audiences, including customer executives.</span><span> </span></li><li><span>Partner with clinical, coding, retrieval, and provider engagement teams to align analytic outputs with chronic HCC recapture, care gap closure, and quality initiatives.</span><span> </span></li><li><span>Serve as the senior technical authority for health plan actuarial methodology, establishing modeling standards, assumptions documentation, and model review practices that product, customer success, analytics, and clinical teams adopt [hiring manager to confirm] as the first dedicated actuarial hire on the team.</span><span> </span></li></ul><p><b><strong>What you bring:</strong></b><b><strong> </strong></b></p><p><b><strong>Required qualifications</strong></b><b><strong> </strong></b></p><ul><li><span>10+ years of actuarial or actuarial-adjacent analytics experience in health plan pricing, risk adjustment, or medical economics. An actuarial credential (ASA or FSA) is not required.</span><span> </span></li><li><span>Direct pricing or performance modeling experience across Medicare Advantage (including MAPD) and ACA. Experience in Medicaid or value-based contracts is a plus.</span><span> </span></li><li><span>Hands-on experience in both Medicare Advantage (CMS-HCC) and ACA risk adjustment, including RAF score calculation, and the relationship between ICD-10 diagnosis coding and risk adjustment revenue.</span><span> </span></li><li><span>Demonstrated experience building member-level data models that feed reporting or dashboard tools, such as Tableau or Power BI.</span><span> </span></li><li><span>Proficiency in SQL and at least one statistical or scripting language, such as SAS, R, or Python.</span><span> </span></li><li><span>Experience using AI tools to speed up modeling and check the results.</span><span> </span></li><li><span>A track record of building analytics capabilities from the ground up.</span><span> </span></li><li><span>Bachelor's degree in actuarial science, mathematics, statistics, economics, or a related quantitative field, or equivalent experience.</span><span> </span></li><li><span>Experience presenting actuarial findings to executive audiences and explaining them clearly in writing.</span><span> </span></li></ul><p><b><strong>Preferred qualifications:</strong></b><b><strong> </strong></b></p><ul><li><span>Experience with CMS files, including the MMR, MOR, MAO-004, and Beneficiary-Level file.</span><span> </span></li><li><span>Experience with EDPS &amp; EDGE encounter submissions and encounter data quality processes.</span><span> </span></li><li><span>Prior experience supporting RADV &amp; IVA audit readiness or chart review prioritization.</span><span> </span></li><li><span>Familiarity with provider incentive program design tied to chronic HCC recapture or quality performance.</span><span> </span></li><li><span>Experience with financial forecasting, including ACA transfer payments and MA settlement accruals.</span><span> </span></li></ul><p><b><strong>Tools and technical skills:</strong></b><b><strong> </strong></b></p><p><span>SAS (Enterprise Guide), SQL, Tableau, Power BI, Microsoft Excel, R and RStudio, Python, Microsoft Access, and Microsoft Visual Basic (VBA) are all relevant to this role. Reveleer does not require proficiency in every tool listed. SQL and one statistical or scripting language are required. You can learn the rest on the job.</span><span> </span></p><p><span> </span></p><p><b><strong>WHAT YOU\\u00e2\\u0080\\u0099LL RECEIVE:</strong></b><b><strong> </strong></b></p><p><span>\\u00e2\\u0080\\u00a2 Competitive salary\\u00e2\\u0080\\u00af</span><span> </span></p><p><span>\\u00e2\\u0080\\u00a2 Medical, Dental and Vision benefits\\u00e2\\u0080\\u00af</span><span> </span></p><p><span>\\u00e2\\u0080\\u00a2 401k\\u00e2\\u0080\\u00afwith Employer Match</span><span> </span></p><p><span>\\u00e2\\u0080\\u00a2 Generous PTO plan\\u00e2\\u0080\\u00af</span><span> </span></p><p><span>Our compensation reflects the cost of labor across several US geographic markets. Pay is based on several factors including market location and may vary depending on job-related knowledge, skills, and experience.</span><span> </span></p><p><span>Reveleer E-Verifies all new hires.</span><span> </span></p><p><span>Reveleer is an equal opportunity employer. We do not discriminate on the basis of race, religion, color, national origin, gender, gender identity, sexual orientation, age, marital status, veteran status, disability status or genetic information, in compliance with applicable federal, state and local law.</span><span> </span></p><br/><br/>Please mention the word **USABLE** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "at": "23:10",
+  "line": "\"position\": \"Pega Developer (Remote Opportunity)\",",
   "sent": true,
-  "note": "22 lines came and went that hour. one matched the filter."
+  "note": "21 lines came and went that hour. one matched the filter."
  }
 }
