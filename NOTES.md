@@ -725,3 +725,25 @@ a `client_id`, so sqlite raises `ambiguous column name`. The filter now carries 
 
 Five checks added to the suite for search (finds a known line, says so when there is nothing, asks for
 words, escapes `<script>`, and is reachable from Changes). 119 checks, all passing.
+
+**A second cause, found by reading the CSS rather than the pixels.** The first fix tied both offsets to one
+property, which is why the banner still moved: `.viewas { top: var(--barh) }` only works if `--barh` is the
+bar's real height, and it is a floor. The trustworthy version has no offsets at all. `.topstack` is sticky;
+`header.bar` and `.viewas` are plain relative children of it. There is nothing left to get out of step, and
+the container carries `withviewas` when the banner is present so the side panel can clear the taller stack.
+
+The same reasoning then applied to `.col-side`, which used to stick at `top: 1rem` and slide under the bar
+(it was always under the bar; it was only obvious once the bar got a backdrop blur). Both offsets are now
+`calc(var(--barh) + …)`, deliberately a little generous: air below the bar is invisible, overlap is not.
+
+## 36. Search from the bar, and a suite that can be run twice (2026-12-22)
+
+The search box is now in the top bar on every page, not only in the "Your data" panel on Changes. It is
+narrow on purpose and widens on focus, because a permanent search field competes with the nav for space
+that the client's own name needs.
+
+One check failed after this change and it was not the search box: the operator's note check looked for the
+note on unfiltered page 1 of `/events`, which stops being true once the suite has been run a few times
+against the same scratch database, because notes accumulate. It now filters to the note's own watch, and
+the suite passes twice in a row on a used database (120 checks). A test that only passes on a fresh
+database is a test that will be blamed for someone else's bug.

@@ -330,6 +330,7 @@ check("and it is gone", con.execute("SELECT COUNT(*) c FROM views WHERE client_i
 # ---- tuning the filter from the evidence, and the operator's note
 held_ev = con.execute("""SELECT id, source_id FROM events WHERE client_id=? AND held != '[]'
                          ORDER BY id DESC LIMIT 1""", (_ph,)).fetchone()
+src_sid = con.execute("SELECT sid FROM sources WHERE id=?", (held_ev["source_id"],)).fetchone()["sid"]
 s, b, _ = req(op, f"/event?id={held_ev['id']}")
 cs = csrf(b)
 check("a held change offers to be sent", s == 200 and "always send this" in b, str(s))
@@ -353,7 +354,9 @@ cot = csrf(b)
 s, b, _ = req(op3, "/event/note", {"csrf": cot, "id": str(held_ev["id"]),
                                    "note": "The delivery threshold moved: worth telling the buyer today."})
 check("an operator can write one", s == 200 and "What this means" in b, str(s))
-s, b, _ = req(op, "/events")
+# narrowed to that one watch: the suite is re-runnable against a scratch database that has been used before,
+# and an unfiltered page 1 is not guaranteed to still contain this event
+s, b, _ = req(op, f"/events?src={src_sid}")
 check("and the client sees it in their feed", "What this means" in b and "delivery threshold moved" in b, "")
 
 # ---- the brief, the unread count, and highlighted words
@@ -412,6 +415,7 @@ s, b, _ = req(op, "/search?q=" + quote("<script>"))
 check("and a hostile query is escaped, not echoed", s == 200 and "<script>" not in b, "")
 s, b, _ = req(op, "/events")
 check("the changes page links to it", 'href="/search"' in b, "")
+check("and the bar searches from anywhere", 'action="/search" class="barfind"' in b, "")
 
 check("logout ends the session", s == 200 and s2 == 200 and "Sign in" in b2, (s, s2))
 

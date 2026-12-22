@@ -43,6 +43,14 @@ header.bar b i{color:var(--ember-soft);font-style:normal}
 header.bar a{color:var(--ink-2);border-bottom:none;font-size:.95rem}
 header.bar a:hover{color:var(--ink);border-bottom:none}
 header.bar .who{color:var(--muted);font-size:.9rem}
+/* the bar's one-line search: quiet until you touch it, then it makes room */
+form.barfind{display:flex;gap:.3rem;align-items:center;margin:0}
+form.barfind input{font:inherit;font-size:.84rem;padding:.12rem .45rem;width:7.5rem;
+  background:rgba(4,7,11,.55);border:1px solid var(--hair);border-radius:2px;color:var(--ink);
+  transition:width .16s ease,border-color .16s ease}
+form.barfind input:focus{outline:none;width:11rem;border-color:rgba(238,141,115,.65)}
+form.barfind input::placeholder{color:var(--muted)}
+form.barfind button{font-size:.8rem;padding:.1rem .4rem}
 header.bar button.quiet{background:none;border:none;color:var(--muted);font:inherit;font-size:.9rem;
   padding:0;cursor:pointer;border-bottom:1px solid rgba(119,134,154,.35)}
 header.bar button.quiet:hover{color:var(--ink)}

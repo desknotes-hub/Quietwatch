@@ -175,6 +175,11 @@ def page(title, body, user=None, nav=True, here=None):
         links = "".join(link(h, t) for h, t in nav)
         if user["is_operator"]:
             links += link("/admin", "All clients")
+        # search from wherever you are: the one thing you want when you half-remember a phrase and cannot
+        # remember which watch said it
+        links += ('<form method=get action="/search" class="barfind" role="search">'
+                  '<input name=q placeholder="find" aria-label="Search changes, requests and notes">'
+                  '<button class="quiet">Find</button></form>')
     right = ""
     if user:
         right = (f'<span class="who">{html.escape(user["username"])}</span>'
