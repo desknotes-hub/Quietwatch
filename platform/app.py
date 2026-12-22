@@ -191,7 +191,8 @@ def page(title, body, user=None, nav=True, here=None):
                   f'<a href="/admin/view?clear=1">Back to all clients</a></div>')
     # sticky as one object. The previous attempt stuck both pieces separately with two hand-typed offsets,
     # which is why the banner crept up a few pixels the moment the page scrolled
-    bar = f'<div class="topstack">{head}{banner}</div>' if (head or banner) else ""
+    bar = (f'<div class="topstack{" withviewas" if banner else ""}">{head}{banner}</div>'
+           if (head or banner) else "")
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8>"
             f"<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)} · Quiet Watch</title>"

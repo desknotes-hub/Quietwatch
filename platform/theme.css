@@ -240,6 +240,11 @@ main{max-width:74rem}
 .split{grid-template-columns:minmax(0,1.9fr) minmax(15rem,1fr);gap:2rem}
 @media (max-width:70rem){.split{grid-template-columns:1fr}}
 .col-side{position:sticky;top:1rem;align-self:start}
+/* the side panel has to clear the sticky stack above it, or it slides underneath and the blur eats it.
+   --barh is a floor, not the real height, so both offsets are generous on purpose: a few pixels of air
+   below the bar is invisible, a few pixels underneath it is not. */
+.col-side{top:calc(var(--barh) + 1rem)}
+.topstack.withviewas ~ main .col-side{top:calc(var(--barh) + 4.2rem)}
 
 /* two columns of cards where there is width for it */
 .cards2{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;align-items:start}
