@@ -73,3 +73,12 @@ an hour of a VA, not against Visualping. That is why the rate card is $199 setup
   Live check: six pages 200, `lab.html` 404, audit clean at seven widths.
 - 2026-12-20 22:28 — `privacy.html` and `COMPLIANCE.md` shipped; six pages audited at seven widths, clean.
 - 2026-12-20 21:21 — first automatic publish by cron.
+
+## 7. Clients (added 2026-12-22)
+
+- The operating model for more than one client is `PLAN-clients.md`: one directory per client, config as
+  data, one event record, three delivery channels, and four priced levels for special requests.
+- `clients/_template` is the shape, `clients/phantom-accountant` is the first test client (real sources,
+  delivery to Jonas, no money). `tools/clients.py check|plan|new` validates and prices the fleet.
+- The hourly portfolio audit runs `clients.py check` as a gate, so a client config that stops validating
+  reaches Discord on its own. Phase 2 of the build order is running the phantom client for a week.

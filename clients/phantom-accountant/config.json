@@ -1,0 +1,63 @@
+{
+  "_comment": "A phantom client: real sources, delivery to Jonas only, no money. This is the shape a first accountant client takes, and it exists so the multi-client path is tested before anyone pays.",
+  "slug": "phantom-accountant",
+  "name": "Phantom accountant (internal test)",
+  "contact": "techyyy000@gmail.com",
+  "created": "2026-12-22",
+  "plan": {
+    "setup_usd": 0,
+    "monthly_usd": 0,
+    "status": "phantom"
+  },
+  "delivery": {
+    "email": {
+      "to": ["techyyy000@gmail.com"],
+      "mode": "daily_digest",
+      "digest_at": "07:30",
+      "timezone": "Europe/Copenhagen"
+    },
+    "json_feed": {
+      "enabled": false,
+      "token": null
+    },
+    "webhook": {
+      "url": null
+    }
+  },
+  "limits": {
+    "max_sources": 25,
+    "max_alerts_per_day": 10
+  },
+  "quiet_hours": {
+    "from": "18:00",
+    "to": "07:00",
+    "timezone": "Europe/Copenhagen"
+  },
+  "watch": [
+    {
+      "id": "uk-consultations",
+      "url": "https://www.gov.uk/government/consultations",
+      "interval_min": 60,
+      "keep": "consultation",
+      "drop": "cookie|accept|reject|show all|hide all",
+      "note": "an accountant's client asked about a consultation affecting their sector"
+    },
+    {
+      "id": "companies-house-filings",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/00102498/filing-history",
+      "interval_min": 360,
+      "keep": "accounts|confirmation|appointment|termination",
+      "drop": "cookie|sign in",
+      "note": "watch a client's own filing history for late accounts"
+    },
+    {
+      "id": "uk-announcements",
+      "url": "https://www.gov.uk/government/announcements",
+      "interval_min": 60,
+      "keep": ".",
+      "drop": "cookie|accept|reject",
+      "note": "baseline: everything, so the client can tune the filter down later"
+    }
+  ],
+  "bespoke": []
+}

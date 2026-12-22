@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-22T16:10:01Z",
- "sweeps": 202,
- "changes": 313,
+ "generated": "2026-12-22T17:10:01Z",
+ "sweeps": 208,
+ "changes": 327,
  "pages": 6,
- "last": "17:10",
+ "last": "18:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "17:10",
-   "text": "94 held back",
+   "at": "18:10",
+   "text": "98 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "17:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "18:10",
+   "text": "49 sent",
+   "state": "hot"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "17:10",
-   "text": "1 sent, 22 held",
+   "at": "18:10",
+   "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "17:10",
-   "text": "5 sent, 6 held",
-   "state": "hot"
+   "at": "18:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1162,
- "sent": 1044,
- "armed": "nothing sent since 17:10",
+ "checks": 1198,
+ "sent": 1173,
+ "armed": "nothing sent since 18:10",
  "catch": {
-  "src": "GOV.UK consultations",
-  "at": "17:10",
-  "line": "This consultation seeks views on proposals to make further legislative changes to expand access to take-home naloxone supplies and naloxone for emergency use.",
+  "src": "GOV.UK statistics list",
+  "at": "18:10",
+  "line": "Notifiable diseases: causative agents reports for 2026",
   "sent": true,
-  "note": "11 lines came and went that hour. one matched the filter."
+  "note": "49 lines came and went that hour. one matched the filter."
  }
 }

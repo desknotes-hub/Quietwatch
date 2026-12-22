@@ -1,0 +1,49 @@
+{
+  "_comment": "Copy this directory to clients/<slug> and edit. Every field here is data: nothing about a client goes into shared code. Section 2 of PLAN-clients.md is the event schema this produces.",
+  "slug": "template",
+  "name": "Client name as they write it",
+  "contact": "someone@example.com",
+  "created": "YYYY-MM-DD",
+  "plan": {
+    "setup_usd": 199,
+    "monthly_usd": 25,
+    "status": "pilot",
+    "_status_values": ["phantom", "pilot", "active", "paused", "closed"]
+  },
+  "delivery": {
+    "email": {
+      "to": ["someone@example.com"],
+      "mode": "on_change",
+      "_mode_values": ["on_change", "daily_digest", "both"],
+      "digest_at": "08:00",
+      "timezone": "Europe/Copenhagen"
+    },
+    "json_feed": {
+      "enabled": false,
+      "token": null
+    },
+    "webhook": {
+      "url": null
+    }
+  },
+  "limits": {
+    "max_sources": 25,
+    "max_alerts_per_day": 10
+  },
+  "quiet_hours": {
+    "from": "18:00",
+    "to": "07:00",
+    "timezone": "Europe/Copenhagen"
+  },
+  "watch": [
+    {
+      "id": "example-source",
+      "url": "https://www.gov.uk/government/consultations",
+      "interval_min": 60,
+      "keep": "consultation|open|closed",
+      "drop": "cookie|accept|reject",
+      "note": "why the client asked for this page, in their words"
+    }
+  ],
+  "bespoke": []
+}
