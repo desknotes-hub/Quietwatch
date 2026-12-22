@@ -94,8 +94,8 @@ the command line (`seed.py --reset-user`), which is fine for two demos and not f
 
 ## Research, not code
 
-- **Pick a market and a currency.** The market note's open decision: UK statistics and UK rivals, a Copenhagen
-  footer, dollar prices. This gates pricing, copy, the outreach list and the price feature's tier.
+- **UK and GBP is decided** (2026-12-23, recorded in the market note). Not an open question. The only
+  remaining follow-up is cosmetic: the marketing footer still says Copenhagen.
 - **Should the no-login link be the entry tier?** The market numbers say the smallest businesses want no login;
   the platform is login-first. Half a page of thinking before item 4 is designed.
 - **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
