@@ -764,3 +764,51 @@ first item, and a replaced element like `<svg>` uses its bottom edge, so the mag
 would have dragged it up again. The magnifier is now a background image on the input, where it has no
 baseline to contribute, and the input's own text sits on the same line as "Overview". That is the third
 time this bar has been fixed by removing a thing rather than by adjusting a number.
+
+## 37. Price watching: the idea, and where it stops working (2026-12-22, not built)
+
+Jonas asked whether a client could get prices rather than changed lines, and then the question that matters
+commercially: a retailer hands us a CSV of their products and a list of competitor sites, could we scrape and
+present the pricing? Nothing is built. This is the design and the honest ceiling.
+
+**Today there is no number.** A price is a line. It appears on a change, as text ("£24.99"), with a link, if
+the sweep saw the line change. `sources.last_lines` holds the current page text so the figure is in the
+database, but nothing parses it, stores a series, or computes a move.
+
+**What the smallest useful version is.** One optional `price` field per watch in `clients/<slug>/config.json`:
+a pattern like `£(\d+\.\d{2})` with its currency. Each sweep already has the lines in hand, so it runs the
+pattern, keeps the first match, and appends one row to `prices(source_id, at, value)`. On the watch card: the
+current figure, the delta and the date of the last move; on the watch page a short table. A change event can be
+built from the number ("Price £24.99 -> £19.99 (-20%)") and goes through the same quiet hours and rules as
+every other event. An optional threshold ("tell me under £20") is the thing a buyer actually wants. Store the
+matched text beside the number so a wrong match is visible instead of silent.
+
+**The ceiling is fetches, not storage.** Storage is free: 1,500 product-target pairs swept every 10 minutes is
+216k rows a day, tens of megabytes a month in SQLite. The sweeper is one process, one fetch at a time, 5 s
+spacing per host (`HOST_SPACING_S`), ~1 s per page. So a pass over N URLs takes roughly N seconds plus the host
+spacing, and a 10-minute interval is only honest up to a few tens of URLs per host. Everything above that is a
+queue with per-host concurrency, not a cron.
+
+The hard wall is JS-rendered and bot-walled sites. Our only free route past them is `r.jina.ai`, measured at
+`x-ratelimit-limit: 20, 20;w=60`, i.e. 1,200 pages an hour per IP for the whole workload. A cohort of 500
+JS-rendered pages therefore needs 25 minutes per pass at full rate and real money (a paid renderer or a
+self-hosted headless browser) beyond that. Plain HTML pages do not have this problem.
+
+**The ladder, as an estimate (inferred, not measured at these sizes):**
+
+| pair count (products x targets) | what it needs |
+|---|---|
+| up to ~50-100 | the current engine as is; 10-30 min sweeps, plain HTML, reader for the odd blocked site |
+| ~100-2,000 | batch queue with per-host concurrency and spacing; a sweep interval set per host rather than per watch; a plan for JS sites (reader budget or paid render) |
+| 2,000+ | a different product: batch worker, paid unblocking priced per 1,000 requests, currency/VAT/member-price normalisation, and the matching problem below dominates; charge per product-target pair |
+
+**The part that is not scraping: matching.** A CSV of "our products" is only useful against a competitor if
+each row points at a URL on each target. With a URL column per target the job is a scheduler and pretty
+reports. With names only, we have to find the product on each site: their own search pages are often
+JS-rendered or bot-walled, and fuzzy name matching across retailers is where the errors come from. Sitemaps
+and product feeds are the realistic route, and the client's buyers often already know the URLs. Variants
+(size, colour, pack) mean several URLs per product-target; pick one canonical figure per pair and say which.
+
+Also worth saying out loud before selling it: price scraping sits under each site's robots.txt and terms, and
+a heavier crawl is more noticeable than a few watches. Per-host spacing and a modest interval are both the
+polite answer and the one that keeps the reads working.
