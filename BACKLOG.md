@@ -41,3 +41,62 @@ comparison site would be a commercial feed question, not a scraping one.
 for Shopping only serves a merchant's own account. A paid SERP API is the only workable route and bills per
 search. Big UK retailers measured the same day: Argos and Currys 403; John Lewis, Screwfix and B&Q publish
 sitemaps. Details in NOTES.md §40.
+
+## 2. Self-serve "add a watch" (next few days; start here)
+
+Today a client asks us to watch a page and it becomes a config edit. Instead: the client pastes a URL, the
+platform fetches it, shows what it sees (lines, links, the page's title), suggests keep/drop words from the
+page, and the client confirms. The watch goes live, flagged for operator review if it looks wrong.
+
+Why first: it is the gap between a demo account and a signup, it removes the L1 work from our week, and it is
+the first thing a prospective client tries when handed a login. Everything needed exists: `sweep_clients.fetch`,
+the baseline path, keep/drop rules, the tuning widget, pause/resume.
+
+Open questions for the build: whether a client-added watch starts paused until we have looked at it; what
+happens when the URL is bot-walled at the first fetch (offer the reader, say so honestly, or refuse); whether
+adding a watch is an owner-only action like Team.
+
+## 3. A snapshot of the page at each change (half a session)
+
+Store the page's lines when a change is recorded, not only the diff, so a change page can show "the page as it
+was on Tuesday" after the page has moved on twice. Keep a retention cap per source (e.g. 90 days, newest 50
+changes) and say on the page when a snapshot has aged out. This is the evidence a client wants when arguing
+with a supplier.
+
+## 4. Read-only links (half a session)
+
+A tokenised URL for one change or one brief that opens without an account, so a buyer or an accountant can be
+sent "here is what changed" from a phone. Also the closest thing to the market note's "a watched page and a
+mail, no login, no setup wizard" without email. The JSON feed token already exists; this needs a second token
+kind with an expiry, a read-only renderer, and a `noindex` header.
+
+## 5. Change tags beyond deadlines (half a session)
+
+The deadline heuristic already labels a line with a date. Extend the same idea to `price`, `stock/availability`,
+`new item`, `page moved`, so the brief can say "3 price changes, 1 new product, 1 deadline" instead of a flat
+list, and `/events?show=price` works. Feeds directly into the price work.
+
+## 6. RSS feed per client (small)
+
+Atom/RSS of sent changes on the existing token, so a client can read changes in their reader without the
+platform. Half a day at most on top of the JSON feed.
+
+## 7. Operator "needs you today" page (half a session)
+
+One screen: blocked or failing watches awaiting a decision, new requests to classify and quote, notes to
+write, clients whose brief has gone unread for days. The pieces exist as separate admin pages; this is the
+morning screen.
+
+## 8. Passphrase self-service (small)
+
+A client changes their own passphrase; an owner resets a team member's. Today both go through the operator on
+the command line (`seed.py --reset-user`), which is fine for two demos and not for ten clients.
+
+## Research, not code
+
+- **Pick a market and a currency.** The market note's open decision: UK statistics and UK rivals, a Copenhagen
+  footer, dollar prices. This gates pricing, copy, the outreach list and the price feature's tier.
+- **Should the no-login link be the entry tier?** The market numbers say the smallest businesses want no login;
+  the platform is login-first. Half a page of thinking before item 4 is designed.
+- **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
+  item 1 (price watching) lands.
