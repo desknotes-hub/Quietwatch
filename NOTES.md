@@ -859,3 +859,27 @@ the URLs anyway, so the CSV can carry a URL column that skips the whole search.
 **Keeping it alive.** Weekly: refresh the target indexes, retry not-found rows, re-match any watched URL that
 starts returning 404. Per sweep: the price pattern on pinned URLs only, so the marginal cost of the whole
 feature is one number per pinned pair, not a search.
+
+## 39. Comparison sites as a price source: measured 2026-12-22
+
+Asked whether PriceRunner or an alternative could be scraped instead of (or alongside) the target retailers.
+
+| site | what a plain browser-UA fetch got |
+|---|---|
+| pricerunner.com / .co.uk | robots 200, allow general crawlers except a list that includes `Disallow: /results`, `/*search=`, and the price-history API paths. Sitemap index 200 (1,270 child maps), product pages `/sp/<slug>.html` 200 (~300KB) |
+| pricerunner product page | no prices in the HTML: 865 mentions of "price", none a numeric offer. The page carries a config blob; offers load client-side from the API whose price-history paths robots disallows |
+| pricerunner search | `?q=` redirects to `/results` and returns 202 with an empty body; `/uk/search` 404 |
+| free reader (r.jina.ai) on a pricerunner product page | 200 in 16s with 92 characters: the reader does not get through it either |
+| pricespy.co.uk | 403 challenge on the homepage and on search |
+| kelkoo.co.uk | 403 |
+| idealo.co.uk | 403, including robots.txt |
+| uk.camelcamelcamel.com | 403 |
+| bing.com/shop | 200, no prices in the HTML |
+| google.com shopping | 200, no prices in the HTML |
+
+Read together: the comparison sites are the most defended and the least permissive of everything looked at.
+Their search and price-history endpoints are the product they sell, and they are named `Disallow` in robots.
+The sitemaps are open, so product URLs are enumerable, but a product page fetched politely has no price in it.
+That is the opposite of the retailers in §38, where two of six hand over their full catalogue as JSON. So the
+source of truth stays the retailer; a comparison site only makes sense through a commercial feed or affiliate
+agreement, not a scraper.
