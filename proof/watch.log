@@ -405,3 +405,8 @@ hub_live: 6 sources, 198 sweeps, last 16:30
 hub_live: 6 sources, 199 sweeps, last 16:40
 16:50:07 swept 6 sources
 hub_live: 6 sources, 200 sweeps, last 16:50
+17:00:07 swept 6 sources
+hub_live: 6 sources, 201 sweeps, last 17:00
+stats: {'runs': 1156, 'sweeps': 201, 'sources': 6, 'checks_ok': 1154, 'errors': 2, 'changes': 310, 'lines_sent': 1038, 'lines_held': 17657, 'since': '2026-12-20T17:38:30Z', 'until': '2026-12-22T16:00:02Z', 'hours': 46.5}
+17:10:05 swept 6 sources
+hub_live: 6 sources, 202 sweeps, last 17:10
