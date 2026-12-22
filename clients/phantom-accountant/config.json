@@ -1,24 +1,27 @@
 {
-  "_comment": "A phantom client: real sources, delivery to Jonas only, no money. This is the shape a first accountant client takes, and it exists so the multi-client path is tested before anyone pays.",
+  "_comment": "A phantom client: real sources, no invoice. It is also the demonstration account, so the platform can be shown with a full set of records (platform/demo.py). The $199/$25 in plan is illustrative pricing for a firm of this shape, not money anyone owes.",
   "slug": "phantom-accountant",
-  "name": "Phantom accountant (internal test)",
+  "name": "Phantom Accountant LLP (demo)",
   "contact": "techyyy000@gmail.com",
   "created": "2026-12-22",
   "plan": {
-    "setup_usd": 0,
-    "monthly_usd": 0,
-    "status": "phantom"
+    "setup_usd": 199,
+    "monthly_usd": 25,
+    "status": "pilot"
   },
   "delivery": {
     "email": {
-      "to": ["techyyy000@gmail.com"],
-      "mode": "daily_digest",
+      "to": [
+        "techyyy000@gmail.com"
+      ],
+      "mode": "on_change",
       "digest_at": "07:30",
       "timezone": "Europe/Copenhagen"
     },
     "json_feed": {
-      "enabled": false,
-      "token": null
+      "enabled": true,
+      "token": null,
+      "_why": "the platform generates the token and keeps it in the database; it is a credential and does not belong in a public repo"
     },
     "webhook": {
       "url": null
@@ -38,9 +41,9 @@
       "id": "uk-consultations",
       "url": "https://www.gov.uk/government/consultations",
       "interval_min": 60,
-      "keep": "consultation",
+      "keep": "consultation|call for evidence",
       "drop": "cookie|accept|reject|show all|hide all",
-      "note": "an accountant's client asked about a consultation affecting their sector"
+      "note": "any consultation that touches company reporting or audit"
     },
     {
       "id": "companies-house-filings",
@@ -48,15 +51,31 @@
       "interval_min": 360,
       "keep": "accounts|confirmation|appointment|termination",
       "drop": "cookie|sign in",
-      "note": "watch a client's own filing history for late accounts"
+      "note": "a client's own filing history, watched for late accounts"
+    },
+    {
+      "id": "hmrc-manuals",
+      "url": "https://www.gov.uk/government/collections/hmrc-manuals",
+      "interval_min": 240,
+      "keep": "manual|update|capital allowances",
+      "drop": "cookie|accept|reject",
+      "note": "the manuals move without announcements, which is the whole problem; the old /hmrc-internal-manuals index 404s now, the collection page still lists them"
+    },
+    {
+      "id": "frc-news",
+      "url": "https://www.frc.org.uk/news-and-events/news",
+      "interval_min": 180,
+      "keep": "consultation|standard|amend",
+      "drop": "cookie|subscribe|newsletter",
+      "note": "FRC is the leading indicator for the audit side"
     },
     {
       "id": "uk-announcements",
       "url": "https://www.gov.uk/government/announcements",
-      "interval_min": 60,
+      "interval_min": 120,
       "keep": ".",
       "drop": "cookie|accept|reject",
-      "note": "baseline: everything, so the client can tune the filter down later"
+      "note": "baseline: everything, so the filter can be tuned down later"
     }
   ],
   "bespoke": []

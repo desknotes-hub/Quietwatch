@@ -10,7 +10,7 @@ Usage:
   python3 tools/clients.py new SLUG  scaffold clients/SLUG from _template and fill in slug and date
 
 Rules enforced, all from PLAN-clients.md:
-  * every client has at least one delivery channel and at least one source
+  * every client has the platform page (accounts live in platform/) and at least one source
   * source intervals never go below 10 minutes, and no client exceeds its own max_sources
   * keep and drop must compile as regex: a broken filter is a silent product failure
   * one request every 5 seconds per host, counted across all clients, because politeness is per host
@@ -75,7 +75,9 @@ def validate(cfg):
     email = delivery.get("email") or {}
     feed = delivery.get("json_feed") or {}
     hook = delivery.get("webhook") or {}
-    channels = []
+    # the platform page is the channel every client has by construction: accounts live in platform/, and
+    # email is only ever a notification on top of it, never the place the data lives
+    channels = ["platform"]
     if email.get("to"):
         channels.append("email")
         if email.get("mode") not in MODES:
@@ -84,14 +86,18 @@ def validate(cfg):
             warns.append("email.digest_at is not HH:MM")
     if feed.get("enabled"):
         channels.append("json_feed")
-        if len(str(feed.get("token") or "")) < 20:
-            errs.append("json_feed enabled with no token (needs at least 20 characters)")
+        token = str(feed.get("token") or "")
+        if token and len(token) < 20:
+            errs.append("json_feed token is too short (needs at least 20 characters)")
+        elif not token:
+            # a token is a credential: the platform mints it and keeps it in the database, not in git
+            warns.append("json_feed enabled: the platform issues the token, so none is stored here")
     if hook.get("url"):
         channels.append("webhook")
         if not str(hook["url"]).startswith("https://"):
             errs.append("webhook url must be https")
-    if not channels:
-        errs.append("no delivery channel: a client with nowhere to send is not a client")
+    if email.get("to") and not feed.get("enabled"):
+        warns.append("email only: the client can still log in to the platform, but has no feed of their own")
 
     watch = cfg.get("watch") or []
     cap = (cfg.get("limits") or {}).get("max_sources", 25)
@@ -127,6 +133,43 @@ def validate(cfg):
     return errs, warns, channels
 
 
+def stale_watches():
+    """Watches the sweeper has not touched lately. A watch that stops being swept is the failure nobody
+    reports: the page looks fine and simply stops changing. Returns (slug, sid, last, interval)."""
+    import sqlite3
+    from datetime import datetime, timezone
+    db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform", "data", "quietwatch.db")
+    if not os.path.exists(db):
+        return []
+    con = sqlite3.connect(db, timeout=10)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute("""SELECT c.slug, s.sid, s.last_sweep, s.interval_min FROM sources s
+                              JOIN clients c ON c.id = s.client_id
+                              WHERE s.active = 1 AND c.status != 'closed'""").fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    out = []
+    now = datetime.now(timezone.utc)
+    for r in rows:
+        if not r["last_sweep"]:
+            out.append((r["slug"], r["sid"], "never", r["interval_min"]))
+            continue
+        try:
+            last = datetime.fromisoformat(r["last_sweep"])
+        except ValueError:
+            out.append((r["slug"], r["sid"], r["last_sweep"], r["interval_min"]))
+            continue
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        age_min = (now - last).total_seconds() / 60
+        if age_min > max(45, 3 * (r["interval_min"] or 60)):
+            out.append((r["slug"], r["sid"], f"{age_min/60:.1f}h old", r["interval_min"]))
+    return out
+
+
 def cmd_check():
     clients = load_clients()
     if not clients:
@@ -150,9 +193,16 @@ def cmd_check():
         for w in warns:
             print(f"    warn  {w}")
         bad += len(errs)
+    stale = stale_watches()
+    if stale:
+        print()
+        print("watches the sweeper has not touched lately:")
+        for slug, sid, age, interval in stale:
+            print(f"    stale {slug}/{sid}: last swept {age}, every {interval}m")
     print()
-    print(f"{len(clients)} client(s), {bad} error(s)")
-    return 1 if bad else 0
+    print(f"{len(clients)} client(s), {bad} error(s), {len(stale)} stale watch(es)")
+    # stale is a failure, not a warning: a watch that stopped being swept looks healthy and misses changes
+    return 1 if (bad or stale) else 0
 
 
 def cmd_plan():

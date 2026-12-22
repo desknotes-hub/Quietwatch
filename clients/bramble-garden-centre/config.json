@@ -1,0 +1,80 @@
+{
+  "_comment": "Demo account for a prospective retail client: one garden centre watching the competition in its own branch. The business is fictional, the pages are real. Filled by platform/demo_retail.py.",
+  "slug": "bramble-garden-centre",
+  "name": "Bramble Garden Centre (kent) (demo)",
+  "contact": "techyyy000@gmail.com",
+  "created": "2026-12-22",
+  "plan": {
+    "setup_usd": 149,
+    "monthly_usd": 39,
+    "status": "pilot"
+  },
+  "delivery": {
+    "email": {
+      "to": [],
+      "mode": "digest",
+      "digest_at": "07:30",
+      "timezone": "Europe/London"
+    },
+    "json_feed": {
+      "enabled": true,
+      "token": null,
+      "_why": "the platform generates the token and keeps it in the database; it is a credential"
+    },
+    "webhook": {
+      "url": null
+    }
+  },
+  "limits": {
+    "max_sources": 25,
+    "max_alerts_per_day": 10
+  },
+  "quiet_hours": {
+    "from": "18:00",
+    "to": "07:00",
+    "timezone": "Europe/London"
+  },
+  "watch": [
+    {
+      "id": "squires-offers",
+      "url": "https://www.squiresgardencentres.co.uk/",
+      "interval_min": 120,
+      "keep": "offer|sale|price|event|caf",
+      "drop": "cookie|newsletter|sign in|basket|delivery",
+      "note": "nearest competitor, 3 miles: offers move on Thursdays"
+    },
+    {
+      "id": "bents-offers",
+      "url": "https://www.bents.co.uk/",
+      "interval_min": 180,
+      "keep": "offer|sale|price|event|restaurant",
+      "drop": "cookie|newsletter|sign in|basket",
+      "note": "the one that discounts hardest before bank holidays"
+    },
+    {
+      "id": "perrywood-offers",
+      "url": "https://www.perrywood.co.uk/",
+      "interval_min": 240,
+      "keep": "offer|sale|price|event|cafe",
+      "drop": "cookie|newsletter|basket|account",
+      "note": "watch the Christmas and spring ranges specifically"
+    },
+    {
+      "id": "british-garden-centres",
+      "url": "https://www.britishgardencentres.com/",
+      "interval_min": 360,
+      "keep": "offer|sale|price|new",
+      "drop": "cookie|newsletter|sign in|vacanc",
+      "note": "the buying group: what the group promotes lands in every member shop"
+    },
+    {
+      "id": "crocus-new-in",
+      "url": "https://www.crocus.co.uk/",
+      "interval_min": 180,
+      "keep": "new|launch|collection|offer",
+      "drop": "cookie|newsletter|basket|wishlist",
+      "note": "online-only range, used as the price signal for plants"
+    }
+  ],
+  "bespoke": []
+}

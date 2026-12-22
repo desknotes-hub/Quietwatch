@@ -8,3 +8,7 @@ proof/publish.log
 renders/*.png
 renders/*.webp
 renders/*.jpg
+
+# platform state: the database holds password hashes, the secret signs CSRF tokens, the log is a tunnel URL\.
+platform/data/
+__pycache__/

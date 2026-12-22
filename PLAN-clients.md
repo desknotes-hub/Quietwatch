@@ -29,6 +29,10 @@ gets priced accordingly (section 3).
 
 ## 2. The data model (this is what "give users their data" means)
 
+**Superseded 2026-12-22:** email is not the delivery model. Clients get a central page and platform
+(`platform/app.py`, see NOTES.md section 8): the record lives there, and email is only a notification that
+may be switched off. The paragraphs below are kept because the reasoning about one event record still holds.
+
 One event per source per change, identical for every delivery channel. Email is a rendering of it; the JSON
 feed is it; a CSV export is it flattened.
 

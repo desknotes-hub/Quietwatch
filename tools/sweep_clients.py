@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""The client sweeper: the thing that makes the platform's pages real.
+
+Every watch in the database has a URL, an interval, a keep rule and a drop rule. This walks the watches that
+are due, fetches each page, normalises it to lines, compares against the lines it saw last time, and writes
+one event per change: what appeared, what disappeared, what the rules held back, and whether anything was
+actually sent. Then it moves the watch's last_sweep and last_lines forward.
+
+Design choices worth knowing:
+  * state lives in the database, not a json file per client, so the platform and the sweeper cannot disagree
+    about what a watch last saw.
+  * one host is never hit more often than once every FIVE seconds, across every client and every watch. Two
+    clients watching gov.uk must not add up to a hammer.
+  * a fetch that fails is not a change. It is logged, the watch's state is left untouched, and the next run
+    tries again; a broken source must never look like an empty page.
+  * quiet hours are honoured at write time: inside the window the event is recorded with sent=0 and a why
+    that says so, so "we held it" is a fact in the data rather than a promise on a page.
+
+Usage:
+  python3 tools/sweep_clients.py                 # one pass over everything due
+  python3 tools/sweep_clients.py --all           # ignore intervals, sweep every active watch once
+  python3 tools/sweep_clients.py --client slug    # one client (useful when a client reports a problem)
+  python3 tools/sweep_clients.py --dry            # fetch and print, write nothing
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRODUCT = os.path.dirname(HERE)
+DB = os.environ.get("QW_DB") or os.path.join(PRODUCT, "platform", "data", "quietwatch.db")
+LOG = os.environ.get("QW_SWEEP_LOG") or os.path.join(PRODUCT, "platform", "data", "sweep.log")
+UA = "QuietWatch/0.2 (+client watcher; contact techyyy000@gmail.com)"
+HOST_SPACING_S = 5
+MAX_LINES = 4000          # what we remember per watch: enough for a listing page, small enough for a row
+FETCH_TIMEOUT = 30
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def log(msg):
+    line = f'{now().strftime("%Y-%m-%dT%H:%M:%SZ")} {msg}'
+    print(line, flush=True)
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def connect():
+    import sqlite3
+    con = sqlite3.connect(DB, timeout=20)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys=ON")
+    return con
+
+
+def ensure_columns(con):
+    """last_lines is what makes a diff possible; add it to older databases in place."""
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(sources)")}
+    if "last_lines" not in cols:
+        con.execute("ALTER TABLE sources ADD COLUMN last_lines TEXT")
+        con.commit()
+    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("last_error", "TEXT"),
+                      ("error_kind", "TEXT"), ("error_count", "INTEGER NOT NULL DEFAULT 0"),
+                      ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT")):
+        if col not in cols:
+            con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
+            con.commit()
+    ecols = {r["name"] for r in con.execute("PRAGMA table_info(events)")}
+    if "links" not in ecols:
+        con.execute("ALTER TABLE events ADD COLUMN links TEXT NOT NULL DEFAULT '{}'")
+        con.commit()
+
+
+# ---------------------------------------------------------------- fetch + normalise
+
+class FetchError(Exception):
+    """A failed read, with the part that decides what to do about it: how bad, and how soon to retry.
+
+    Not every failure is the same thing and treating them the same is how a watcher rots: a 404 is an
+    answer, a Cloudflare challenge is a wall, a parked domain is a death, a timeout is the weather.
+    """
+
+    def __init__(self, kind, detail, retry_hours=1.0, permanent=False):
+        super().__init__(detail)
+        self.kind = kind                 # blocked | challenge | not_found | moved | tls | timeout | http
+        self.detail = detail
+        self.retry_hours = retry_hours
+        self.permanent = permanent
+
+
+# words a challenge page says and a real page does not
+CHALLENGE_SIGNS = ("just a moment", "attention required", "checking your browser", "enable javascript and cookies",
+                   "cf-chl", "captcha", "access denied", "request blocked", "are you a robot")
+
+
+def _looks_like_challenge(headers, body):
+    if (headers.get("cf-mitigated") or "").lower() == "challenge":
+        return True
+    if (headers.get("x-datadome") or headers.get("x-akamai-bot") or "").strip():
+        return True
+    low = (body or "")[:4000].lower()
+    return any(sig in low for sig in CHALLENGE_SIGNS)
+
+
+def render_with_browser(url):
+    """Ask a rendering service for the page after JavaScript has run.
+
+    This is the only honest way past a bot wall: not a better user agent, but a real browser. It costs
+    money per fetch, so it is opt-in per watch (`"kind": "render"`) and refuses to run unconfigured
+    rather than pretending the watch works. QW_RENDER_URL and QW_RENDER_TOKEN come from the environment.
+    """
+    base = os.environ.get("QW_RENDER_URL")
+    token = os.environ.get("QW_RENDER_TOKEN")
+    if not base or not token:
+        raise FetchError("no_renderer", "kind=render but QW_RENDER_URL/QW_RENDER_TOKEN are not set", 24, False)
+    req = urllib.request.Request(base, data=json.dumps({"url": url}).encode(),
+                                 headers={"Content-Type": "application/json",
+                                          "Authorization": f"Bearer {token}", "User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT * 2, context=ssl.create_default_context()) as r:
+            return r.read(4_000_000).decode("utf-8", "replace")
+    except Exception as e:
+        raise FetchError("render_failed", f"{e.__class__.__name__}: {str(e)[:120]}", 2, False)
+
+
+def fetch(url, kind="html", etag=None):
+    ctx = ssl.create_default_context()
+    headers = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "en-GB,en;q=0.9"}
+    if etag:
+        headers["If-None-Match"] = etag        # politeness: an unchanged page costs nothing to re-read
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        if kind == "render":
+            page = render_with_browser(url)
+            return _lines_from_html(page, url)
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT, context=ctx) as r:
+            raw = r.read(4_000_000)
+            ctype = r.headers.get("Content-Type", "")
+            final = r.geturl()
+            new_etag = r.headers.get("ETag")
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read(8000).decode("utf-8", "replace")
+        except Exception:
+            pass
+        if e.code == 304:
+            return None, {}, etag
+        if e.code in (404, 410):
+            raise FetchError("not_found", f"HTTP {e.code}", 168, True)
+        if e.code in (401, 403, 429, 503) and _looks_like_challenge(e.headers, body):
+            raise FetchError("challenge", f"HTTP {e.code} bot challenge ({e.headers.get('server') or 'unknown'})",
+                             6, False)
+        if e.code in (401, 403):
+            raise FetchError("blocked", f"HTTP {e.code}", 12, False)
+        raise FetchError("http", f"HTTP {e.code}", 1, False)
+    except ssl.SSLError as e:
+        raise FetchError("tls", f"TLS: {str(e)[:100]}", 12, False)
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, ssl.SSLError):
+            raise FetchError("tls", f"TLS: {str(e.reason)[:100]}", 12, False)
+        raise FetchError("timeout" if "timed out" in str(e.reason) else "unreachable", str(e.reason)[:100], 1, False)
+
+    # a watch that now redirects somewhere else is not the page it was pointed at
+    want, got = urllib.parse.urlsplit(url).netloc.lower(), urllib.parse.urlsplit(final).netloc.lower()
+    if want.lstrip("www.") != got.lstrip("www."):
+        raise FetchError("moved", f"redirected off-site to {got}", 168, True)
+
+    links = {}
+    links = {}
+    if "json" in ctype or url.rstrip("/").endswith("/api"):
+        text = json.dumps(json.loads(raw.decode("utf-8", "replace")), indent=0)
+    else:
+        page = raw.decode("utf-8", "replace")
+        # keep the anchors before the tags go: a changed line that is a link is far more useful as a link,
+        # which is the difference between "a consultation opened" and "here is the consultation"
+        for m in re.finditer(r"(?is)<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", page):
+            label = re.sub(r"(?s)<[^>]+>", " ", m.group(2))
+            label = re.sub(r"&[a-z]+;|&#\d+;", " ", label)
+            label = re.sub(r"\s+", " ", label).strip()
+            href = m.group(1).strip()
+            if len(label) > 3 and href and not href.startswith(("javascript:", "#", "mailto:")):
+                links.setdefault(label, urllib.parse.urljoin(url, href))
+        text = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", page)
+        text = re.sub(r"(?s)<!--.*?-->", " ", text)
+        text = re.sub(r"(?s)<[^>]+>", "\n", text)
+        text = re.sub(r"&[a-z]+;|&#\d+;", " ", text)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    return [l for l in lines if len(l) > 2][:MAX_LINES], links, new_etag
+
+
+def _lines_from_html(page, url):
+    """Same normaliser as fetch(), for pages we did not request ourselves (a rendering service)."""
+    links = {}
+    for m in re.finditer(r"(?is)<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", page):
+        label = re.sub(r"(?s)<[^>]+>", " ", m.group(2))
+        label = re.sub(r"&[a-z]+;|&#\d+;", " ", label)
+        label = re.sub(r"\s+", " ", label).strip()
+        href = m.group(1).strip()
+        if len(label) > 3 and href and not href.startswith(("javascript:", "#", "mailto:")):
+            links.setdefault(label, urllib.parse.urljoin(url, href))
+    text = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", page)
+    text = re.sub(r"(?s)<!--.*?-->", " ", text)
+    text = re.sub(r"(?s)<[^>]+>", "\n", text)
+    text = re.sub(r"&[a-z]+;|&#\d+;", " ", text)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    return [l for l in lines if len(l) > 2][:MAX_LINES], links, None
+
+
+def fetch_feed(url):
+    """RSS or Atom: a feed says what changed about itself, which beats diffing a page for it."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT, context=ssl.create_default_context()) as r:
+        raw = r.read(4_000_000)
+    root = ET.fromstring(raw)
+    out, links = [], {}
+    for item in root.iter():
+        tag = item.tag.split("}")[-1]
+        if tag not in ("item", "entry"):
+            continue
+        title = link = None
+        for child in item:
+            ctag = child.tag.split("}")[-1]
+            if ctag == "title":
+                title = (child.text or "").strip()
+            elif ctag == "link":
+                link = (child.get("href") or child.text or "").strip()
+        if title:
+            line = title if not link else f"{title}"
+            out.append(line)
+            if link:
+                links[line] = urllib.parse.urljoin(url, link)
+    if not out:
+        raise FetchError("empty_feed", "feed parsed but has no items", 6, False)
+    return out[:MAX_LINES], links, None
+
+
+def links_for(lines, links):
+    """Which of these lines are actually links, and where to. Exact match first, then containment, because
+    listing pages wrap a title in a date or a tag."""
+    found = {}
+    for line in lines:
+        if line in links:
+            found[line] = links[line]
+            continue
+        for label, href in links.items():
+            if len(label) > 12 and label in line:
+                found[line] = href
+                break
+    return found
+
+
+def digest(lines):
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
+
+
+def classify(lines, keep_rule, drop_rule):
+    """Split the changed lines into what the client asked to see and what they asked never to see."""
+    try:
+        keep = re.compile(keep_rule or ".", re.I)
+    except re.error:
+        keep = re.compile(".")
+    try:
+        drop = re.compile(drop_rule or r"(?!x)x", re.I)
+    except re.error:
+        drop = re.compile(r"(?!x)x")
+    sent, held = [], []
+    for line in lines:
+        if drop.search(line):
+            held.append(line)
+        elif keep.search(line):
+            sent.append(line)
+        else:
+            held.append(line)   # did not match keep: not noise, but not what they asked for either
+    return sent, held
+
+
+def in_quiet_hours(client):
+    """The client's quiet window in their own timezone; a change inside it is recorded but not sent."""
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(client["timezone"] or "Europe/Copenhagen")
+    except Exception:
+        tz = timezone.utc
+    t = now().astimezone(tz).strftime("%H:%M")
+    a, b = (client["quiet_from"] or "18:00"), (client["quiet_to"] or "07:00")
+    return (a <= t or t < b) if a > b else (a <= t < b)
+
+
+# ---------------------------------------------------------------- the sweep
+
+def due_sources(con, all_=False, client_slug=None, limit=None):
+    q = """SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts
+           FROM sources s JOIN clients c ON c.id = s.client_id
+           WHERE s.active = 1 AND c.status != 'closed'"""
+    args = []
+    if client_slug:
+        q += " AND c.slug = ?"
+        args.append(client_slug)
+    q += " ORDER BY c.slug, s.sid"
+    rows = con.execute(q, args).fetchall()
+    if all_:
+        return rows[:limit] if limit else rows
+    out = []
+    t = now()
+    for r in rows:
+        if not r["last_sweep"]:
+            out.append(r)
+            continue
+        try:
+            last = datetime.fromisoformat(r["last_sweep"])
+        except ValueError:
+            out.append(r)
+            continue
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        paused = r["paused_until"] if "paused_until" in r.keys() else None
+        if paused:
+            try:
+                if datetime.fromisoformat(paused) > t:
+                    continue                      # waiting out a wall or a human pause
+            except ValueError:
+                pass
+        if t - last >= timedelta(minutes=max(10, int(r["interval_min"] or 60))):
+            out.append(r)
+    return out[:limit] if limit else out
+
+
+def record_failure(con, r, e, dry=False):
+    """Write the failure down and, for a wall, stop knocking on it every cycle.
+
+    Backoff climbs with the count and is capped at a day, because a blocked host is a conversation with a
+    human, not something a retry loop can fix. Nothing here marks a watch dead silently: a permanent
+    failure keeps its watch and its reason so it shows on the client's Watches page.
+    """
+    sid = f'{r["client_slug"]}/{r["sid"]}'
+    count = (r["error_count"] if "error_count" in r.keys() else 0) or 0
+    count += 1
+    hours = min(24.0, max(e.retry_hours, e.retry_hours * (2 ** min(count - 1, 4))))
+    until = (now() + timedelta(hours=hours if not e.permanent else 168)).isoformat(timespec="seconds")
+    log(f'{sid}: {e.kind}: {e.detail} (retrying in {int(hours) if not e.permanent else 168}h)')
+    if not dry:
+        con.execute("""UPDATE sources SET last_attempt = ?, last_error = ?, error_kind = ?, error_count = ?,
+                       paused_until = ? WHERE id = ?""",
+                    (now().isoformat(timespec="seconds"), e.detail, e.kind, count, until, r["id"]))
+        con.commit()
+    return "error"
+
+
+def sweep_one(con, r, dry=False):
+    """Fetch, compare, write. Returns 'changed', 'no change', 'baseline' or 'error'."""
+    sid = f'{r["client_slug"]}/{r["sid"]}'
+    kind = (r["kind"] if "kind" in r.keys() else "html") or "html"
+    try:
+        if kind == "feed":
+            lines, link_map, new_etag = fetch_feed(r["url"])
+        else:
+            lines, link_map, new_etag = fetch(r["url"], kind=kind,
+                                              etag=r["etag"] if "etag" in r.keys() else None)
+        if lines is None:                                  # 304: the page said nothing changed
+            if not dry:
+                con.execute("UPDATE sources SET last_sweep = ?, last_attempt = ?, error_kind = NULL, "
+                            "error_count = 0, last_error = NULL WHERE id = ?",
+                            (now().isoformat(timespec="seconds"), now().isoformat(timespec="seconds"), r["id"]))
+                con.commit()
+            return "no change"
+    except FetchError as e:
+        return record_failure(con, r, e, dry)
+    except Exception as e:
+        return record_failure(con, r, FetchError("unknown", f"{e.__class__.__name__}: {str(e)[:120]}", 1), dry)
+
+    h = digest(lines)
+    prev_lines = []
+    if r["last_lines"]:
+        try:
+            prev_lines = json.loads(r["last_lines"])
+        except Exception:
+            prev_lines = []
+
+    if not prev_lines:
+        log(f'{sid}: baseline, {len(lines)} lines, hash {h}')
+        if not dry:
+            con.execute("""UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?,
+                           etag = ?, last_error = NULL, error_kind = NULL, error_count = 0,
+                           paused_until = NULL WHERE id = ?""",
+                        (now().isoformat(timespec="seconds"), h, json.dumps(lines),
+                         now().isoformat(timespec="seconds"), new_etag, r["id"]))
+            con.commit()
+        return "baseline"
+
+    if r["last_hash"] == h:
+        if not dry:
+            con.execute("""UPDATE sources SET last_sweep = ?, last_attempt = ?, etag = ?, last_error = NULL,
+                           error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?""",
+                        (now().isoformat(timespec="seconds"), now().isoformat(timespec="seconds"),
+                         new_etag, r["id"]))
+            con.commit()
+        return "no change"
+
+    old = set(prev_lines)
+    new = set(lines)
+    added = [l for l in lines if l not in old]
+    removed = [l for l in prev_lines if l not in new]
+    sent, held = classify(added + removed, r["keep_rule"], r["drop_rule"])
+    quiet = in_quiet_hours(r)
+    sent_now = bool(sent) and not quiet
+    if quiet and sent:
+        why = f"held inside quiet hours ({r['quiet_from']}-{r['quiet_to']}); {len(sent)} line(s) will go out after"
+    elif sent:
+        why = f"matched the keep rule: {r['keep_rule'] or '.'}"
+    elif added or removed:
+        why = "page changed but every line matched the drop rule"
+    else:
+        why = "page changed"
+    log(f'{sid}: changed, +{len(added)} -{len(removed)} lines, {len(sent)} to send, '
+        f'{len(held)} held{", quiet hours" if quiet else ""}')
+    if dry:
+        for line in sent[:3]:
+            log(f"   would send: {line[:110]}")
+        return "changed"
+
+    con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
+                   why, links) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), r["url"],
+                 json.dumps(added[:60]), json.dumps(removed[:60]), json.dumps(held[:60]),
+                 1 if sent_now else 0, why, json.dumps(links_for(added, link_map))))
+    con.execute("UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?, "
+                "last_error = NULL, error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?",
+                (now().isoformat(timespec="seconds"), h, json.dumps(lines),
+                 now().isoformat(timespec="seconds"), r["id"]))
+    con.commit()
+    return "changed"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--all", action="store_true", help="ignore intervals and sweep every active watch")
+    ap.add_argument("--client", default=None, help="only this client slug")
+    ap.add_argument("--limit", type=int, default=None, help="at most this many watches")
+    ap.add_argument("--dry", action="store_true", help="fetch and report, write nothing")
+    a = ap.parse_args()
+
+    if not os.path.exists(DB):
+        log(f"no database at {DB}: run platform/seed.py first")
+        return 1
+    con = connect()
+    ensure_columns(con)
+    rows = due_sources(con, a.all, a.client, a.limit)
+    if not rows:
+        log("nothing due")
+        return 0
+
+    by_host = {}
+    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0}
+    for r in rows:
+        host = urllib.parse.urlsplit(r["url"]).netloc
+        wait = by_host.get(host, 0) - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        counts[sweep_one(con, r, a.dry)] += 1
+        by_host[host] = time.time() + HOST_SPACING_S
+
+    log(f"swept {len(rows)} watches: {counts['changed']} changed, {counts['no change']} unchanged, "
+        f"{counts['baseline']} baseline, {counts['error']} errors")
+    con.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
