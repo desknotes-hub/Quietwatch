@@ -49,7 +49,8 @@ WATCHES = [
 EVENTS = [
     ("uk-consultations", 95,
      ["Reforms to the Employment Tribunal",
-      "Make Work Pay: duty to inform workers of right to join a union"],
+      "Make Work Pay: duty to inform workers of right to join a union",
+      "Deadline for responses: 19 February 2027"],
      [], ["Two consultations about fishing quotas", "One about rail franchising"], 1,
      "matched 'call for evidence' and named company reporting"),
     ("companies-house-filings", 260,
@@ -165,6 +166,16 @@ def add_member(con, cid, username=None):
     return pw
 
 
+def ensure_demo_columns(con):
+    """A script that writes a column must be able to create it: this is the third time in this session that
+    a fresh database broke a writer because the column was added somewhere else."""
+    for table in ("events", "requests", "client_notes"):
+        cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        if "demo" not in cols:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN demo INTEGER NOT NULL DEFAULT 0")
+    con.commit()
+
+
 def connect():
     con = sqlite3.connect(DB, timeout=10)
     con.row_factory = sqlite3.Row
@@ -172,10 +183,15 @@ def connect():
     return con
 
 
-def clear(con, cid):
-    con.execute("DELETE FROM events WHERE client_id = ?", (cid,))
-    con.execute("DELETE FROM requests WHERE client_id = ?", (cid,))
-    con.execute("DELETE FROM client_notes WHERE client_id = ?", (cid,))
+def clear(con, cid, everything=False):
+    """Remove only the rows this script wrote.
+
+    Learned the hard way: clearing the whole client wiped a request an operator had raised while testing
+    view-as, and a pause note, because the demo owned the account rather than its own rows. A demo that
+    destroys real activity is worse than no demo.
+    """
+    for table in ("events", "requests", "client_notes"):
+        con.execute(f"DELETE FROM {table} WHERE client_id = ?" + ("" if everything else " AND demo = 1"), (cid,))
     con.commit()
 
 
@@ -185,6 +201,7 @@ def fill(con):
         print(f"no client {SLUG}: run platform/seed.py first", file=sys.stderr)
         return 1
     cid = row["id"]
+    ensure_demo_columns(con)
     con.execute("""UPDATE clients SET name = ?, status = 'pilot', setup_usd = 199, monthly_usd = 25,
                    quiet_from = '18:00', quiet_to = '07:00', max_sources = 25, max_alerts = 10
                    WHERE id = ?""", (DEMO_NAME, cid))
@@ -210,18 +227,19 @@ def fill(con):
     for sid, mins, added, removed, held, sent, why in EVENTS:
         url = con.execute("SELECT url FROM sources WHERE id = ?", (ids[sid],)).fetchone()["url"]
         con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held,
-                       sent, why) VALUES (?,?,?,?,?,?,?,?,?)""",
+                       sent, why, demo) VALUES (?,?,?,?,?,?,?,?,?,1)""",
                     (cid, ids[sid], when(mins), url, json.dumps(added), json.dumps(removed),
                      json.dumps(held), sent, why))
 
     for mins, who, body, level, quote, status, resolution in REQUESTS:
         closed = when(mins - 60) if status in ("shipped", "declined") else None
         con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body, level, quote_usd,
-                       status, resolution, closed_at) VALUES (?,?,?,?,?,?,?,?,?)""",
+                       status, resolution, closed_at, demo) VALUES (?,?,?,?,?,?,?,?,?,1)""",
                     (cid, when(mins), who, body, level, quote, status, resolution, closed))
 
     for mins, body in NOTES:
-        con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)", (cid, when(mins), body))
+        con.execute("INSERT INTO client_notes (client_id, at, body, demo) VALUES (?,?,?,1)",
+                    (cid, when(mins), body))
 
     pw = add_member(con, cid)
     con.commit()

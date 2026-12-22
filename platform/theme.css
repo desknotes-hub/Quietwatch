@@ -13,6 +13,7 @@
   --serif:"Garamond",Garamond,Georgia,serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --hair:rgba(190,207,224,.17);
+  --barh:3.2rem;                     /* the sticky bar's height, used by the bar and the banner under it */
   --panel:rgba(8,13,19,.72);
   --panel-2:rgba(10,16,23,.9);
 }
@@ -260,13 +261,83 @@ body::after{background:radial-gradient(ellipse 96% 86% at 50% 40%,transparent 34
 form.login{margin:3rem auto 0;max-width:26rem}
 
 /* the bar stays put: on a long list you should always be one click from anywhere, and always able to see
-   which client you are in */
-header.bar{position:sticky;top:0;z-index:50;
-  background:linear-gradient(to bottom,rgba(4,7,11,.97),rgba(4,7,11,.88));
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.viewas{position:sticky;top:3.1rem;z-index:49;backdrop-filter:blur(10px)}
+   which client you are in.
+
+   One sticky container, not two sticky siblings. Sticking the bar and the banner separately means each needs
+   its own `top`, and the banner's top is the bar's height, which is not a number anyone can type correctly:
+   it depends on how many nav items fitted on this screen. Get it wrong by two pixels and the banner creeps
+   up under the bar the moment you scroll. So the bar and the banner ride in one .topstack that sticks once,
+   and neither can drift against the other because neither of them is positioned at all. */
+.topstack{position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  background:rgba(4,7,11,.86)}
+header.bar{position:relative;z-index:auto;min-height:var(--barh);
+  background:linear-gradient(to bottom,rgba(4,7,11,.97),rgba(4,7,11,.88))}
+.viewas{position:relative;z-index:auto}
 
 /* a changed line that goes somewhere should look like it goes somewhere, without turning the list blue */
 .feedbody ul.lines a,main ul.lines a{color:var(--ink);border-bottom:1px solid rgba(238,141,115,.45)}
 .feedbody ul.lines a:hover,main ul.lines a:hover{color:#ffb198;border-bottom-color:#ffb198}
 ul.lines li{list-style:none}
+
+/* a watch that cannot be read says so in a sentence, and the pause control sits inside the card */
+.problem{border-left:2px solid var(--ember);padding:.55rem .8rem;margin:.7rem 0;color:#f0c9be;
+  background:rgba(217,97,76,.07);font-size:.92rem;line-height:1.45}
+.problem b{color:#ffb198}
+form.inline{display:flex;gap:.5rem;align-items:center;margin:.5rem 0 0}
+form.inline button.small{padding:.25rem .7rem;font-size:.78rem;border-radius:999px;background:none;
+  border:1px solid var(--hair);color:var(--ink-2);cursor:pointer}
+form.inline button.small:hover{border-color:var(--ember);color:#ffb198}
+.dates{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;margin:.5rem 0 0;font-size:.85rem;color:var(--muted)}
+.dates input[type=date]{background:rgba(8,13,19,.7);border:1px solid var(--hair);border-radius:.4rem;
+  color:var(--ink);padding:.3rem .5rem;font-family:var(--mono);font-size:.8rem}
+.dates .clear{color:var(--ember-soft)}
+
+/* the unread count in the bar, the matched words in a line, and the copy-as-text box */
+.badge{display:inline-block;margin-left:.4rem;background:var(--ember);color:#0b1016;border-radius:999px;
+  font-size:.66rem;line-height:1.3;padding:.02rem .4rem;font-family:var(--mono);font-weight:600}
+main mark{background:rgba(238,141,115,.2);color:#ffd2c4;border-radius:.18rem;padding:0 .1rem}
+.copybox summary{cursor:pointer;color:var(--ember-soft);font-size:.9rem;margin:.4rem 0}
+.copybox summary:hover{color:#ffb198}
+.copybox textarea{width:100%;box-sizing:border-box;background:rgba(8,13,19,.72);border:1px solid var(--hair);
+  color:var(--ink);border-radius:.5rem;padding:.8rem;font-family:var(--mono);font-size:.8rem;line-height:1.5}
+
+/* a line you can promote or silence, and the operator's one-line reading of a change */
+ul.lines.tune li{display:flex;gap:.7rem;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+ul.lines.tune .linetext{flex:1 1 24rem}
+ul.lines.tune li::before{content:""}
+form.tune{margin:0}
+form.tune button.small{padding:.15rem .6rem;font-size:.72rem;border-radius:999px;background:none;
+  border:1px solid var(--hair);color:var(--muted);cursor:pointer;white-space:nowrap}
+form.tune button.small:hover{border-color:var(--ember);color:#ffb198}
+.notecard{border-left:2px solid var(--ember);padding:.2rem .2rem .2rem 1rem}
+.notecard p{margin:.4rem 0 0;color:var(--ink)}
+.notebox textarea{width:100%;box-sizing:border-box;background:rgba(8,13,19,.72);border:1px solid var(--hair);
+  color:var(--ink);border-radius:.5rem;padding:.7rem;font-family:var(--serif);font-size:.98rem;line-height:1.5}
+p.means{border-left:2px solid rgba(238,141,115,.5);padding-left:.6rem;margin:.45rem 0;font-size:.93rem;color:#cfd9e3}
+
+/* saved views: a chip you can name, and the save box that appears once a filter is on */
+.chips.saved{margin-top:-.6rem}
+.chiplabel{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);align-self:center;margin-right:.2rem}
+.chipdel{margin:0;display:inline}
+.chipdel button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.95rem;padding:0 .3rem}
+.chipdel button:hover{color:var(--ember-soft)}
+form.saveview{display:flex;gap:.4rem;align-items:center;margin-left:.4rem}
+form.saveview input{background:rgba(8,13,19,.7);border:1px solid var(--hair);border-radius:999px;color:var(--ink);
+  padding:.28rem .8rem;font-family:var(--serif);font-size:.86rem;width:11rem}
+form.saveview button.small{padding:.2rem .7rem;font-size:.76rem;border-radius:999px;background:none;
+  border:1px solid var(--hair);color:var(--ink-2);cursor:pointer}
+form.saveview button.small:hover{border-color:var(--ember);color:#ffb198}
+
+/* a line that carries a date gets a pill, and every "why" line lines up the same way */
+.pill.act{background:rgba(217,97,76,.16);color:#ffb198;border-color:rgba(217,97,76,.5);font-weight:600}
+ul.lines.dated li{display:flex;gap:.8rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+ul.lines.dated li::before{content:"";color:#ffb198}
+p.why, p.means{border-left:1px solid rgba(238,141,115,.32);padding-left:.6rem}
+p.heldline{font-style:italic}
+
+/* the morning brief, kept as plain text on purpose: it is a record, not a poster */
+pre.digest{white-space:pre-wrap;background:rgba(8,13,19,.72);border:1px solid var(--hair);border-radius:.6rem;
+  padding:1.1rem 1.3rem;font-family:var(--mono);font-size:.86rem;line-height:1.65;color:var(--ink);
+  max-width:60rem}

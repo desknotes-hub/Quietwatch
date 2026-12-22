@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-22T18:10:01Z",
- "sweeps": 214,
- "changes": 336,
+ "generated": "2026-12-22T18:50:01Z",
+ "sweeps": 218,
+ "changes": 343,
  "pages": 6,
- "last": "19:10",
+ "last": "19:50",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "19:10",
-   "text": "101 held back",
+   "at": "19:50",
+   "text": "1 sent, 108 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "19:10",
+   "at": "19:50",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "19:10",
+   "at": "19:50",
    "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "19:10",
+   "at": "19:50",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "19:10",
+   "at": "19:50",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "19:10",
+   "at": "19:50",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1234,
- "sent": 1178,
- "armed": "nothing sent since 18:50",
+ "checks": 1258,
+ "sent": 1184,
+ "armed": "nothing sent since 19:50",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "18:50",
-  "line": "\"position\": \"Frontend Engineer\",",
+  "src": "Hacker News front page",
+  "at": "19:50",
+  "line": "Show HN: Free EU stock prices API thanks to EU reg. MiFID II",
   "sent": true,
-  "note": "21 lines came and went that hour. one matched the filter."
+  "note": "109 lines came and went that hour. one matched the filter."
  }
 }

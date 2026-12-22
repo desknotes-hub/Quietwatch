@@ -113,6 +113,9 @@ def validate(cfg):
         elif wid in ids:
             errs.append(f"duplicate source id {wid!r}")
         ids.add(wid)
+        kind = (w.get("kind") or "html").lower()
+        if kind not in ("html", "feed", "reader", "render"):
+            errs.append(f"source {wid}: kind {kind!r} is not html, feed, reader or render")
         url = w.get("url") or ""
         if not url.startswith(("http://", "https://")):
             errs.append(f"source {wid}: url is not http(s)")
@@ -134,26 +137,41 @@ def validate(cfg):
 
 
 def stale_watches():
-    """Watches the sweeper has not touched lately. A watch that stops being swept is the failure nobody
-    reports: the page looks fine and simply stops changing. Returns (slug, sid, last, interval)."""
+    """Watches the sweeper has not touched lately, and watches it cannot read.
+
+    A watch that stops being swept is the failure nobody reports: the page looks fine and simply stops
+    changing. A watch that is blocked is a different event, and it has already announced itself, so it is
+    returned separately instead of being counted as rot. Returns (stale, blocked)."""
     import sqlite3
     from datetime import datetime, timezone
     db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform", "data", "quietwatch.db")
     if not os.path.exists(db):
-        return []
+        return [], []
     con = sqlite3.connect(db, timeout=10)
     con.row_factory = sqlite3.Row
     try:
-        rows = con.execute("""SELECT c.slug, s.sid, s.last_sweep, s.interval_min FROM sources s
+        rows = con.execute("""SELECT c.slug, s.sid, s.last_sweep, s.interval_min, s.error_kind, s.last_error,
+                                     s.last_attempt, s.paused_until FROM sources s
                               JOIN clients c ON c.id = s.client_id
                               WHERE s.active = 1 AND c.status != 'closed'""").fetchall()
     except sqlite3.Error:
-        return []
+        return [], []
     finally:
         con.close()
-    out = []
+    out, blocked = [], []
     now = datetime.now(timezone.utc)
     for r in rows:
+        if r["error_kind"]:
+            # a wall wins the argument: a backoff pause is what a wall leaves behind, and reporting
+            # "paused" for it would hide the one thing a human has to decide about
+            blocked.append((r["slug"], r["sid"], r["error_kind"], (r["last_error"] or "")[:70]))
+            continue
+        if r["paused_until"]:
+            try:
+                if datetime.fromisoformat(r["paused_until"]) > now:
+                    continue                     # paused on purpose: not rot
+            except ValueError:
+                pass
         if not r["last_sweep"]:
             out.append((r["slug"], r["sid"], "never", r["interval_min"]))
             continue
@@ -167,7 +185,7 @@ def stale_watches():
         age_min = (now - last).total_seconds() / 60
         if age_min > max(45, 3 * (r["interval_min"] or 60)):
             out.append((r["slug"], r["sid"], f"{age_min/60:.1f}h old", r["interval_min"]))
-    return out
+    return out, blocked
 
 
 def cmd_check():
@@ -176,6 +194,7 @@ def cmd_check():
         print("no clients yet: clients/_template is the shape, clients/<slug> is a client")
         return 0
     bad = 0
+    stale, blocked = stale_watches()
     print(f"{'slug':<22} {'status':<8} {'srcs':>4} {'fastest':>8}  channels")
     for cfg in clients:
         if cfg.get("error"):
@@ -192,15 +211,18 @@ def cmd_check():
             print(f"    ERROR {e}")
         for w in warns:
             print(f"    warn  {w}")
+        for slug, sid, kind, detail in blocked:
+            if slug == cfg["slug"]:
+                print(f"    warn  {sid}: cannot be read ({kind}: {detail})")
         bad += len(errs)
-    stale = stale_watches()
     if stale:
         print()
         print("watches the sweeper has not touched lately:")
         for slug, sid, age, interval in stale:
             print(f"    stale {slug}/{sid}: last swept {age}, every {interval}m")
     print()
-    print(f"{len(clients)} client(s), {bad} error(s), {len(stale)} stale watch(es)")
+    print(f"{len(clients)} client(s), {bad} error(s), {len(stale)} stale watch(es), "
+          f"{len(blocked)} unreadable")
     # stale is a failure, not a warning: a watch that stopped being swept looks healthy and misses changes
     return 1 if (bad or stale) else 0
 

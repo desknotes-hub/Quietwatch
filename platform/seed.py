@@ -155,17 +155,26 @@ def upsert_client(con, slug, cfg):
                            token, int(lim.get("max_sources") or 25),
                            int(lim.get("max_alerts_per_day") or 10), now()))
         cid = cur.lastrowid
+    # an older database restored from a backup predates these columns and CREATE TABLE IF NOT EXISTS will
+    # not add them; seeding a client then fails on a column nobody remembers adding
+    scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
+    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("last_lines", "TEXT"), ("etag", "TEXT"),
+                      ("last_attempt", "TEXT"), ("last_error", "TEXT"), ("error_kind", "TEXT"),
+                      ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("paused_until", "TEXT")):
+        if col not in scols:
+            con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
+    con.commit()
     for w in cfg.get("watch") or []:
         sid = w.get("id") or w.get("sid")
         if not sid or not w.get("url"):
             continue
         con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, note,
-                       active, created) VALUES (?,?,?,?,?,?,?,1,?)
+                       kind, active, created) VALUES (?,?,?,?,?,?,?,?,1,?)
                        ON CONFLICT(client_id, sid) DO UPDATE SET url=excluded.url,
                        interval_min=excluded.interval_min, keep_rule=excluded.keep_rule,
-                       drop_rule=excluded.drop_rule, note=excluded.note""",
+                       drop_rule=excluded.drop_rule, note=excluded.note, kind=excluded.kind""",
                     (cid, sid, w["url"], int(w.get("interval_min") or 60), w.get("keep") or "",
-                     w.get("drop") or "", w.get("note") or "", now()))
+                     w.get("drop") or "", w.get("note") or "", w.get("kind") or "html", now()))
     con.commit()
     return cid
 

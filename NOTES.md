@@ -346,3 +346,382 @@ demos cannot drift apart in behaviour.
 Note for the pitch: dobbies.com, blue-diamond.com and gardencentre.co.uk answer 403 to a plain fetch, and
 wyevale.co.uk fails at TLS. That is a real constraint to be honest about, not a scrape target: a watch on a
 hostile site fails loudly in `sources.last_sweep` and shows as stale, which is the failure we chose.
+
+## 23. The walls: what a 403 actually is
+
+Dobbies, Blue Diamond and gardencentre.co.uk all fail, and none of them for the reason a first guess
+suggests. Measured with `curl` and with our own fetcher, carrying a real Chrome user agent:
+
+  * **dobbies.com** and **gardencentre.co.uk** return `403` with `cf-mitigated: challenge` and a page titled
+    "Just a moment...". That is Cloudflare's managed browser check. It is not a user-agent rule, so no
+    header, no cookie and no clever retry passes it. `robots.txt` is served to anyone; the HTML is not.
+  * **blue-diamond.com** is not protected at all: it 302s to `hugedomains.com/domain_profile.cfm`. The
+    domain is **parked for sale**. The 403 we saw was the parking page's Cloudflare challenge, one hop
+    later.
+  * **wyevale.co.uk** resolves to parking IPs (76.223.105.230, 13.248.243.5) and kills the TLS handshake
+    (`UNEXPECTED_EOF_WHILE_READING`). The site is gone. Nothing to fix on our side.
+
+So "get around the 403s" is really three different questions, and the sweeper now answers them
+differently instead of logging "HTTP 403 (not a change, will retry)" every ten minutes forever.
+
+**The ladder** (`tools/sweep_clients.py`): a failed read raises `FetchError(kind, detail, retry_hours,
+permanent)` where kind is `challenge | blocked | not_found | moved | tls | timeout | unreachable |
+no_renderer | empty_feed | bad_feed`. `sources` gained `kind, last_error, error_kind, error_count,
+last_attempt, paused_until, etag`. A failure is written down, the watch backs off exponentially from its
+own `retry_hours` up to 24 hours, and a permanent failure (404, moved off-site) waits a week. `last_sweep`
+is only ever written on success, so a wall can never look like a healthy sweep.
+
+Two new source kinds, because the durable answer to a wall is a source that is not a wall:
+
+  * `"kind": "feed"` parses RSS/Atom, where the site tells you what changed instead of you guessing from
+    HTML. Tested against BBC business RSS: 50 items with links.
+  * `"kind": "render"` asks a rendering service for the page after JavaScript has run, configured by
+    `QW_RENDER_URL` and `QW_RENDER_TOKEN`. It refuses to pretend when unconfigured (`no_renderer`). This is
+    the only honest way past a bot check: a real browser, paid per fetch, priced per client before it is
+    switched on. Evading the check with a fake fingerprint is not on the list.
+
+Also added: conditional GET (`If-None-Match` from the stored ETag) so an unchanged page costs a 304, and an
+off-site redirect is classified as `moved` rather than a mystery 403, because a parked domain is what
+killed two of the three watches above.
+
+The client sees the truth on their Watches page: "We cannot read this page. challenge: HTTP 403 bot
+challenge (cloudflare)" plus the sentence explaining the options. `clients.py check` reports those as
+unreadable warnings, not as silent rot, and the audit still passes. Bramble's `dobbies-offers` watch is
+kept in the demo on purpose: showing a blocked watch with its reason is better sales material than a demo
+where nothing can ever fail.
+
+## 24. Pausing a watch, and picking a date range
+
+Two things clients ask for within a week of starting, both cheap now that the state lives in the database:
+
+  * **Pause** on the Watches page: a week or a day, and "Resume now". It sets `paused_until`, the sweeper
+    skips paused watches, and the card says when it comes back. Owners only, CSRF-checked, 404 on someone
+    else's watch.
+  * **Date range** on Changes: `from` and `to` date inputs beside the search box, combined with the
+    existing search, sentiment and watch filters, carried through pagination by `url_for`. A malformed date
+    is ignored rather than turned into an error page.
+
+`test_e2e.py` grew to 68 checks (pause, resume, unknown watch, bad token, date range, bad date, empty
+range) and all pass. `watch_state()` and `clients.py` both learned to put the wall ahead of the pause: a
+backoff leaves a `paused_until` behind, and reporting that as "paused" would hide the one thing a human has
+to decide.
+
+## 25. Free ways past a bot wall, measured
+
+Before paying anyone, the free routes were tested from this box. Results, with the numbers that decide it:
+
+| route | dobbies.com (CF challenge) | gardencentre.co.uk (CF challenge) | notes |
+|---|---|---|---|
+| plain fetch + Chrome UA | 403 challenge | 403 challenge | measured; no header passes |
+| `r.jina.ai/<url>` free reader | **200, 414 lines, 325 links, 0.6s** | 200 but only 17 lines of interstitial | free, no key, `x-ratelimit-limit: 20, 20;w=60` |
+| Wayback latest snapshot | 200, but the newest is **2026-09-17** | none usable | too stale for weekly offers |
+| Wayback "Save Page Now" | not tried | **520** from this box | their crawler was refused too |
+| robots.txt | 200 (no sitemap listed) | 403 | a site can be readable at the door and walled inside |
+| self-hosted Chromium | not tested: no chromium on the box, ~150MB to install | untested | may pass a managed challenge, may escalate to a captcha; RAM cost and upkeep |
+
+Two routes are therefore real today:
+
+  * **A free reader (`kind: "reader"`)**, wired into the sweeper: `read_with_jina()` fetches through
+    `https://r.jina.ai/` (override with `QW_READER_URL`), and `_lines_from_markdown()` turns the answer's
+    markdown into our usual lines and label→href map, so changed lines stay clickable. One switch per
+    watch, not a new pipeline. Bramble's Dobbies watch now baselines through it: 414 lines, and the
+    "cannot read this page" card is gone from the client's Watches page.
+  * **The site's own distribution**: a newsletter subscription or an affiliate/product feed. Free, meant
+    for exactly this audience, and for a retailer it is a *better* signal than the homepage because it
+    carries the offers rather than the navigation.
+
+What is honest to say about the reader: it is somebody else's browser doing the work. It can start
+requiring a key, it answers 429 when busy (we back off a quarter hour and say `reader_busy`), and it fails
+on the harder walls, as gardencentre.co.uk shows. That is why it is a per-watch choice with the reason
+written on the watch, and why `seed.py` now carries `kind` through from the config instead of dropping it.
+
+The paid `render` service stays available for the cases where the free reader loses, and the choice is
+priced per client before it is switched on.
+
+## 26. The chain, and the smallest possible answer to a wall
+
+The wall no longer needs a human. `read_source()` tries the plain fetch, and on a `challenge` or `blocked`
+asks the free reader once. If what comes back looks like a page it switches the watch to the reader for
+good (`sources.kind = 'reader'`), so later sweeps cost one request instead of two. If it does not, the wall
+is recorded with its backoff exactly as before and the watch keeps trying the direct route, because a
+reader that fails today may be fixed tomorrow.
+
+The judgement call is content, not status: `looks_like_a_page()` wants 20+ lines and no apology
+("refresh this page", "checking your browser", "just a moment"). A 200 full of bot-wall is a failure, and
+treating it as a page would produce a change record full of nonsense, which is worse than a blocked watch.
+
+Proven both ways on the live database:
+
+  * Dobbies reset to `kind = html`, swept: "challenge on a plain fetch, trying the free reader" →
+    "switched to the free reader for good" → 414 lines, no error, no config edit.
+  * A temporary watch on gardencentre.co.uk, swept: "the reader returned an apology, not the page" →
+    `challenge` recorded, retry in 6h, `kind` still `html`.
+
+One thing worth having found by accident: a redirect that leaves the site is now stopped in a
+`SameSiteRedirects` handler, at the hop, rather than diagnosed afterwards. Blue Diamond redirects to
+hugedomains.com and that is why it used to show up as an unexplained 403. A watch that silently starts
+reading somebody else's page would report changes forever without anyone noticing.
+
+`tools/test_fetch_chain.py` covers the judgement calls offline against a throwaway HTTP server that
+answers like the hostiles: challenge vs refusal vs 404 vs off-site redirect, relative and absolute links,
+apology vs real page, and markdown from the reader. 13 checks, no internet, no database, runs in a second.
+
+To turn the reader off entirely: `QW_READER_DISABLED=1` in the unit's environment. Nothing else changes,
+and every walled watch falls back to being visibly blocked.
+
+## 27. Acting as a client, without pretending to be one
+
+View-as used to be read only, on the theory that an operator must never put words in a client's mouth. The
+theory was half right: testing pause and the request queue needs the buttons, and clicking through them as
+yourself is how you find out they work.
+
+What changed, and the line that stayed:
+
+  * While looking as a client an operator may use **the client's own actions**: pause/resume a watch, and
+    raise a request. Everything else (team, account settings, the feed token) is still refused with "Not
+    here, not as them", because those are not the client's experience, they are the account.
+  * **Attribution is never laundered.** A request raised this way stores `asked_by = 'admin (operator, as
+    bramble-garden-centre)'`, and the operator queue now has a "Raised by" column, so a request that came
+    from us is visibly ours. A pause leaves a working note in the client's own record: "squires-offers
+    paused for 1 day(s) by admin (operator, testing as the client)".
+  * The banner says so in plain words instead of implying read only.
+
+Proven on the live platform as `admin`, then checked from the other side: the request appeared in
+`/admin` under "Request queue (6)" with the operator as raiser, and the pause appeared under Working notes.
+
+Two things this shook out:
+
+  * `platform/schema.sql` never learned the sweeper's health columns, so `seed.py` on a *fresh* database
+    died with `table sources has no column named kind` while the live one was fine (it had been altered in
+    place). The schema now carries `last_lines, kind, etag, last_attempt, last_error, error_kind,
+    error_count, paused_until`, and `seed.py` adds them if a restored backup predates them.
+  * `test_e2e.py` grew to 76 checks: looking as a client, pausing and resuming their watch, raising a
+    request in their name, still being refused on `/team/add`, and the queue showing the request attributed
+    to the operator rather than the client.
+
+## 28. The dead end behind "Tell us a bit more"
+
+A screenshot of a request failing showed only two words on an otherwise empty page: "Tell us a bit more."
+The form was fine, the handler was fine. The note was simply under ten characters, and the handler answered
+a bare 400 with a heading and no form, no navigation beyond the bar, and no way to send the words again. So
+the product's answer to a short question was "start over", which reads as a bug even when it is a rule.
+
+What changed:
+
+  * The bar for a request is four characters, not ten: it exists to stop an empty send, not to grade prose.
+  * A rejected request now returns the Requests page itself, with the reason in the same `.problem` style the
+    Watches page uses for a blocked watch, the form still there, and **the words still in the box**.
+  * The same dead end existed in the operator's note form (`/admin/note`), which answered a one-character
+    note with "Say a little more." and nothing else. It now returns the client's page with the reason.
+  * `view_requests(con, u, msg="", err="", draft="")` and `view_admin_client(con, u, cid, msg="", err="")`
+    carry the failing text, so nothing a person typed is ever thrown away by a validation rule.
+
+Rule for the rest of the platform: a form that refuses something returns the form. Anything else costs the
+person their typing and makes a working feature look broken.
+
+## 29. From "something happened" to "read this"
+
+The platform could tell you a page moved. It could not tell you whether today needed you, which is the
+difference between a monitoring tool and a product somebody opens. Three things were added, all cheap
+because the data was already there:
+
+**A count, not a hope.** `users.seen_at` is stamped when a person opens Changes or the brief, and every
+page renders the number of events since then as a badge on the Changes link. The first question anyone
+asks a watcher is "is there anything?", and it now has an answer without opening anything. The count is
+scoped the same way the pages are: a client sees their own, an operator looking as a client sees theirs.
+
+**The brief (`/brief`).** The Changes page is the archive: complete, searchable, and the wrong thing at
+7am. The brief is one screen for six hours, a day, three days or a week: what we sent (with the lines and
+links, via the same `feed_item`), then *Checked and quiet* with the last time each watch was looked at,
+which is the half of the story an alert feed never tells: proof of work on days when nothing happens. Held
+records are listed separately with their reasons. A `<details>` block holds the whole thing as plain text
+to paste into an email or a group chat, because that is what a shopkeeper does with a summary.
+
+**Matched words are marked.** A changed line now shows *why* it was sent: `mark_terms()` wraps the parts of
+the line the keep rule matched in `<mark>`, escaping each segment separately so a hostile page cannot smuggle
+markup through the highlight, and degrading to plain text on a broken regex instead of a 500. "Christmas
+Sale" with "Sale" lit is a different line from "Christmas Sale".
+
+**Installable.** A web manifest and an SVG icon, so "add to home screen" gives clients an app rather than a
+bookmark in a tab. Served at `/manifest.webmanifest`, icon at `/assets/qw-icon.svg`, theme colour in the head.
+
+`test_e2e.py` is at 89 checks: the brief at 6h/day/nonsense windows, the copy box, the manifest and icon,
+the badge appearing when `seen_at` is pushed back and clearing after a visit, and `<mark>` on a matching line.
+
+### The next fruits, in the order I would pick them
+
+1. **Tune the filter from evidence.** On a held line, a button that says "this sort of thing should reach
+   me": append the quoted phrase to the keep rule, escaped as a literal, and log who widened it. Turns the
+   best feature (showing what was held) into a self-correcting one.
+2. **Per-event notes.** A short "what this means" written once, attached to the change, shown in the brief
+   and the feed. The operator already writes client notes; this is the same idea one level down, and it is
+   what a paid L2/L3 actually is.
+3. **Saved views.** `?show=&src=&q=&from=&to=` is already a complete, linkable filter; give it a name and a
+   chip row on Changes ("Squires, offers only, last fortnight").
+4. **A week in numbers** (`/numbers`): changes per watch, how often we alerted versus held, median time from
+   page change to alert. One page, no JavaScript, and the honesty metric is in the last one.
+5. **Deadline detection.** Dates and "deadline|closes|opens|response by" are cheap to spot; tagging a line
+   as *action* rather than *notice* would make the brief sharper than a list of changes.
+
+## 30. The filter learns from the evidence, and every change can carry a sentence
+
+Two features, both living on a change's own page, both turning something the platform already knew into
+something a client can act on.
+
+**Tuning the filter from the evidence.** Every line on a change's page now carries one button: on a held
+line, *always send this*; on a sent line, *treat this as noise*. Pressing it appends the phrase to that
+watch's keep (or drop) rule and writes a working note into the client's record with the person's name on
+it: `squires-offers: keep rule widened with "Two 'free delivery over £50' strips" by bramble-garden-centre`.
+Three deliberate choices:
+
+  * The phrase is `re.escape`d. A line is text, never a pattern: a headline with brackets or a `+` would
+    otherwise widen a rule into something that matches half the page. Verified: after promoting a line
+    containing `(with brackets) 50%`, the rule matches that line literally and still rejects a cookie
+    banner.
+  * The confirmation says the change applies **from the next change onward**, because it does. The line you
+    just looked at was judged before the rule existed, and pretending otherwise would be a lie the archive
+    would catch.
+  * Guards: the source must belong to the client whose page you are on (404 otherwise), the phrase needs
+    four characters, the rule is capped at 800 characters, and the result must compile before it is saved.
+
+This is the cheapest version of "the product learns": no model, no training, just the client telling us what
+they meant once, in the place where they can see what they missed.
+
+**A sentence on the change.** `events.note`, `note_by`, `note_at`, written by an operator from the change's
+own page ("Say what it means"). It renders as *What this means* on the change, and inline under the change
+in the feed and the brief, attributed and dated. A client cannot write one (403): the note is our reading,
+not their words, which is the same line drawn for view-as. This is what an L2/L3 request buys, in the place
+the client is already looking.
+
+`test_e2e.py` is at 97 checks, including: promoting a held line widens the rule and escapes the phrase,
+another client's change cannot be retuned, a too-short phrase is refused, a client cannot write a note, an
+operator can, and the client sees it in their feed.
+
+## 31. Saved views, a numbers page, and a cache that cannot lie again
+
+**The cache.** The manifest and the icon were being linked by bare name, so a client's browser would hold
+the old ones indefinitely; the stylesheet was the only asset with a content hash in its URL. All three now
+carry `?v=<hash>`, and `asset_version()` falls back to the product's `assets/` directory so an icon can be
+versioned the same way a stylesheet is. Anything served with a version gets `immutable`, anything without
+gets `no-cache`. If a page ever looks stale again, the fix is a file touch and a reload, not a mystery.
+
+**Saved views.** `?show=&src=&q=&from=&to=` was already a complete, linkable filter; now it has a name. On
+Changes, once any filter is on, a box appears: type a name, press Save. It stores the query string and
+renders as a chip beside the watch chips, with a small × to remove it. Per client, shared with the team,
+unique by name (saving the same name twice replaces the filter rather than piling up duplicates). Empty
+names and filterless views are refused with the page and the reason, not a dead end.
+
+**The numbers page (`/numbers`).** The page a client reads before asking whether this is worth the money,
+built only from what the platform recorded: changes in the window, sent versus held and the share of moves
+that were worth attention, per watch checks/changes/sent/held plus "changed" and "sent" rates, quiet days,
+and requests raised, open and median time to close. `sources.checks` is new: the sweeper counts every
+attempt, so "changed 12% of the time" is a fact rather than an estimate. It starts at zero the day the
+column appeared, and the page says so, because a number that quietly pretends to be older than it is would
+be the exact sort of dishonesty this product is meant to avoid.
+
+First live sweep after this: 11 watches, 1 change (uk-announcements, 4 lines, held by quiet hours), and the
+check counter reading 1 per watch.
+
+`test_e2e.py` is at 108 checks: the numbers page and its windows, saving a view, the unique-name replace,
+the one-letter refusal, the filterless refusal, and removal.
+
+### Still on the list
+
+1. **Deadline detection** (`deadline|closes|opens|response by`, plus dates): tag a line *action* versus
+   *notice* and the brief gets sharper than a list of changes.
+2. **A week by email-free delivery**: the brief already produces plain text; a "send this to me at 07:30"
+   switch that writes to a queue would close the loop for people who do not open tabs.
+3. **Per-watch notes for the client** ("why we watch this page"), which is the same idea as the operator
+   note one level up.
+
+## 32. Lines that carry a date, and a brief that waits for you
+
+**Tagging.** `tag_line()` labels a line as `deadline`, `opens` or `date` from a short word list plus a date
+pattern: deadline, closes, response by, submit by, must be received, end on, cut-off, and the usual date
+shapes. Dutch courage, not magic: it is a prompt to look, and the brief says so in as many words ("spotted
+by the words, not by reading"). The label is stored on the change (`events.flags`) at write time by the
+sweeper, so the archive can be filtered: a "needs a date" chip sits beside sent and held, and both demo
+accounts now carry one real line with a date on it. Old rows are backfilled once at startup.
+
+**The morning brief.** `tools/build_digests.py` runs every 15 minutes from cron and, for each client in
+their own timezone, writes the 07:30 brief once a day into `digests`: what we sent, how many watches were
+checked, what was held, and anything with a date on it. `QW_DIGEST_FORCE=1` builds it now, which is how it
+was tested outside the morning window. Nothing is emailed: the overview says "Your 2026-12-22 brief is
+waiting" until the client opens `/digest`, which marks it read and keeps the text exactly as it was written.
+That is the point of storing it rather than rendering it: a client who disagrees about what we said on a
+Tuesday can be shown the Tuesday text.
+
+One bug this shook out, and it is the same class as the schema one before: the dashboard queried `digests`
+before any table creation knew about it, so every dashboard 500'd on a fresh database. Both `schema.sql` and
+`ensure_schema()` now create it. Less: every new table needs to exist in three places (schema, ensure_schema,
+and the script that writes it), and the audit only catches the third.
+
+### The list, updated
+
+1. **A delivery switch per client** (the queue exists now; a 07:30 switch that writes it to a webhook is an
+   L3 job, priced like one).
+2. **Per-watch "why we watch this page"** notes, which would make the brief readable to somebody new.
+3. **A week-by-week trend on /numbers** once a few weeks of real checks exist; before then it is a chart of
+   one afternoon.
+
+## 33. The demo that ate real work, and a bar that drifted
+
+**What happened to Bramble's data.** Rerunning `platform/demo_retail.py` wiped the account: `clear()` deleted
+every event, request and note for the client, not just the rows the script had written. That took out the
+request an operator had raised while testing view-as and the working note a pause had left behind. Two bugs
+in one:
+
+  * **Ownership.** `events`, `requests` and `client_notes` now carry `demo INTEGER NOT NULL DEFAULT 0`. The
+    demo scripts write `demo = 1`, and `clear()` deletes `WHERE client_id = ? AND demo = 1` unless it is
+    explicitly asked to clear everything. Verified: a real request survives a demo rerun (5 requests after,
+    4 demo + 1 real), and two consecutive runs leave 18 events rather than 36.
+  * **A stale unpack.** `demo_retail.real_lines()` still did `_lines, links = fetch(url)` after `fetch()`
+    grew a third return value for the ETag. The ValueError was swallowed by the `except`, so every retail
+    event fell back to "Homepage headline changed". Now unpacked properly, and the competitor headlines are
+    back: "Christmas Sale", "Half Price Christmas Sale", "2+1 free selected New season Bulb collections".
+
+The account was rebuilt: 9 events with real competitor lines, 4 demo requests, 3 notes, and the operator's
+test request put back by hand with the same words and the same attribution. Deleting a real record is a
+mistake you can only partly undo, which is the argument for the `demo` flag in the first place.
+
+Third time this session that a fresh database broke a writer over a column added somewhere else, so
+`demo.py` now ensures its own columns (`ensure_demo_columns`) rather than trusting whoever ran before it.
+
+**The drifting bar.** The sticky header and the "viewing as" banner both stuck with numbers typed by hand:
+`top: 0` and `top: 3.1rem`, against a header whose real height depends on its content and padding, so the
+banner sat a few pixels off and jumped when scrolling started. There is now one custom property,
+`--barh: 3.2rem`, used by `header.bar { min-height: var(--barh) }` and `.viewas { top: var(--barh) }`. One
+number, two consumers, no drift.
+
+## 34. One sticky object, not two sticky neighbours (2026-12-22)
+
+The `--barh` attempt in §33 was wrong in kind, not in arithmetic. Two sticky siblings each need their own
+`top`, and the banner's `top` is the bar's height, which is not a number that can be typed correctly: it
+depends on how many nav items fitted, whether the username wrapped, and the user's font size. Being two
+pixels out is invisible until the page scrolls, at which point the banner visibly slides up under the bar.
+
+The fix is to stop having two sticky things. `page()` now emits one container:
+
+    <div class="topstack"><header class="bar">…</header><div class="viewas">…</div></div>
+
+`.topstack` is the only `position: sticky` element. The bar and the banner are both `position: relative`
+with `z-index: auto`, so neither has an offset to get wrong and they cannot move relative to each other.
+The blur that used to live on the bar moved to the container, because a backdrop filter on a child of a
+sticky parent blurs the wrong layer.
+
+Lesson worth keeping: when two elements must move together, give them one ancestor that moves. Adjusting
+two sets of coordinates to agree is a bug you re-report every few weeks.
+
+## 35. Search, and the alias that sqlite would not guess (2026-12-22)
+
+`/search?q=` looks in changes (added, removed, held, why, the operator note, the page URL and the watch
+id), requests and working notes, scoped to the account, newest first. Linked from the "Your data" panel on
+Changes. A search with no words is a form, not an error; a hostile query is escaped on the way back out.
+
+It 500'd for every logged-in client and every operator viewing as one, while returning 200 for the operator
+looking at everything, which is exactly the shape of bug a smoke test catches and a person does not: the
+client filter was interpolated as a bare `client_id = ?` next to `LEFT JOIN sources`, and both tables have
+a `client_id`, so sqlite raises `ambiguous column name`. The filter now carries its alias (`e.client_id`).
+
+Five checks added to the suite for search (finds a known line, says so when there is nothing, asks for
+words, escapes `<script>`, and is reachable from Changes). 119 checks, all passing.

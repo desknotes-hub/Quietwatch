@@ -74,6 +74,15 @@
       "keep": "new|launch|collection|offer",
       "drop": "cookie|newsletter|basket|wishlist",
       "note": "online-only range, used as the price signal for plants"
+    },
+    {
+      "id": "dobbies-offers",
+      "url": "https://www.dobbies.com/",
+      "interval_min": 240,
+      "keep": "offer|sale|price|event",
+      "drop": "cookie|newsletter|basket|delivery",
+      "note": "national chain, worth watching, but the site is behind a Cloudflare browser check: read through a free rendering reader instead of fetching it directly",
+      "kind": "reader"
     }
   ],
   "bespoke": []

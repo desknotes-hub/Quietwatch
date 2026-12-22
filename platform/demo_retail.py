@@ -72,7 +72,7 @@ def real_lines(url, want=3):
     """Take actual headlines off the competitor page, so the demo's clickable lines are true ones."""
     from sweep_clients import fetch
     try:
-        _lines, links = fetch(url)
+        _lines, links, _etag = fetch(url)
     except Exception:
         return []
     junk = ("cookie", "newsletter", "sign in", "basket", "privacy", "delivery", "cart", "item",
@@ -109,7 +109,9 @@ def build_events():
                    "all of it matched the drop rule, so nothing was sent"))
     events.append(("bents-offers", 2000, [], [], ["Restaurant menu PDF replaced"], 0,
                    "held inside quiet hours: nothing was sent between 18:00 and 07:00"))
-    events.append(("perrywood-offers", 2400, ["Christmas trees: pre-order now open"],
+    events.append(("crocus-new-in", 300, [], [], ["Cookie banner"], 0, "only noise changed"))
+    events.append(("perrywood-offers", 2400, ["Christmas trees: pre-order now open",
+                                              "Order deadline for guaranteed Christmas delivery: 18 December 2026"],
                    ["Christmas trees: coming soon"], [], 1,
                    "the seasonal page flipped from 'soon' to 'open': the one change worth acting on"))
     return events

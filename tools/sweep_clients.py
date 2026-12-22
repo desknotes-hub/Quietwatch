@@ -139,6 +139,76 @@ def render_with_browser(url):
         raise FetchError("render_failed", f"{e.__class__.__name__}: {str(e)[:120]}", 2, False)
 
 
+READER_BASE = os.environ.get("QW_READER_URL", "https://r.jina.ai/")
+
+
+def read_with_jina(url):
+    """A free reader that renders the page in its own browser and hands back text.
+
+    Measured from this box: HTTP 200 on both Cloudflare-walled hosts, about 0.6s, and a documented free
+    rate limit of 20 requests per 60 seconds per IP (x-ratelimit-limit: 20;w=60). That is enough for a
+    handful of watches and no key is needed. The cost is a dependency: someone else's browser is doing
+    the work, so it can start requiring a key, and that is why it is a per-watch choice, not the default.
+    """
+    req = urllib.request.Request(READER_BASE + url, headers={"User-Agent": UA, "Accept": "text/plain"})
+    try:
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT * 2, context=ssl.create_default_context()) as r:
+            return r.read(4_000_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise FetchError("reader_busy", "the free reader is rate limited (20/min)", 0.25, False)
+        raise FetchError("reader_failed", f"reader HTTP {e.code}", 2, False)
+    except Exception as e:
+        raise FetchError("reader_failed", f"{e.__class__.__name__}: {str(e)[:100]}", 2, False)
+
+
+INTERSTITIAL_SIGNS = ("refresh this page", "troubleshooting documentation", "checking your browser",
+                      "just a moment", "enable javascript", "access denied")
+
+
+def looks_like_a_page(lines):
+    """The reader can answer 200 with a bot wall's apology. Content, not status, decides."""
+    if not lines or len(lines) < 20:
+        return False
+    head = " ".join(lines[:40]).lower()
+    return not any(sig in head for sig in INTERSTITIAL_SIGNS)
+
+
+def _lines_from_markdown(text, url):
+    """The reader answers in markdown, so links are [label](href) and headings are #."""
+    links = {}
+    for m in re.finditer(r"\[([^\]]{4,200})\]\((https?://[^)\s]+)\)", text):
+        label = re.sub(r"\s+", " ", m.group(1)).strip()
+        if label and not label.lower().startswith("image"):
+            links.setdefault(label, urllib.parse.urljoin(url, m.group(2)))
+    body = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)                 # images carry no meaning here
+    body = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", body)             # keep the label, drop the target
+    body = re.sub(r"(?m)^\s*#{1,6}\s*", "", body)
+    body = re.sub(r"(?m)^\s*[-*+]\s+", "", body)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in body.split("\n")]
+    return [l for l in lines if len(l) > 2][:MAX_LINES], links, None
+
+
+class SameSiteRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only while it stays on the site it started from.
+
+    A watch that quietly starts reading somebody else's page is the worst kind of success: it reports
+    changes, so nobody looks. Parked domains and acquisitions both do this, and neither resolves to
+    anything worth watching.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        want = urllib.parse.urlsplit(req.full_url).netloc.lower().lstrip("www.")
+        got = urllib.parse.urlsplit(newurl).netloc.lower().lstrip("www.")
+        if got and want != got:
+            raise FetchError("moved", f"redirected off-site to {got}", 168, True)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(SameSiteRedirects,
+                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+
+
 def fetch(url, kind="html", etag=None):
     ctx = ssl.create_default_context()
     headers = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "en-GB,en;q=0.9"}
@@ -149,7 +219,9 @@ def fetch(url, kind="html", etag=None):
         if kind == "render":
             page = render_with_browser(url)
             return _lines_from_html(page, url)
-        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT, context=ctx) as r:
+        if kind == "reader":
+            return _lines_from_markdown(read_with_jina(url), url)
+        with _opener.open(req, timeout=FETCH_TIMEOUT) as r:
             raw = r.read(4_000_000)
             ctype = r.headers.get("Content-Type", "")
             final = r.geturl()
@@ -162,6 +234,11 @@ def fetch(url, kind="html", etag=None):
             pass
         if e.code == 304:
             return None, {}, etag
+        # a redirect to another host is a moved watch, whatever the destination answers with
+        want = urllib.parse.urlsplit(url).netloc.lower().lstrip("www.")
+        got = urllib.parse.urlsplit(getattr(e, "url", url) or url).netloc.lower().lstrip("www.")
+        if got and want != got:
+            raise FetchError("moved", f"redirected off-site to {got}", 168, True)
         if e.code in (404, 410):
             raise FetchError("not_found", f"HTTP {e.code}", 168, True)
         if e.code in (401, 403, 429, 503) and _looks_like_challenge(e.headers, body):
@@ -226,9 +303,19 @@ def _lines_from_html(page, url):
 def fetch_feed(url):
     """RSS or Atom: a feed says what changed about itself, which beats diffing a page for it."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT, context=ssl.create_default_context()) as r:
-        raw = r.read(4_000_000)
-    root = ET.fromstring(raw)
+    try:
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT, context=ssl.create_default_context()) as r:
+            raw = r.read(4_000_000)
+    except urllib.error.HTTPError as e:
+        raise FetchError("not_found" if e.code in (404, 410) else "http", f"HTTP {e.code}",
+                         168 if e.code in (404, 410) else 2, e.code in (404, 410))
+    except urllib.error.URLError as e:
+        raise FetchError("tls" if isinstance(e.reason, ssl.SSLError) else "unreachable", str(e.reason)[:100], 2,
+                         False)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as e:
+        raise FetchError("bad_feed", f"not XML: {str(e)[:60]}", 12, False)
     out, links = [], {}
     for item in root.iter():
         tag = item.tag.split("}")[-1]
@@ -264,6 +351,27 @@ def links_for(lines, links):
                 found[line] = href
                 break
     return found
+
+
+DEADLINE_WORDS = ("deadline", "closes", "close on", "closing date", "response by", "responses by",
+                  "submit by", "must be received", "ends on", "last date", "cut-off", "cut off")
+OPEN_WORDS = ("now open", "opens", "opening", "launched", "live from", "pre-order", "booking open")
+DATE_RX = re.compile(r"\b(\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}"
+                     r"|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\b", re.I)
+
+
+def tags_for(lines):
+    """The same labelling the platform uses, done once at write time so the archive can be filtered."""
+    out = {}
+    for line in lines:
+        low = line.lower()
+        if any(w in low for w in DEADLINE_WORDS):
+            out[line] = "deadline"
+        elif any(w in low for w in OPEN_WORDS):
+            out[line] = "opens"
+        elif DATE_RX.search(line):
+            out[line] = "date"
+    return out
 
 
 def digest(lines):
@@ -342,6 +450,37 @@ def due_sources(con, all_=False, client_slug=None, limit=None):
     return out[:limit] if limit else out
 
 
+READER_DISABLED = os.environ.get("QW_READER_DISABLED", "") not in ("", "0", "false")
+
+
+def read_source(r, kind):
+    """One read, with the free reader as an automatic second try.
+
+    A wall should not need a human and a config edit to get past on the first night: if a plain fetch is
+    challenged, we ask the free reader once. If the reader returns something that looks like the page, the
+    watch is switched to it permanently (`sources.kind = 'reader'`) so every later sweep costs one request
+    instead of two. If it does not, the wall stands and is recorded exactly as before.
+    """
+    if kind == "feed":
+        return fetch_feed(r["url"]) + (False,)
+    etag = r["etag"] if "etag" in r.keys() else None
+    try:
+        return fetch(r["url"], kind=kind, etag=etag) + (False,)
+    except FetchError as e:
+        if kind != "html" or e.kind not in ("challenge", "blocked") or READER_DISABLED:
+            raise
+        log(f'{r["client_slug"]}/{r["sid"]}: {e.kind} on a plain fetch, trying the free reader')
+        try:
+            lines, links, _ = fetch(r["url"], kind="reader")
+        except FetchError as e2:
+            log(f'{r["client_slug"]}/{r["sid"]}: the reader did not get through either ({e2.kind})')
+            raise e
+        if not looks_like_a_page(lines):
+            log(f'{r["client_slug"]}/{r["sid"]}: the reader returned an apology, not the page')
+            raise e
+        return lines, links, None, True           # the caller writes the switch; it owns the connection
+
+
 def record_failure(con, r, e, dry=False):
     """Write the failure down and, for a wall, stop knocking on it every cycle.
 
@@ -366,13 +505,17 @@ def record_failure(con, r, e, dry=False):
 def sweep_one(con, r, dry=False):
     """Fetch, compare, write. Returns 'changed', 'no change', 'baseline' or 'error'."""
     sid = f'{r["client_slug"]}/{r["sid"]}'
+    if not dry:
+        con.execute("UPDATE sources SET checks = COALESCE(checks, 0) + 1 WHERE id = ?", (r["id"],))
+        con.commit()
     kind = (r["kind"] if "kind" in r.keys() else "html") or "html"
     try:
-        if kind == "feed":
-            lines, link_map, new_etag = fetch_feed(r["url"])
-        else:
-            lines, link_map, new_etag = fetch(r["url"], kind=kind,
-                                              etag=r["etag"] if "etag" in r.keys() else None)
+        lines, link_map, new_etag, switched = read_source(r, kind)
+        if switched:
+            if not dry:
+                con.execute("UPDATE sources SET kind = 'reader' WHERE id = ?", (r["id"],))
+                con.commit()
+            log(f'{sid}: switched to the free reader for good')
         if lines is None:                                  # 304: the page said nothing changed
             if not dry:
                 con.execute("UPDATE sources SET last_sweep = ?, last_attempt = ?, error_kind = NULL, "
@@ -436,10 +579,11 @@ def sweep_one(con, r, dry=False):
         return "changed"
 
     con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
-                   why, links) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   why, links, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), r["url"],
                  json.dumps(added[:60]), json.dumps(removed[:60]), json.dumps(held[:60]),
-                 1 if sent_now else 0, why, json.dumps(links_for(added, link_map))))
+                 1 if sent_now else 0, why, json.dumps(links_for(added, link_map)),
+                 json.dumps(tags_for(added + held))))
     con.execute("UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?, "
                 "last_error = NULL, error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?",
                 (now().isoformat(timespec="seconds"), h, json.dumps(lines),

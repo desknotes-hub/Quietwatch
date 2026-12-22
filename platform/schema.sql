@@ -42,6 +42,26 @@ CREATE TABLE IF NOT EXISTS sessions (
   created       TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS digests (
+  id            INTEGER PRIMARY KEY,
+  client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  day           TEXT NOT NULL,          -- the client's local date
+  at            TEXT NOT NULL,
+  body          TEXT NOT NULL,          -- the brief as it was written, kept verbatim
+  opened_at     TEXT,
+  UNIQUE (client_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS views (
+  id            INTEGER PRIMARY KEY,
+  client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL,
+  qs            TEXT NOT NULL,          -- the filter, as a query string: show=&src=&q=&from=&to=
+  created_by    TEXT,
+  created       TEXT NOT NULL,
+  UNIQUE (client_id, name)
+);
+
 CREATE TABLE IF NOT EXISTS sources (
   id            INTEGER PRIMARY KEY,
   client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -54,6 +74,15 @@ CREATE TABLE IF NOT EXISTS sources (
   active        INTEGER NOT NULL DEFAULT 1,
   last_sweep    TEXT,
   last_hash     TEXT,
+  last_lines    TEXT,                                -- the previous page, so a diff is possible
+  kind          TEXT NOT NULL DEFAULT 'html',        -- html | feed | reader | render
+  etag          TEXT,                                -- conditional GET: an unchanged page costs a 304
+  last_attempt  TEXT,                                -- the last try, successful or not
+  last_error    TEXT,
+  error_kind    TEXT,                                -- challenge | blocked | moved | not_found | tls | ...
+  error_count   INTEGER NOT NULL DEFAULT 0,
+  paused_until  TEXT,                                -- a wall's backoff, or a client's own pause
+  checks        INTEGER NOT NULL DEFAULT 0,          -- how many times we actually looked
   created       TEXT NOT NULL,
   UNIQUE (client_id, sid)
 );

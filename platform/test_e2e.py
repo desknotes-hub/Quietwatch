@@ -17,6 +17,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from urllib.parse import quote
 
 BASE = os.environ.get("QW_TEST_BASE", "http://127.0.0.1:8098")
 DB = os.environ.get("QW_TEST_DB", "/tmp/qw.db")
@@ -114,8 +115,10 @@ check("client blocked from /admin", s == 403, s)
 c = csrf(b) or csrf(req(op, "/requests")[1])
 s, b, _ = req(op, "/requests", {"body": "please watch another page for me"})
 check("POST without csrf rejected 400", s == 400, s)
-s, b, _ = req(op, "/requests", {"body": "short", "csrf": c})
+s, b, _ = req(op, "/requests", {"body": "hi", "csrf": c})
 check("POST too-short request rejected 400", s == 400, s)
+check("and the page explains it instead of dead-ending", "That did not send" in b and "Send request" in b, "")
+check("and keeps what was typed", ">hi</textarea>" in b, "")
 s, b, _ = req(op, "/requests", {"body": "Watch the FRC news page and tell me when a consultation opens", "csrf": c})
 check("POST request accepted", s == 200 and "Request received" in b, s)
 n = con.execute("SELECT COUNT(*) n FROM requests WHERE status='new' AND body LIKE 'Watch the FRC news%'"
@@ -252,6 +255,164 @@ check("the operator can read any change", s == 200, str(s))
 c3 = csrf(req(op3, "/events")[1])
 s, b, _ = req(op3, "/logout", {"csrf": c3})
 s2, b2, _ = req(op3, "/")
+# ---- pausing a watch and filtering by date
+s, b, _ = req(op, "/sources")
+c2 = csrf(b)
+s, b, _ = req(op, "/watch/pause", {"csrf": c2, "sid": "uk-consultations", "days": "7"})
+check("a watch can be paused for a week", s == 200 and "Paused until" in b, str(s))
+s, b, _ = req(op, "/watch/pause", {"csrf": c2, "sid": "uk-consultations", "days": "0"})
+check("and resumed", s == 200 and "Paused until" not in b, str(s))
+s, b, _ = req(op, "/watch/pause", {"csrf": c2, "sid": "no-such-watch", "days": "1"})
+check("pausing an unknown watch is a 404", s == 404, s)
+s, b, _ = req(op, "/watch/pause", {"csrf": "wrong", "sid": "uk-consultations", "days": "1"})
+check("pause needs a good token", s in (400, 401), s)   # the app answers 400 here, 401 elsewhere
+s, b, _ = req(op, "/events?from=2026-01-01&to=2099-12-31")
+check("a date range filters", s == 200 and "showing 2026-01-01 to 2099-12-31" in b, str(s))
+s, b, _ = req(op, "/events?from=nonsense&to=2099-12-31")
+check("a bad date is ignored, not an error", s == 200 and "showing" not in b, str(s))
+s, b, _ = req(op, "/events?from=1999-01-01&to=1999-12-31")
+check("an empty date range says so", s == 200 and "Nothing matches" in b, str(s))
+
+# ---- the morning brief is written down and waits for you
+con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?,?,?,?)
+               ON CONFLICT(client_id, day) DO UPDATE SET body=excluded.body, opened_at=NULL""",
+            (_ph, "2026-12-22", "2026-12-22T06:30:00+00:00",
+             "Quiet Watch · Tuesday 22 December\n\n2 things worth reading:\n  · uk-consultations: an example"))
+con.commit()
+s, b, _ = req(op, "/")
+check("a waiting brief is announced on the overview", s == 200 and "brief is waiting" in b, str(s))
+s, b, _ = req(op, "/digest")
+check("the digest page shows it", s == 200 and "<pre" in b and "Quiet Watch" in b, str(s))
+s, b, _ = req(op, "/")
+check("and opening it stops the nagging", "brief is waiting" not in b, "")
+
+# ---- a line with a date on it is labelled, and can be filtered for
+con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            (_ph, None, "2026-12-22T09:00:00+00:00", "https://example.gov/consultation",
+             json.dumps(["Deadline for responses: 19 February 2027"]), "[]", "[]", 1, "e2e deadline fixture"))
+con.execute("UPDATE events SET flags = ? WHERE why = 'e2e deadline fixture'",
+            (json.dumps({"Deadline for responses: 19 February 2027": "deadline"}),))
+con.commit()
+s, b, _ = req(op, "/events")
+check("a deadline line is labelled in the feed", 'class="pill act">deadline' in b, "")
+check("and counted in the filter chips", "needs a date" in b, "")
+s, b, _ = req(op, "/events?show=deadline")
+check("the deadline filter returns only those", s == 200 and "e2e deadline fixture" in b, str(s))
+s, b, _ = req(op, "/events?show=sent")
+check("and a sent filter does not", "e2e deadline fixture" in b, "")
+s, b, _ = req(op, "/brief?hours=168")
+check("the brief has a section for dates", "Has a date on it" in b, "")
+
+# ---- saved views and the numbers page
+s, b, _ = req(op, "/numbers")
+check("/numbers answers 200", s == 200 and "What the watches are doing" in b, str(s))
+check("and counts what moved", "changes in" in b and "held back" in b, "")
+s, b, _ = req(op, "/numbers?days=7")
+check("a seven day window works", s == 200 and "7 days" in b, str(s))
+s, b, _ = req(op, "/events?show=sent&src=uk-consultations")
+cv = csrf(b)
+s, b, _ = req(op, "/views/save", {"csrf": cv, "name": "Consultation news", "show": "sent",
+                                  "src": "uk-consultations"})
+check("a filter can be saved as a view", s == 200 and "Consultation news" in b, str(s))
+n_views = con.execute("SELECT COUNT(*) c FROM views WHERE client_id=?", (_ph,)).fetchone()["c"]
+check("and it is remembered", n_views == 1, str(n_views))
+s, b, _ = req(op, "/views/save", {"csrf": cv, "name": "x", "show": "sent"})
+check("a one letter view name is refused", s == 400 and "at least two letters" in b, str(s))
+s, b, _ = req(op, "/views/save", {"csrf": cv, "name": "empty view"})
+check("a view with no filter is refused", s == 400 and "needs a filter" in b, str(s))
+vid = con.execute("SELECT id FROM views WHERE client_id=? LIMIT 1", (_ph,)).fetchone()["id"]
+s, b, _ = req(op, "/views/delete", {"csrf": cv, "id": str(vid)})
+check("a view can be removed", s == 200 and "Consultation news" not in b, str(s))
+check("and it is gone", con.execute("SELECT COUNT(*) c FROM views WHERE client_id=?",
+                                    (_ph,)).fetchone()["c"] == 0, "")
+
+# ---- tuning the filter from the evidence, and the operator's note
+held_ev = con.execute("""SELECT id, source_id FROM events WHERE client_id=? AND held != '[]'
+                         ORDER BY id DESC LIMIT 1""", (_ph,)).fetchone()
+s, b, _ = req(op, f"/event?id={held_ev['id']}")
+cs = csrf(b)
+check("a held change offers to be sent", s == 200 and "always send this" in b, str(s))
+before = con.execute("SELECT keep_rule FROM sources WHERE id=?", (held_ev["source_id"],)).fetchone()["keep_rule"]
+s, b, _ = req(op, "/rule", {"csrf": cs, "id": str(held_ev["id"]), "rule": "keep",
+                            "phrase": "A specific phrase (with brackets) 50%"})
+after = con.execute("SELECT keep_rule FROM sources WHERE id=?", (held_ev["source_id"],)).fetchone()["keep_rule"]
+check("promoting a line widens the keep rule", s == 200 and after != before and "Saved" in b, str(s))
+check("and the phrase is escaped, not treated as a pattern",
+      re.escape("A specific phrase (with brackets) 50%") in after and
+      re.search(after, "A specific phrase (with brackets) 50%") is not None, after)
+s, b, _ = req(op, "/rule", {"csrf": cs, "id": "999999", "rule": "keep", "phrase": "nonsense phrase"})
+check("another client's change cannot be retuned", s == 404, s)
+s, b, _ = req(op, "/rule", {"csrf": cs, "id": str(held_ev["id"]), "rule": "keep", "phrase": "ab"})
+check("a too-short phrase is refused", s == 400, s)
+s, b, _ = req(op, "/event/note", {"csrf": cs, "id": str(held_ev["id"]), "note": "a client cannot write one"})
+check("a client cannot write an operator note", s == 403, s)
+op3, s, b, _ = login(os.environ.get("QW_TEST_OP_USER", "admin"), os.environ["QW_TEST_OP_PW"])
+s, b, _ = req(op3, "/admin")
+cot = csrf(b)
+s, b, _ = req(op3, "/event/note", {"csrf": cot, "id": str(held_ev["id"]),
+                                   "note": "The delivery threshold moved: worth telling the buyer today."})
+check("an operator can write one", s == 200 and "What this means" in b, str(s))
+s, b, _ = req(op, "/events")
+check("and the client sees it in their feed", "What this means" in b and "delivery threshold moved" in b, "")
+
+# ---- the brief, the unread count, and highlighted words
+s, b, _ = req(op, "/brief")
+check("/brief answers 200", s == 200 and "The last" in b, str(s))
+check("the brief says what was sent", ("Worth reading" in b) or ("Nothing was sent" in b), "")
+check("the brief says how many checks ran", "checks run" in b, "")   # the quiet block needs a quiet day
+check("the brief can be copied as text", "Copy this brief as text" in b and "<textarea" in b, "")
+s, b, _ = req(op, "/brief?hours=6")
+check("a six hour brief works", s == 200 and "six hours" in b, str(s))
+s, b, _ = req(op, "/brief?hours=nonsense")
+check("a nonsense window falls back to a day", s == 200 and "The last day" in b, str(s))
+s, b, _ = req(op, "/manifest.webmanifest")
+check("the app manifest is served", s == 200 and json.loads(b)["short_name"] == "Quiet Watch", str(s))
+s, b, _ = req(op, "/assets/qw-icon.svg")
+check("and its icon", s == 200 and "<svg" in b, str(s))
+
+con.execute("UPDATE users SET seen_at = '2000-01-01T00:00:00+00:00' WHERE username = 'phantom-accountant'")
+con.commit()
+s, b, _ = req(op, "/")
+check("unread changes show as a count in the bar", 'class="badge"' in b, str(s))
+s, b, _ = req(op, "/events")
+s, b, _ = req(op, "/")
+check("and the count clears once you have looked", 'class="badge"' not in b, str(s))
+s, b, _ = req(op, "/events")
+check("matched words are highlighted", "<mark>" in b, "")
+
+# ---- an operator looking as a client: may act as them, may not change the account
+op2, s, b, _ = login(os.environ.get("QW_TEST_OP_USER", "admin"), os.environ["QW_TEST_OP_PW"])
+s, b, h = req(op2, f"/admin/view?client={_ph}")
+check("operator can look as a client", s == 200 and "Viewing as" in b, str(s))
+vs = csrf(b)
+s, b, _ = req(op2, "/watch/pause", {"csrf": vs, "sid": "uk-consultations", "days": "2"})
+check("and pause one of their watches", s == 200 and "Paused until" in b, str(s))
+s, b, _ = req(op2, "/watch/pause", {"csrf": vs, "sid": "uk-consultations", "days": "0"})
+check("and resume it", s == 200, str(s))
+s, b, _ = req(op2, "/requests", {"csrf": vs, "body": "Raised while testing as the client: can we also "
+                                                        "watch the two shops in the next town?"})
+check("and raise a request in their name", s == 200 and "Request received" in b, str(s))
+s, b, _ = req(op2, "/team/add", {"csrf": vs, "username": "sneaky-acct", "role": "member"})
+check("but not add accounts while looking as them", s == 403, s)
+s, b, _ = req(op2, "/admin/view?clear=1")
+check("back to all clients", s == 200, str(s))
+s, b, _ = req(op2, "/admin")
+check("the request shows in the operator queue", s == 200 and "operator, as" in b, str(s))
+check("and is attributed to the operator, not the client", "raised while testing as the client" in b.lower(), "")
+
+# ---- search over everything this account has
+s, b, _ = req(op, "/search?q=" + quote(SAMPLE_LINE[:24]))
+check("search finds a line that was on a change", s == 200 and "Changes" in b, str(s))
+s, b, _ = req(op, "/search?q=zzzznothingmatchesthis")
+check("and says so plainly when there is nothing", s == 200 and "nothing" in b.lower(), str(s))
+s, b, _ = req(op, "/search")
+check("search with no words asks for one", s == 200 and "<form" in b, str(s))
+s, b, _ = req(op, "/search?q=" + quote("<script>"))
+check("and a hostile query is escaped, not echoed", s == 200 and "<script>" not in b, "")
+s, b, _ = req(op, "/events")
+check("the changes page links to it", 'href="/search"' in b, "")
+
 check("logout ends the session", s == 200 and s2 == 200 and "Sign in" in b2, (s, s2))
 
 print()

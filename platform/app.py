@@ -71,10 +71,46 @@ def ensure_schema(con):
     if "links" not in ecols:
         con.execute("ALTER TABLE events ADD COLUMN links TEXT NOT NULL DEFAULT '{}'")
         con.commit()
+    for col, decl in (("note", "TEXT"), ("note_by", "TEXT"), ("note_at", "TEXT"), ("flags", "TEXT"),
+                      ("demo", "INTEGER NOT NULL DEFAULT 0")):
+        if col not in ecols:
+            con.execute(f"ALTER TABLE events ADD COLUMN {col} {decl}")
+    for table in ("requests", "client_notes"):
+        tcols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        if "demo" not in tcols:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN demo INTEGER NOT NULL DEFAULT 0")
+    con.commit()
+    for row in con.execute("SELECT id, added, held FROM events WHERE flags IS NULL").fetchall():
+        try:
+            lines = json.loads(row[1] or "[]") + json.loads(row[2] or "[]")
+        except Exception:
+            lines = []
+        con.execute("UPDATE events SET flags = ? WHERE id = ?", (json.dumps(flags_for(lines)), row[0]))
+    con.commit()
+    if "seen_at" not in cols:
+        con.execute("ALTER TABLE users ADD COLUMN seen_at TEXT")
+        con.commit()
     if "role" not in cols:
         con.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'member'")
         con.execute("UPDATE users SET role = 'owner' WHERE is_operator = 0")
         con.commit()
+    # the sweeper's failure ladder and the pause control live on sources; the pages that read them must
+    # work on a database the sweeper has not touched yet
+    con.execute("""CREATE TABLE IF NOT EXISTS digests (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   day TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL, opened_at TEXT,
+                   UNIQUE (client_id, day))""")
+    con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
+                   UNIQUE (client_id, name))""")
+    scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
+    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("last_error", "TEXT"), ("error_kind", "TEXT"),
+                      ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
+                      ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0")):
+        if col not in scols:
+            con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
+    con.commit()
 
 
 def secret():
@@ -102,15 +138,20 @@ def check_pw(pw, salt, expected):
 
 # ---------------------------------------------------------------- html shell
 
-NAV = [("/", "Overview"), ("/events", "Changes"), ("/sources", "Watches"),
-       ("/requests", "Requests"), ("/team", "Team"), ("/docs", "Your data")]
+NAV = [("/", "Overview"), ("/brief", "Brief"), ("/events", "Changes"), ("/sources", "Watches"),
+       ("/numbers", "Numbers"), ("/requests", "Requests"), ("/team", "Team"), ("/docs", "Your data")]
 
 
 def asset_version(name):
-    """A hash of the file, so the stylesheet URL changes when the stylesheet does. Learned the hard way:
-    a cached copy of an old theme.css makes a page look broken and there is no way to see why from here."""
+    """A hash of the file, so the URL changes when the file does. Learned the hard way: a cached copy of an
+    old theme.css makes a page look broken and there is no way to see why from here."""
+    if name == "manifest.webmanifest":
+        import hashlib as _h
+        return _h.sha256(b"quietwatch-manifest-v1" + str(os.path.getmtime(os.path.join(HERE, "app.py"))).encode()
+                         ).hexdigest()[:10]
     try:
-        st = os.stat(os.path.join(HERE, name))
+        st = os.stat(os.path.join(HERE, name) if os.path.exists(os.path.join(HERE, name))
+                     else os.path.join(PRODUCT, "assets", name))
         key = f"{name}:{st.st_mtime_ns}:{st.st_size}"
     except OSError:
         return "0"
@@ -120,12 +161,15 @@ def asset_version(name):
 def page(title, body, user=None, nav=True, here=None):
     """`here` decides which nav item is lit. Guessed from the page title when a view does not say."""
     if here is None:
-        guess = {"Changes": "/events", "Watches": "/sources", "Requests": "/requests",
+        guess = {"Search": "/search", "Brief": "/brief", "Changes": "/events", "Watches": "/sources", "Numbers": "/numbers",
+                 "Requests": "/requests",
                  "Your data": "/docs", "All clients": "/admin", "Not found": None}
         here = guess.get(title, "/")
     links = ""
     if user:
         def link(href, text):
+            if href == "/events" and user.get("unseen"):
+                text = f'{text}<b class="badge">{user["unseen"]}</b>'
             return f'<a href="{href}"{" aria-current=page" if here == href else ""}>{text}</a>'
         nav = [x for x in NAV if x[0] != "/team" or user.get("role") == "owner" or user["is_operator"]]
         links = "".join(link(h, t) for h, t in nav)
@@ -137,14 +181,24 @@ def page(title, body, user=None, nav=True, here=None):
                  f'<form method="post" action="/logout" class="inline">'
                  f'<input type="hidden" name="csrf" value="{user["csrf"]}">'
                  f'<button class="quiet">Sign out</button></form>')
-    bar = (f'<header class="bar"><b>Quiet <i>Watch</i></b>{links}'
-           f'<span style="flex:1"></span>{right}</header>') if nav else ""
+    head = (f'<header class="bar"><b>Quiet <i>Watch</i></b>{links}'
+            f'<span style="flex:1"></span>{right}</header>') if nav else ""
+    banner = ""
     if user and user.get("view_as"):
-        bar += (f'<div class="viewas">Viewing as <b>{esc(user["view_slug"])}</b>, as an operator. '
-                f'Read only, and writes are refused. <a href="/admin/view?clear=1">Back to all clients</a></div>')
+        banner = (f'<div class="viewas">Viewing as <b>{esc(user["view_slug"])}</b>, as an operator. '
+                  f'You can pause their watches and raise a request as them; both are recorded against '
+                  f'<b>{esc(user["username"])}</b>, not the client. '
+                  f'<a href="/admin/view?clear=1">Back to all clients</a></div>')
+    # sticky as one object. The previous attempt stuck both pieces separately with two hand-typed offsets,
+    # which is why the banner crept up a few pixels the moment the page scrolled
+    bar = f'<div class="topstack">{head}{banner}</div>' if (head or banner) else ""
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8>"
             f"<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)} · Quiet Watch</title>"
+            f'<meta name="theme-color" content="#04070b">'
+            f'<link rel="manifest" href="/manifest.webmanifest?v={asset_version("manifest.webmanifest")}">'
+            f'<link rel="icon" href="/assets/qw-icon.svg?v={asset_version("qw-icon.svg")}" type="image/svg+xml">'
+            f'<link rel="apple-touch-icon" href="/assets/qw-icon.svg">'
             f'<link rel="stylesheet" href="/theme.css?v={asset_version('theme.css')}"></head><body>'
             f'<div class="city"></div><div class="grain"></div>{bar}<main>{body}</main></body></html>')
 
@@ -172,7 +226,8 @@ def current_user(handler):
     if not m:
         return None
     con = db()
-    row = con.execute("""SELECT u.id, u.username, u.is_operator, u.client_id, u.role, s.sid, s.expires
+    row = con.execute("""SELECT u.id, u.username, u.is_operator, u.client_id, u.role, u.seen_at,
+                                s.sid, s.expires
                          FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.sid = ?""",
                       (m.group(1),)).fetchone()
     con.close()
@@ -190,6 +245,16 @@ def current_user(handler):
             con.close()
             if v:
                 u["view_as"], u["view_slug"] = v["id"], v["slug"]
+    # the answer to "do I need to check this today": a count, not a hope
+    scope = u["view_as"] or u["client_id"]
+    q = "SELECT COUNT(*) c FROM events WHERE detected_at > ?"
+    args = [u["seen_at"] or "1970-01-01T00:00:00+00:00"]
+    if scope:
+        q += " AND client_id = ?"
+        args.append(scope)
+    con = db()
+    u["unseen"] = con.execute(q, args).fetchone()["c"]
+    con.close()
     return u
 
 
@@ -227,6 +292,54 @@ def human_when(iso):
     return f'{d.strftime("%d %b")} · {d.strftime("%H:%M")}'
 
 
+DEADLINE_WORDS = ("deadline", "closes", "close on", "closing date", "response by", "responses by",
+                  "submit by", "must be received", "ends on", "last date", "cut-off", "cut off")
+OPEN_WORDS = ("now open", "opens", "opening", "launched", "live from", "pre-order", "booking open")
+DATE_RX = re.compile(r"\b(\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}"
+                     r"|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\b", re.I)
+
+
+def tag_line(line):
+    """What kind of thing this line is, in one word.
+
+    A list of changes makes the reader do the triage. "Deadline" and "now open" are the two that decide
+    whether a day needs them, and both are cheap to spot. This is a heuristic and is worded as one: it
+    labels, it never hides.
+    """
+    low = line.lower()
+    if any(w in low for w in DEADLINE_WORDS):
+        return "deadline"
+    if any(w in low for w in OPEN_WORDS):
+        return "opens"
+    if DATE_RX.search(line):
+        return "date"
+    return ""
+
+
+def flags_for(lines):
+    return {line: tag for line in lines if (tag := tag_line(line))}
+
+
+def mark_terms(text, rule):
+    """Wrap the words that matched the keep rule. Escaping happens per segment, so a page cannot smuggle
+    markup in through the highlight, and a broken regex degrades to plain text rather than a 500."""
+    if not rule:
+        return esc(text)
+    try:
+        rx = re.compile(rule, re.I)
+    except re.error:
+        return esc(text)
+    out, pos = [], 0
+    for m in rx.finditer(text):
+        if m.start() == m.end() or m.end() <= pos:
+            continue
+        out.append(esc(text[pos:m.start()]))
+        out.append(f"<mark>{esc(m.group(0))}</mark>")
+        pos = m.end()
+    out.append(esc(text[pos:]))
+    return "".join(out)
+
+
 def lines_html(lines, r, cls=""):
     """Render changed lines, following any link we captured for them. Untrusted hrefs are escaped and only
     http(s) is honoured: a page must never be able to put a javascript: URL on this screen."""
@@ -238,11 +351,34 @@ def lines_html(lines, r, cls=""):
     out = []
     for line in lines:
         href = links.get(line, "")
+        rule = r["keep_rule"] if "keep_rule" in r.keys() and cls != "gone" else ""
+        shown = mark_terms(line, rule)
         if href.startswith(("http://", "https://")):
-            out.append(f'<li><a href="{esc(href)}" target="_blank" rel="noopener noreferrer">{esc(line)}</a></li>')
+            out.append(f'<li><a href="{esc(href)}" target="_blank" rel="noopener noreferrer">{shown}</a></li>')
         else:
-            out.append(f"<li>{esc(line)}</li>")
+            out.append(f"<li>{shown}</li>")
     return f'<ul class="lines {cls}">' + "".join(out) + "</ul>"
+
+
+def lines_with_tuning(lines, r, u, mode):
+    """The same lines, each with a button that changes the rule that judged it.
+
+    mode="keep" is for a held line: "this sort of thing should reach me". mode="drop" is for a line that was
+    sent: "this one is noise". The phrase is regex-escaped, so a line full of brackets cannot widen a rule
+    into something that matches everything, and the button says plainly that it applies from now on.
+    """
+    label = "always send this" if mode == "keep" else "treat this as noise"
+    out = []
+    for line in lines:
+        out.append(
+            f'<li><span class="linetext">{esc(line)}</span>'
+            f'<form method=post action=/rule class="tune">'
+            f'<input type=hidden name=csrf value="{u["csrf"]}">'
+            f'<input type=hidden name=id value="{r["id"]}">'
+            f'<input type=hidden name=rule value="{mode}">'
+            f'<input type=hidden name=phrase value="{esc(line[:80])}">'
+            f'<button class="small">{label}</button></form></li>')
+    return '<ul class="lines tune">' + "".join(out) + "</ul>"
 
 
 def feed_item(r):
@@ -253,7 +389,16 @@ def feed_item(r):
     badge = ('<span class="pill sent">sent</span>' if r["sent"]
              else '<span class="pill held">held</span>')
     name = esc(r["source_sid"] or r["url"] or "watch")
-    bits = [f'<div class="feedhead"><b>{name}</b>{badge}</div>']
+    tags = ""
+    try:
+        fl = json.loads(r["flags"] or "{}") if "flags" in r.keys() else {}
+    except Exception:
+        fl = {}
+    if "deadline" in fl.values():
+        tags += '<span class="pill act">deadline</span>'
+    elif "opens" in fl.values():
+        tags += '<span class="tag">now open</span>'
+    bits = [f'<div class="feedhead"><b>{name}</b>{tags}{badge}</div>']
     if added:
         bits.append(lines_html(added[:6], r))
     if removed:
@@ -263,13 +408,15 @@ def feed_item(r):
         bits.append(f'<p class="heldline">held back: {esc("; ".join(held[:2]))}{more}</p>')
     if r["why"]:
         bits.append(f'<p class="why">{esc(r["why"])}</p>')
+    if "note" in r.keys() and r["note"]:
+        bits.append(f'<p class="means"><b>What this means:</b> {esc(r["note"])}</p>')
     when = human_when(r["detected_at"])
     return (f'<li><div class="gutter"><span class="when">{when}</span></div>'
             f'<div class="feedbody">{"".join(bits)}'
             f'<p class="open"><a href="/event?id={r["id"]}">open this change →</a></p></div></li>')
 
 
-def view_event(con, u, eid):
+def view_event(con, u, eid, msg="", err=""):
     cid = cid_of(u)
     r = con.execute("""SELECT e.*, s.sid AS source_sid, s.keep_rule, s.drop_rule, s.url AS source_url
                        FROM events e LEFT JOIN sources s ON s.id = e.source_id
@@ -293,10 +440,32 @@ def view_event(con, u, eid):
 <div class="badges"><span class="pill {'sent' if r["sent"] else 'held'}">{'sent' if r["sent"] else 'held'}</span></div>
 </section>"""
     body += f'<p class="kv"><span>Page</span><code>{esc(r["source_url"] or r["url"] or "")}</code></p>'
-    body += block("New on the page", added, "")
-    body += block("Gone from the page", removed, "gone")
-    body += block("Held back", held, "", "Lines the rules kept out of your alerts. They are here because the "
-                                          "filter is yours to judge, not ours to hide.")
+    if msg:
+        body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>That did not save.</b> {esc(err)}</p>'
+    if r["note"]:
+        body += (f'<div class="card notecard"><div class="sect"><h2>What this means</h2>'
+                 f'<span class="tag">{esc(r["note_by"] or "us")} · {human_when(r["note_at"] or "")}</span></div>'
+                 f'<p>{esc(r["note"])}</p></div>')
+    if added:
+        body += (f'<div class="sect"><h2>New on the page</h2><span class="tag">{len(added)} lines</span></div>'
+                 + lines_with_tuning(added[:12], r, u, "drop"))
+    if removed:
+        body += block("Gone from the page", removed, "gone")
+    if held:
+        body += (f'<div class="sect"><h2>Held back</h2><span class="tag">{len(held)} lines</span></div>'
+                 '<p class="hint">Lines the rules kept out of your alerts. They are here because the filter is '
+                 'yours to judge, not ours to hide. Any line you promote is sent from the next change onward.</p>'
+                 + lines_with_tuning(held[:12], r, u, "keep"))
+    if u["is_operator"]:
+        body += (f'<div class="sect"><h2>Say what it means</h2><span class="tag">operator note</span></div>'
+                 f'<form method=post action=/event/note class="card notebox">'
+                 f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                 f'<input type=hidden name=id value="{r["id"]}">'
+                 f'<textarea name=note rows=3 placeholder="One line the client can read without opening the '
+                 f'page: what changed, and whether it needs them today.">{esc(r["note"] or "")}</textarea>'
+                 f'<p><button>Save the note</button></p></form>')
     if not (added or removed or held):
         body += '<p class="empty">Nothing was added, removed or held: the page changed in a way the diff could '
         body += 'not express as lines.</p>'
@@ -325,11 +494,16 @@ def view_dashboard(con, u):
 <div>
   <p class="eyebrow">client since {esc((c["created"] or "")[:10])}</p>
   <h1>{esc(c["name"])}</h1>
-  <p class="sub">{len(srcs)} watches, checked as often as every {fastest} minutes.
-  Quiet hours {esc(c["quiet_from"])} to {esc(c["quiet_to"])}, {esc(c["timezone"])}.</p>
+  <p class="sub">{len(srcs)} watches, checked as often as every {fastest} minutes ·
+  quiet hours {esc(c["quiet_from"])}–{esc(c["quiet_to"])} {esc(c["timezone"])}</p>
 </div>
 <div class="badges"><span class="tag live">watching</span><span class="pill">{esc(c["status"])}</span></div>
 </section>"""
+    today = con.execute("""SELECT * FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1""",
+                        (cid,)).fetchone()
+    if today and not today["opened_at"]:
+        body += (f'<p class="ok"><b>Your {esc(today["day"])} brief is waiting.</b> '
+                 f'<a href="/digest?day={esc(today["day"])}">Read it →</a></p>')
 
     body += f"""<div class="row">
 <div class="card stat"><div class="k">Watches</div><div class="n">{len(srcs)}</div></div>
@@ -400,11 +574,126 @@ def day_label(iso):
     return d.strftime("%d %B %Y").lstrip("0")
 
 
-def view_events(con, u, qs):
+
+def view_brief(con, u, qs):
+    """The answer to "tell me what to read", in one screen.
+
+    The Changes page is the archive: complete, searchable, and useless first thing in the morning. This is
+    the ten-second version: what moved, why it was sent, and the watches that were checked and found quiet,
+    which is the half of the story a bare alert feed never tells.
+    """
+    cid = cid_of(u)
+    try:
+        hours = int((qs.get("hours") or ["24"])[0])
+    except ValueError:
+        hours = 24
+    hours = hours if hours in (6, 24, 72, 168) else 24
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+
+    base, args = ("e.client_id = ?", [cid]) if cid else ("1=1", [])
+    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule FROM events e
+                           LEFT JOIN sources s ON s.id = e.source_id
+                           WHERE {base} AND e.detected_at >= ?
+                           ORDER BY e.sent DESC, e.detected_at DESC""", args + [cutoff]).fetchall()
+    sent = [r for r in rows if r["sent"]]
+    held = [r for r in rows if not r["sent"]]
+
+    srcq = ("SELECT * FROM sources WHERE client_id = ? AND active = 1" if cid
+            else "SELECT * FROM sources WHERE active = 1")
+    sources = con.execute(srcq + " ORDER BY sid", args[:1]).fetchall()
+    moved = {r["source_sid"] for r in rows}
+    checked = [s for s in sources if (s["last_sweep"] or "") >= cutoff]
+    quiet = [s for s in sources if s["sid"] not in moved]
+    unreadable = [s for s in sources if "error_kind" in s.keys() and s["error_kind"]]
+
+    if cid:
+        crow = con.execute("SELECT name FROM clients WHERE id = ?", (cid,)).fetchone()
+        who = crow["name"] if crow else "this account"
+    else:
+        who = "every client"
+    window = {6: "six hours", 24: "day", 72: "three days", 168: "week"}[hours]
+    body = f"""<section class="hero"><div><p class="eyebrow">brief</p><h1>The last {window}</h1>
+<p class="sub">{len(rows)} change{'s' if len(rows) != 1 else ''} across {len(moved)} of {len(sources)}
+watch{'es' if len(sources) != 1 else ''}, {len(checked)} checks run. Read the first block and you are done.</p>
+</div><div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if hours == h else ""} href="/brief?hours={h}">{label}</a>' for h, label in ((6, "6h"), (24, "day"), (72, "3 days"), (168, "week")))}</div></section>"""
+
+    if sent:
+        body += '<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
+        body += '<ul class="feed grouped">'
+        for r in sent[:8]:
+            body += feed_item(r)
+        body += "</ul>"
+        if len(sent) > 8:
+            body += f'<p class="hint"><a href="/events?show=sent">all {len(sent)} sent changes →</a></p>'
+    else:
+        body += ('<p class="empty">Nothing was sent in this window. That is the product working, not the '
+                 'product failing: the watches below were checked and had nothing worth your morning.</p>')
+
+    dated = []
+    for r in rows:
+        try:
+            fl = json.loads(r["flags"] or "{}")
+        except Exception:
+            fl = {}
+        for line, tag in fl.items():
+            if tag == "deadline":
+                dated.append((r, line))
+    if dated:
+        body += ('<div class="sect"><h2>Has a date on it</h2><span class="tag">deadlines and cut-offs</span></div>'
+                 '<ul class="lines dated">')
+        for r, line in dated[:10]:
+            body += (f'<li><span class="linetext">{esc(line)}</span>'
+                     f'<a class="tag" href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")} · '
+                     f'{human_when(r["detected_at"])}</a></li>')
+        body += '</ul><p class="hint">Spotted by the words, not by reading: treat it as a prompt to check, '
+        body += 'not as a diary.</p>'
+
+    if quiet:
+        body += ('<div class="sect"><h2>Checked and quiet</h2><span class="tag">no change</span></div>'
+                 '<div class="cards2">')
+        for s2 in quiet:
+            last = (s2["last_sweep"] or "never").replace("T", " ")[:16]
+            flag = (f'<span class="pill held">{esc(s2["error_kind"])}</span>' if s2 in unreadable
+                    else '<span class="pill sent">ok</span>')
+            body += (f'<div class="card watch"><header><h2>{esc(s2["sid"])}</h2>{flag}'
+                     f'<span class="tag">{s2["interval_min"]} min</span></header>'
+                     f'<p class="kv"><span>Last checked</span><b>{esc(last)}</b></p></div>')
+        body += "</div>"
+
+    if held:
+        body += ('<div class="sect"><h2>Held back</h2><span class="tag">changed, not sent</span></div>')
+        for r in held[:6]:
+            body += (f'<p class="heldline"><a href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")}</a> · '
+                     f'{human_when(r["detected_at"])} · {esc(r["why"] or "")}</p>')
+        body += '<p class="hint">Nothing here was sent. It is listed so the filter stays yours to judge.</p>'
+
+    # plain text, for the person who wants to paste it into an email or a group chat
+    lines = [f"Quiet Watch: the last {window} for {who}", ""]
+    if sent:
+        for r in sent[:20]:
+            added = json.loads(r["added"] or "[]")
+            lines.append(f"{human_when(r['detected_at'])} · {r['source_sid']}: {(added[0] if added else r['why'] or 'changed')[:120]}")
+    else:
+        lines.append("Nothing was sent. Every watch was checked and found unchanged.")
+    lines.append("")
+    lines.append(f"{len(checked)} checks run over {len(sources)} watches.")
+    extra = "\n".join(lines)
+    body += (f'<div class="sect"><h2>Take it with you</h2><span class="tag">plain text</span></div>'
+             f'<details class="copybox"><summary>Copy this brief as text</summary>'
+             f'<textarea rows="8" readonly>{esc(extra)}</textarea></details>')
+    return page("Brief", body, u)
+
+def view_events(con, u, qs, msg="", err=""):
     cid = cid_of(u)
     show = (qs.get("show", ["all"])[0] or "all").lower()
     src = (qs.get("src", [""])[0] or "").strip()
     q = (qs.get("q", [""])[0] or "").strip()[:120]
+    date_from = (qs.get("from", [""])[0] or "").strip()
+    date_to = (qs.get("to", [""])[0] or "").strip()
+    for name, val in (("from", date_from), ("to", date_to)):
+        if val and not re.match(r"^\d{4}-\d{2}-\d{2}$", val):
+            date_from = date_to = ""        # a bad date is not an error page, it is no filter
+            break
     try:
         page_no = max(1, int(qs.get("page", ["1"])[0]))
     except Exception:
@@ -413,7 +702,8 @@ def view_events(con, u, qs):
 
     base, args = ("e.client_id = ?", [cid]) if cid else ("1=1", [])
     counts = {}
-    for key, extra in (("all", ""), ("sent", " AND e.sent = 1"), ("held", " AND e.sent = 0")):
+    for key, extra in (("all", ""), ("sent", " AND e.sent = 1"), ("held", " AND e.sent = 0"),
+                       ("deadline", " AND e.flags LIKE '%\"deadline\"%'")):
         counts[key] = con.execute(f"SELECT COUNT(*) c FROM events e WHERE {base}{extra}", args).fetchone()["c"]
 
     where, wargs = base, list(args)
@@ -424,21 +714,29 @@ def view_events(con, u, qs):
         where += (" AND (e.url LIKE ? OR e.added LIKE ? OR e.removed LIKE ? OR e.held LIKE ? OR e.why LIKE ?"
                   " OR s.sid LIKE ?)")
         wargs += [f"%{q}%"] * 6
+    if date_from:
+        where += " AND substr(e.detected_at,1,10) >= ?"
+        wargs.append(date_from)
+    if date_to:
+        where += " AND substr(e.detected_at,1,10) <= ?"
+        wargs.append(date_to)
     if show == "sent":
         where += " AND e.sent = 1"
     elif show == "held":
         where += " AND e.sent = 0"
+    elif show == "deadline":
+        where += " AND e.flags LIKE '%\"deadline\"%'"
 
     total = con.execute(f"""SELECT COUNT(*) c FROM events e LEFT JOIN sources s ON s.id = e.source_id
                             WHERE {where}""", wargs).fetchone()["c"]
-    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid FROM events e
+    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule FROM events e
                            LEFT JOIN sources s ON s.id = e.source_id WHERE {where}
                            ORDER BY e.detected_at DESC LIMIT ? OFFSET ?""", wargs + [lim, off]).fetchall()
     watches = con.execute("SELECT sid FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall() \
         if cid else []
 
     def url_for(**over):
-        keep = {"show": show, "src": src, "q": q, "page": ""}
+        keep = {"show": show, "src": src, "q": q, "from": date_from, "to": date_to, "page": ""}
         keep.update(over)
         parts = [f"{k}={urllib.parse.quote(str(v))}" for k, v in keep.items() if v]
         return "/events" + ("?" + "&".join(parts) if parts else "")
@@ -454,6 +752,11 @@ def view_events(con, u, qs):
 <input type="hidden" name="show" value="{esc(show)}">
 <div class="searchwrap"><input name=q value="{esc(q)}" placeholder="search the lines, the page, or the reason"
  autocomplete=off><button>Search</button></div>
+<div class="dates"><label>from <input type=date name=from value="{esc(date_from)}"></label>
+<label>to <input type=date name=to value="{esc(date_to)}"></label>
+{(f'<span class="tag">showing {esc(date_from or "the start")} to {esc(date_to or "today")}</span>'
+  '<a class="clear" href="' + url_for(**{"from": "", "to": ""}) + '">clear dates</a>') if (date_from or date_to) else ''}
+</div>
 {'<a class="clear" href="' + url_for(q='') + '">clear</a>' if q else ''}
 </form>"""
 
@@ -462,7 +765,10 @@ def view_events(con, u, qs):
              f'<a class="chip" href="{url_for(show="sent", page="")}"{" aria-current=true" if show == "sent" else ""}>'
              f'sent<b>{counts["sent"]}</b></a>',
              f'<a class="chip" href="{url_for(show="held", page="")}"{" aria-current=true" if show == "held" else ""}>'
-             f'held back<b>{counts["held"]}</b></a>']
+             f'held back<b>{counts["held"]}</b></a>',
+             f'<a class="chip" href="{url_for(show="deadline", page="")}"'
+             f'{" aria-current=true" if show == "deadline" else ""}>needs a date'
+             f'<b>{counts.get("deadline", 0)}</b></a>']
     body += '<div class="chips">' + "".join(chips)
     if len(watches) > 1:
         body += '<span class="chipgap"></span>'
@@ -472,9 +778,32 @@ def view_events(con, u, qs):
             body += f'<a class="chip"{on} href="{url_for(src=w["sid"], page="")}">{esc(w["sid"])}</a>'
     body += "</div>"
 
+    if cid:
+        saved = con.execute("SELECT * FROM views WHERE client_id = ? ORDER BY name", (cid,)).fetchall()
+        body += '<div class="chips saved"><span class="chiplabel">saved</span>'
+        for v in saved:
+            body += (f'<a class="chip" href="/events?{esc(v["qs"])}">{esc(v["name"])}</a>'
+                     f'<form method=post action=/views/delete class="chipdel">'
+                     f'<input type=hidden name=csrf value="{u["csrf"]}"><input type=hidden name=id value="{v["id"]}">'
+                     f'<button title="remove this view">×</button></form>')
+        if show != "all" or src or q or date_from or date_to:
+            hidden = "".join(f'<input type=hidden name={k} value="{esc(v)}">' for k, v in
+                             (("show", show), ("src", src), ("q", q), ("from", date_from), ("to", date_to)) if v)
+            body += (f'<form method=post action=/views/save class="saveview">'
+                     f'<input type=hidden name=csrf value="{u["csrf"]}">{hidden}'
+                     f'<input name=name placeholder="name this view" maxlength=40 required>'
+                     f'<button class="small">Save view</button></form>')
+        elif not saved:
+            body += '<span class="hintline">Filter something, then give it a name.</span>'
+        body += '</div>'
+    if msg:
+        body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>That did not save.</b> {esc(err)}</p>'
+
     if not rows:
         body += ('<p class="empty">Nothing matches that. Try a shorter word, or clear the filter.</p>'
-                 if (q or src or show != "all") else
+                 if (q or src or show != "all" or date_from or date_to) else
                  '<p class="empty">No records yet. A quiet day is the product working, but if this stays empty '
                  'for a day, tell us.</p>')
     else:
@@ -528,13 +857,184 @@ def view_events(con, u, qs):
                  f'<p class="hint">Showing {len(rows)} of {total}.</p></div>')
     body += '<div class="card panel"><header><h2>Your data</h2></header>' \
             '<p class="hintline"><a href="/events.csv">CSV of every record</a></p>' \
-            '<p class="hintline"><a href="/docs">Feed token for your tooling</a></p></div>'
+            '<p class="hintline"><a href="/docs">Feed token for your tooling</a></p>' \
+            '<p class="hintline"><a href="/search">Search everything</a></p></div>'
     body += "</aside></div>"
     return page("Changes", body, u)
 
 
+
+def view_digest(con, u, qs):
+    """The morning brief as it was written, not as it would look now.
+
+    A digest is a dated record: what we said on that morning, with the counts that were true then. The page
+    marks it opened, which is what stops the Overview nagging about it.
+    """
+    cid = cid_of(u)
+    if not cid:
+        return page("Brief", "<h1>Pick a client first.</h1>", u)
+    want = (qs.get("day") or [""])[0]
+    row = (con.execute("SELECT * FROM digests WHERE client_id = ? AND day = ?", (cid, want)).fetchone()
+           if want else
+           con.execute("SELECT * FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1", (cid,)).fetchone())
+    if not row:
+        return page("Brief", '<section class="hero"><div><p class="eyebrow">brief</p><h1>No brief yet</h1>'
+                             '<p class="sub">The morning brief is built at 07:30 in your own timezone. Until '
+                             'then, the live view is on <a href="/brief">Brief</a>.</p></div></section>', u)
+    if not row["opened_at"]:
+        con.execute("UPDATE digests SET opened_at = ? WHERE id = ?", (now(), row["id"]))
+        con.commit()
+    older = con.execute("SELECT day FROM digests WHERE client_id = ? AND day < ? ORDER BY day DESC LIMIT 5",
+                        (cid, row["day"])).fetchall()
+    body = (f'<section class="hero"><div><p class="eyebrow">brief · {esc(row["day"])}</p>'
+            f'<h1>{esc(row["day"])}</h1><p class="sub">Written at 07:30 that morning and kept as it was.</p>'
+            f'</div></section><pre class="digest">{esc(row["body"])}</pre>')
+    if older:
+        body += '<p class="hintline">Earlier: ' + " · ".join(
+            f'<a href="/digest?day={esc(o["day"])}">{esc(o["day"])}</a>' for o in older) + "</p>"
+    return page("Brief", body, u)
+
+
+def view_search(con, u, qs):
+    """One box over everything this account has: changes, requests and working notes."""
+    cid = cid_of(u)
+    q = (qs.get("q") or [""])[0].strip()[:120]
+    if not q:
+        return page("Search", '<section class="hero"><div><p class="eyebrow">search</p><h1>Find anything</h1>'
+                              '<p class="sub">Changes, requests and notes, in one place.</p></div></section>'
+                              '<form method=get action=/search class="filters"><div class="searchwrap">'
+                              '<input name=q autofocus placeholder="a word from a page, a request or a note">'
+                              '<button>Search</button></div></form>', u)
+    like = f"%{q}%"
+    # the client filter has to carry the alias: events and sources both have a client_id, so a bare
+    # `client_id = ?` next to the join is ambiguous and sqlite refuses the whole query
+    base, args = ("AND client_id = ?", [cid]) if cid else ("", [])
+    ev_base, ev_args = (f"AND e.client_id = ?", [cid]) if cid else ("", [])
+    ev = con.execute(f"""SELECT e.*, s.sid AS source_sid FROM events e LEFT JOIN sources s ON s.id = e.source_id
+                         WHERE (e.added LIKE ? OR e.removed LIKE ? OR e.held LIKE ? OR e.why LIKE ?
+                                OR e.note LIKE ? OR e.url LIKE ? OR s.sid LIKE ?) {ev_base}
+                         ORDER BY e.detected_at DESC LIMIT 40""", [like] * 7 + ev_args).fetchall()
+    reqs = con.execute(f"""SELECT * FROM requests WHERE (body LIKE ? OR resolution LIKE ? OR asked_by LIKE ?)
+                           {base} ORDER BY asked_at DESC LIMIT 20""", [like] * 3 + args).fetchall()
+    notes = con.execute(f"""SELECT * FROM client_notes WHERE body LIKE ? {base}
+                            ORDER BY at DESC LIMIT 20""", [like] + args).fetchall()
+    total = len(ev) + len(reqs) + len(notes)
+    body = (f'<section class="hero"><div><p class="eyebrow">search</p><h1>“{esc(q)}”</h1>'
+            f'<p class="sub">{total} match{"es" if total != 1 else ""}: {len(ev)} change(s), {len(reqs)} '
+            f'request(s), {len(notes)} note(s).</p></div></section>')
+    body += ('<form method=get action=/search class="filters"><div class="searchwrap">'
+             f'<input name=q value="{esc(q)}" autofocus><button>Search</button></div></form>')
+    if ev:
+        body += '<div class="sect"><h2>Changes</h2><span class="tag">newest first</span></div><ul class="feed grouped">'
+        for r in ev:
+            body += feed_item(r)
+        body += "</ul>"
+    if reqs:
+        body += '<div class="sect"><h2>Requests</h2><span class="tag">all statuses</span></div><div class="cards2">'
+        for r in reqs:
+            body += (f'<div class="card req"><header><h2>{human_when(r["asked_at"])}</h2>'
+                     f'<span class="pill">{esc(r["status"])}</span></header><p>{esc(r["body"])}</p></div>')
+        body += "</div>"
+    if notes:
+        body += '<div class="sect"><h2>Working notes</h2><span class="tag">ours</span></div><div class="cards2">'
+        for r in notes:
+            body += (f'<div class="card"><header><h2>{human_when(r["at"])}</h2></header>'
+                     f'<p>{esc(r["body"])}</p></div>')
+        body += "</div>"
+    if not total:
+        body += '<p class="empty">Nothing matches that. Try a shorter word.</p>'
+    return page("Search", body, u)
+
+
+def view_numbers(con, u, qs):
+    """The page a client reads before asking "is this worth $39 a month?".
+
+    Everything here is counted from what the platform already recorded: checks, changes, what was sent and
+    held, days with nothing at all, and how long a request takes to close. No estimates, no sample data, and
+    the check counter says when it started so it cannot pretend to be older than it is.
+    """
+    cid = cid_of(u)
+    try:
+        days = int((qs.get("days") or ["30"])[0])
+    except ValueError:
+        days = 30
+    days = days if days in (7, 30, 90) else 30
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+    base, args = ("client_id = ?", [cid]) if cid else ("1=1", [])
+
+    ev = con.execute(f"""SELECT COUNT(*) c, COALESCE(SUM(sent),0) s FROM events
+                         WHERE {base} AND detected_at >= ?""", args + [cutoff]).fetchone()
+    total, sent = ev["c"], ev["s"]
+    held = total - sent
+    dayset = {r["d"] for r in con.execute(
+        f"SELECT DISTINCT substr(detected_at,1,10) d FROM events WHERE {base} AND detected_at >= ?",
+        args + [cutoff])}
+    srcq = ("SELECT * FROM sources WHERE client_id = ? AND active = 1" if cid
+            else "SELECT * FROM sources WHERE active = 1")
+    sources = con.execute(srcq + " ORDER BY sid", args[:1]).fetchall()
+
+    rows = ""
+    for src in sources:
+        st = con.execute("""SELECT COUNT(*) c, COALESCE(SUM(sent),0) s, MAX(detected_at) last FROM events
+                            WHERE source_id = ? AND detected_at >= ?""", (src["id"], cutoff)).fetchone()
+        checks = src["checks"] if "checks" in src.keys() else 0
+        rate = f'{100.0 * st["c"] / checks:.0f}%' if checks else "—"
+        share = f'{100.0 * st["s"] / st["c"]:.0f}%' if st["c"] else "—"
+        last = (st["last"] or "nothing").replace("T", " ")[:16]
+        rows += (f'<tr><td><b>{esc(src["sid"])}</b></td><td>{checks}</td><td>{st["c"]}</td>'
+                 f'<td>{st["s"]}</td><td>{st["c"] - st["s"]}</td><td>{rate}</td><td>{share}</td>'
+                 f'<td>{esc(last)}</td></tr>')
+
+    req = con.execute(f"""SELECT COUNT(*) c, SUM(CASE WHEN status IN ('new','quoted','accepted') THEN 1 ELSE 0 END) o
+                          FROM requests WHERE {base}""", args).fetchone()
+    closed = [datetime.fromisoformat(r["closed_at"]) - datetime.fromisoformat(r["asked_at"])
+              for r in con.execute(f"""SELECT asked_at, closed_at FROM requests
+                                       WHERE {base} AND closed_at IS NOT NULL""", args) if r["closed_at"]]
+    median = "—"
+    if closed:
+        secs = sorted(d.total_seconds() for d in closed)
+        median = f"{secs[len(secs) // 2] / 86400:.1f} days"
+    sent_share = f"{100.0 * sent / total:.0f}%" if total else "—"
+    quiet_days = max(0, days - len(dayset))
+
+    body = f"""<section class="hero"><div><p class="eyebrow">numbers</p><h1>What the watches are doing</h1>
+<p class="sub">{total} changes in {days} days across {len(sources)} watches: {sent} sent, {held} held back.
+{sent_share} of what moved was worth your attention.</p></div>
+<div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if days == d else ""} href="/numbers?days={d}">{d}d</a>' for d in (7, 30, 90))}</div></section>"""
+    body += ('<table class="summary"><thead><tr><th>Watch</th><th>Checks</th><th>Changes</th><th>Sent</th>'
+             '<th>Held</th><th>Changed</th><th>Sent</th><th>Last change</th></tr></thead><tbody>'
+             + rows + "</tbody></table>")
+    body += ('<p class="hint">"Changed" is how often a check found anything, "Sent" how much of that reached '
+             'you. The check counter starts at the day it was added, so an old watch can show fewer checks '
+             'than it has really had.</p>')
+    body += f"""<div class="cards2">
+<div class="card panel"><header><h2>Quiet days</h2><span class="tag">{days} day window</span></header>
+<p class="kv"><span>Days with nothing at all</span><b>{quiet_days}</b></p>
+<p class="kv"><span>Days with a change</span><b>{len(dayset)}</b></p>
+<p class="hint">A quiet day is the product working. This is how many you got.</p></div>
+<div class="card panel"><header><h2>Requests</h2><span class="tag">all time</span></header>
+<p class="kv"><span>Raised</span><b>{req["c"]}</b></p>
+<p class="kv"><span>Still open</span><b>{req["o"] or 0}</b></p>
+<p class="kv"><span>Median time to close</span><b>{median}</b></p></div></div>"""
+    return page("Numbers", body, u)
+
 def watch_state(r):
-    """ok | stale | never, from the same rule the audit uses: three intervals or 45 minutes."""
+    """ok | paused | blocked | stale | never.
+
+    blocked is not the same as stale, and telling them apart is the difference between "we will fix it"
+    and "the site has put a wall up". A wall gets its own word on the page.
+    """
+    keys = r.keys()
+    # a wall first: its backoff leaves a paused_until behind, and calling that "paused" would hide the
+    # one thing a client has to make a decision about
+    if "error_kind" in keys and r["error_kind"]:
+        return "blocked"
+    if "paused_until" in keys and r["paused_until"]:
+        try:
+            if datetime.fromisoformat(r["paused_until"]) > datetime.now(timezone.utc):
+                return "paused"
+        except ValueError:
+            pass
     if not r["last_sweep"]:
         return "never"
     try:
@@ -542,6 +1042,24 @@ def watch_state(r):
     except Exception:
         return "never"
     return "stale" if age > max(45, 3 * int(r["interval_min"] or 60)) else "ok"
+
+
+def explain_block(kind):
+    """The sentence a client needs when a watch stops being readable. Never "error 403"."""
+    return {
+        "challenge": "The site protects itself with a browser check that a plain fetch cannot pass. "
+                     "Options: a feed from the site, an affiliate/product feed, or a rendering service "
+                     "(costs per page, so we price it before switching it on).",
+        "blocked": "The site refused us. Usually a user-agent or IP rule; asking them to allowlist us "
+                   "often works, and a feed is better still.",
+        "moved": "This address now redirects somewhere else, so what we were watching no longer exists "
+                 "in that form. It needs a new address or the watch removed.",
+        "not_found": "The page is gone. It needs a new address or the watch removed.",
+        "tls": "The site will not complete an encrypted connection. Usually the site is broken or gone.",
+        "unreachable": "The host does not answer. Either it is down or this box cannot reach it.",
+        "timeout": "The page takes too long to answer. It will be retried.",
+        "no_renderer": "This watch is set to use a rendering service, and none is configured.",
+    }.get(kind, "We will keep retrying, and it will be looked at.")
 
 
 def view_sources(con, u):
@@ -561,7 +1079,9 @@ not a rebuild.</p></div><div class="badges">
         summary = ""
         for r in rows:
             st = states[r["id"]]
-            mark = ('<span class="pill held">' + st + '</span>' if st != "ok" else '<span class="pill sent">ok</span>')
+            word = {"ok": "ok", "paused": "paused", "blocked": "blocked"}.get(st, st)
+            mark = ('<span class="pill held">' + word + '</span>' if st != "ok"
+                    else '<span class="pill sent">ok</span>')
             summary += (f'<tr><td><a href="#w-{esc(r["sid"])}"><b>{esc(r["sid"])}</b></a></td>'
                         f'<td>{r["interval_min"]}m</td>'
                         f'<td>{esc((r["last_sweep"] or "never").replace("T", " ")[:16])}</td>'
@@ -573,6 +1093,29 @@ not a rebuild.</p></div><div class="badges">
         out = ""
         for r in items:
             st = states[r["id"]]
+            problem = ""
+            if st == "blocked":
+                problem = (f'<p class="problem"><b>We cannot read this page.</b> '
+                           f'{esc(r["error_kind"])}: {esc(r["last_error"] or "")}. '
+                           f'{esc(explain_block(r["error_kind"]))}</p>')
+            elif st == "paused":
+                problem = (f'<p class="problem">Paused until '
+                           f'{esc((r["paused_until"] or "").replace("T", " ")[:16])}. Nothing will be checked '
+                           f'until then, and nothing is lost.</p>')
+            pause_form = ""
+            if (u["role"] or "") == "owner" or u["is_operator"]:
+                if st == "paused":
+                    pause_form = (f'<form method=post action=/watch/pause class="inline">'
+                                  f'<input type=hidden name=csrf value="{u['csrf']}">'
+                                  f'<input type=hidden name=sid value="{esc(r["sid"])}">'
+                                  f'<input type=hidden name=days value="0">'
+                                  f'<button class="small">Resume now</button></form>')
+                else:
+                    pause_form = (f'<form method=post action=/watch/pause class="inline">'
+                                  f'<input type=hidden name=csrf value="{u['csrf']}">'
+                                  f'<input type=hidden name=sid value="{esc(r["sid"])}">'
+                                  f'<button class="small" name=days value="7">Pause for a week</button>'
+                                  f'<button class="small" name=days value="1">a day</button></form>')
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
 <header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
@@ -581,6 +1124,8 @@ not a rebuild.</p></div><div class="badges">
 <p class="kv"><span>Drop</span><code>{esc(r["drop_rule"] or "—")}</code></p>
 {f'<p class="why">{esc(r["note"])}</p>' if r["note"] else ""}
 <p class="kv"><span>Last checked</span><b>{esc((r["last_sweep"] or "never").replace("T", " ")[:16])}</b></p>
+{problem}
+{pause_form}
 </div>"""
         return out
 
@@ -595,7 +1140,7 @@ not a rebuild.</p></div><div class="badges">
     return page("Watches", body, u)
 
 
-def view_requests(con, u, msg=""):
+def view_requests(con, u, msg="", err="", draft=""):
     cid = cid_of(u)
     rows = con.execute("SELECT * FROM requests WHERE client_id = ? ORDER BY asked_at DESC", (cid,)).fetchall()
     open_statuses = ("new", "quoted", "accepted")
@@ -606,6 +1151,8 @@ def view_requests(con, u, msg=""):
 before any work starts.</p></div></section>"""
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>That did not send.</b> {esc(err)}</p>'
     if open_rows:
         body += '<div class="sect"><h2>Open</h2><span class="tag">work in progress</span></div><div class="cards2">'
     for r in open_rows:
@@ -637,7 +1184,7 @@ before any work starts.</p></div></section>"""
 <form method=post action=/requests class="card">
 <input type=hidden name=csrf value="{u['csrf']}">
 <label>What do you need?</label>
-<textarea name=body rows=4 required placeholder="Watch this page and tell me when the deadline changes"></textarea>
+<textarea name=body rows=4 required placeholder="Watch this page and tell me when the deadline changes">{esc(draft)}</textarea>
 <p class="hint">Plain words are fine. If it is more than a config change we come back with a price before
 starting.</p>
 <p><button>Send request</button></p>
@@ -661,6 +1208,8 @@ An owner can add people, set their passphrases and remove them. Everyone else ca
 for things.</p></div></section>"""
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>That did not send.</b> {esc(err)}</p>'
     if err:
         body += f'<p class="warn">{esc(err)}</p>'
     if created:
@@ -729,7 +1278,7 @@ def view_docs(con, u):
     return page("Your data", body, u)
 
 
-def view_admin_client(con, u, cid, msg=""):
+def view_admin_client(con, u, cid, msg="", err=""):
     c = con.execute("SELECT * FROM clients WHERE id = ?", (cid,)).fetchone()
     if not c:
         return page("Not found", "<h1>No such client</h1>", u)
@@ -748,6 +1297,8 @@ def view_admin_client(con, u, cid, msg=""):
 <a class="chip" href="/admin/view?client={cid}">see their page</a></div></section>"""
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>That did not send.</b> {esc(err)}</p>'
 
     body += '<div class="sect"><h2>Watches</h2><span class="tag">' + str(len(srcs)) + ' active</span></div>'
     rows = ""
@@ -832,6 +1383,7 @@ def view_admin(con, u):
     body += rows_to_html(reqs, [
         ("when", "Asked", lambda r: esc(r["asked_at"][:10])),
         ("who", "Client", lambda r: esc(r["slug"])),
+        ("by", "Raised by", lambda r: esc(r["asked_by"] or "client")),
         ("body", "Request", lambda r: esc(r["body"][:90])),
         ("level", "Level", lambda r: esc(r["level"] or "—")),
         ("status", "Status", lambda r: esc(r["status"])),
@@ -946,6 +1498,16 @@ class App(BaseHTTPRequestHandler):
         path, qs = parts.path, urllib.parse.parse_qs(parts.query)
         if path == "/theme.css" or path.startswith("/assets/") or path.startswith("/fonts/"):
             return self.static(path)
+        if path == "/manifest.webmanifest":
+            # a client who adds the platform to their phone should get an app, not a bookmark in a tab
+            return self.send(200, json.dumps({
+                "name": "Quiet Watch", "short_name": "Quiet Watch",
+                "description": "What changed on the pages you watch.",
+                "start_url": "/", "scope": "/", "display": "standalone",
+                "background_color": "#04070b", "theme_color": "#04070b",
+                "icons": [{"src": "/assets/qw-icon.svg", "sizes": "any",
+                           "type": "image/svg+xml", "purpose": "any maskable"}],
+            }), "application/manifest+json; charset=utf-8")
         con = db()
         try:
             if path == "/health":
@@ -970,7 +1532,21 @@ class App(BaseHTTPRequestHandler):
                 return self.redirect("/login")
             if path == "/":
                 return self.send(200, view_dashboard(con, u))
+            if path == "/search":
+                return self.send(200, view_search(con, u, qs))
+            if path == "/digest":
+                return self.send(200, view_digest(con, u, qs))
+            if path == "/numbers":
+                return self.send(200, view_numbers(con, u, qs))
+            if path == "/brief":
+                con.execute("UPDATE users SET seen_at = ? WHERE id = ?", (now(), u["id"]))
+                con.commit()
+                u["unseen"] = 0
+                return self.send(200, view_brief(con, u, qs))
             if path == "/events":
+                con.execute("UPDATE users SET seen_at = ? WHERE id = ?", (now(), u["id"]))
+                con.commit()
+                u["unseen"] = 0
                 return self.send(200, view_events(con, u, qs))
             if path == "/events.csv":
                 cid = cid_of(u)
@@ -1058,17 +1634,128 @@ class App(BaseHTTPRequestHandler):
                 con.execute("DELETE FROM sessions WHERE sid = ?", (u["sid"],))
                 con.commit()
                 return self.redirect("/login", {"Set-Cookie": "qw_sid=; Path=/; Max-Age=0"})
-            if u["view_as"] and path != "/logout":
-                return self.send(403, page("Read only", "<h1>You are looking as a client.</h1>"
-                                           "<p class=mut>Go back to all clients to make changes.</p>", u))
-            if path == "/requests" and u["client_id"]:
+            # An operator looking as a client may do what the client can do on this page, because that is
+            # how the client's experience gets tested with real data. Anything that changes the account
+            # itself (team, client settings, the feed token) stays with the operator's own pages, and every
+            # action taken this way is recorded as the operator's, never as the client's own words.
+            CLIENT_ACTIONS = ("/watch/pause", "/requests", "/rule", "/event/note")
+            if u["view_as"] and path != "/logout" and path not in CLIENT_ACTIONS:
+                return self.send(403, page("Not while looking as a client", "<h1>Not here, not as them.</h1>"
+                                           "<p class=mut>Pausing a watch and raising a request work while "
+                                           "looking as a client. Account changes do not: go back to all "
+                                           "clients for those.</p>", u))
+            if path == "/requests" and cid_of(u):
                 body = (f.get("body") or "").strip()
-                if len(body) < 10:
-                    return self.send(400, page("Request too short", "<h1>Tell us a bit more.</h1>", u))
+                if len(body) < 4:
+                    return self.send(400, view_requests(
+                        con, u, err="Write a few more words and it will go through. Four characters is the "
+                                    "bar, which only exists to stop an empty send.",
+                        draft=body))
+                asked_by = (f'{u["username"]} (operator, as {u["view_slug"]})' if u["view_as"]
+                            else u["username"])
                 con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body)
-                               VALUES (?,?,?,?)""", (u["client_id"], now(), u["username"], body[:4000]))
+                               VALUES (?,?,?,?)""", (cid_of(u), now(), asked_by, body[:4000]))
                 con.commit()
                 return self.send(200, view_requests(con, u, "Request received. We classify it before starting."))
+            if path == "/views/save":
+                cid = cid_of(u)
+                if not cid:
+                    return self.send(403, page("Forbidden", "<h1>Not yours.</h1>", u))
+                name = (f.get("name") or "").strip()[:40]
+                keep = {k: (f.get(k) or "").strip()[:120] for k in ("show", "src", "q", "from", "to")}
+                if len(name) < 2:
+                    return self.send(400, view_events(con, u, {k: [v] for k, v in keep.items() if v},
+                                                      err="Give the view a name of at least two letters."))
+                if not any(keep.values()):
+                    return self.send(400, view_events(con, u, {},
+                                                      err="A view needs a filter to remember."))
+                qs = "&".join(f"{k}={urllib.parse.quote(v)}" for k, v in keep.items() if v)
+                con.execute("""INSERT INTO views (client_id, name, qs, created_by, created) VALUES (?,?,?,?,?)
+                               ON CONFLICT(client_id, name) DO UPDATE SET qs = excluded.qs""",
+                            (cid, name, qs, u["username"], now()))
+                con.commit()
+                return self.redirect("/events?" + qs)
+            if path == "/views/delete":
+                cid = cid_of(u)
+                row = con.execute("SELECT id FROM views WHERE id = ? AND client_id = ?",
+                                  ((f.get("id") or "").strip(), cid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such view.</h1>", u))
+                con.execute("DELETE FROM views WHERE id = ?", (row["id"],))
+                con.commit()
+                return self.redirect("/events")
+            if path == "/rule":
+                # the filter is the client's, so widening it is a client action: no support ticket, no
+                # waiting for us, and the change is written into the record with their name on it
+                eid = (f.get("id") or "").strip()
+                which = "keep" if (f.get("rule") or "") == "keep" else "drop"
+                phrase = (f.get("phrase") or "").strip()[:80]
+                cid = cid_of(u)
+                row = con.execute("""SELECT e.id, e.client_id, s.id AS source_id, s.sid, s.keep_rule, s.drop_rule
+                                     FROM events e LEFT JOIN sources s ON s.id = e.source_id
+                                     WHERE e.id = ?""", (eid,)).fetchone()
+                if not row or not row["source_id"] or (cid and row["client_id"] != cid):
+                    return self.send(404, page("Not found", "<h1>No such change.</h1>", u))
+                if len(phrase) < 4:
+                    return self.send(400, view_event(con, u, row["id"],
+                                                     err="That line is too short to make a rule from."))
+                old = (row["keep_rule"] if which == "keep" else row["drop_rule"]) or ""
+                add = re.escape(phrase)          # a line is text, never a pattern
+                new = f"{old}|{add}" if old else add
+                if len(new) > 800:
+                    return self.send(400, view_event(con, u, row["id"], err="That rule is long enough "
+                                                     "already. Ask us to tidy it up instead."))
+                try:
+                    re.compile(new)
+                except re.error:
+                    return self.send(400, view_event(con, u, row["id"], err="The rule would not compile, "
+                                                     "so nothing was changed."))
+                con.execute(f"UPDATE sources SET {which}_rule = ? WHERE id = ?", (new, row["source_id"]))
+                who = u["username"] + (f' (operator, as {u["view_slug"]})' if u["view_as"] else "")
+                con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
+                            (row["client_id"], now(),
+                             f'{row["sid"]}: {which} rule widened with “{phrase}” by {who}'))
+                con.commit()
+                verb = "sent" if which == "keep" else "held back"
+                return self.send(200, view_event(con, u, row["id"],
+                                                 msg=f"Saved. From the next change onward, lines like that will be "
+                                                     f"{verb}. Not this one: it was judged before the rule existed."))
+            if path == "/event/note":
+                if not u["is_operator"]:
+                    return self.send(403, page("Forbidden", "<h1>Operator notes are ours to write.</h1>", u))
+                eid = (f.get("id") or "").strip()
+                cid = cid_of(u)
+                row = con.execute("SELECT id, client_id FROM events WHERE id = ?", (eid,)).fetchone()
+                if not row or (cid and row["client_id"] != cid):
+                    return self.send(404, page("Not found", "<h1>No such change.</h1>", u))
+                note = (f.get("note") or "").strip()[:2000]
+                con.execute("UPDATE events SET note = ?, note_by = ?, note_at = ? WHERE id = ?",
+                            (note or None, u["username"] if note else None, now() if note else None, row["id"]))
+                con.commit()
+                return self.send(200, view_event(con, u, row["id"],
+                                                 msg="Saved." if note else "The note is cleared."))
+            if path == "/watch/pause":
+                cid = cid_of(u)
+                sid = (f.get("sid") or "").strip()
+                try:
+                    days = max(0, min(90, int(f.get("days") or 0)))
+                except ValueError:
+                    days = 0
+                row = con.execute("SELECT id FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, sid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                if days:
+                    until = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+                    con.execute("UPDATE sources SET paused_until = ? WHERE id = ?", (until, row["id"]))
+                else:
+                    con.execute("UPDATE sources SET paused_until = NULL WHERE id = ?", (row["id"],))
+                if u["view_as"]:
+                    act = f"paused for {days} day(s)" if days else "resumed"
+                    con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
+                                (cid, now(), f'{sid} {act} by {u["username"]} (operator, testing as the client)'))
+                con.commit()
+                return self.send(200, view_sources(con, u))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):
@@ -1114,7 +1801,9 @@ class App(BaseHTTPRequestHandler):
                 if path == "/admin/note":
                     text = (f.get("body") or "").strip()
                     if len(text) < 4:
-                        return self.send(400, page("Too short", "<h1>Say a little more.</h1>", u))
+                        return self.send(400, view_admin_client(
+                            con, u, cid, err="A note needs a few words: it is the record of why a change "
+                                             "mattered, so an empty one is worse than none."))
                     con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
                                 (cid, now(), text[:4000]))
                     con.commit()
