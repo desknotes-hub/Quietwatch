@@ -747,3 +747,12 @@ note on unfiltered page 1 of `/events`, which stops being true once the suite ha
 against the same scratch database, because notes accumulate. It now filters to the note's own watch, and
 the suite passes twice in a row on a used database (120 checks). A test that only passes on a fresh
 database is a test that will be blamed for someone else's bug.
+
+**The pill.** In a screenshot the boxed input plus a boxed "Find" button read as two more nav chips, and the
+row of nav items visibly re-flowed around them. It is now a single rounded pill with a magnifier inside it,
+border almost invisible until hover, ember ring on focus, and the field widens on focus instead of the row
+moving. Enter submits; the submit button still exists for keyboard and screen readers but is not drawn.
+
+No browser is installed on this host, so this one is design by reading rather than design by looking. If the
+pill feels wrong, the two cheap variants are (a) no border at all until hover, (b) magnifier only, expanding
+to a field on click.
