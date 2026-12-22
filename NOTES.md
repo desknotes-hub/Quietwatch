@@ -812,3 +812,50 @@ and product feeds are the realistic route, and the client's buyers often already
 Also worth saying out loud before selling it: price scraping sits under each site's robots.txt and terms, and
 a heavier crawl is more noticeable than a few watches. Per-host spacing and a modest interval are both the
 polite answer and the one that keeps the reads working.
+
+## 38. From a product name to a price: what the targets actually give us (2026-12-22, measured)
+
+Question: the client gives a CSV of product names (maybe SKUs), can we find the product on a target site,
+handle variants, and keep it running without a person? Measured against the six Bramble competitor sites with
+a polite User-Agent, robots first, a handful of requests each.
+
+| target | robots (general UA) | catalogue route | what it gave |
+|---|---|---|---|
+| perrywood.co.uk | Allow / (AI bots named and blocked) | **Shopify product feed** | `/products.json` 200: title, handle, variants with price, sku, compare_at_price, available. `/search/suggest.json?q=christmas+tree` 200: 10 products with title, url, price, available |
+| crocus.co.uk | Allow / | sitemap index 200, `products-sitemap.xml` 200, 400+ product URLs | product page 200 but no JSON-LD in the HTML head, so price has to come from the page text or a per-site pattern |
+| squiresgardencentres.co.uk | Allow / | sitemap index 200, 29 maps (plant_finder-sitemap1..15, categories) | `/?s=...&post_type=product` returns 200 HTML with no product links and no price in it: JS-rendered or a different route |
+| britishgardencentres.com | Allow / | sitemap index 200, 15 maps | readable catalogue list |
+| dobbies.com | Allow / | sitemaps listed in robots | `/products.json` and `/search/suggest.json` both 403 (Cloudflare); the reader is the only route |
+| bents.co.uk | Allow / | no sitemap in robots | search endpoint 404; needs the site's own search or sitemap discovery |
+
+So: two of six hand over their whole catalogue as JSON, most of the rest expose sitemaps, and the site's own
+search box is the least reliable route of the three (half don't answer in HTML). That decides the order.
+
+**The ladder, per target, cheapest first:**
+
+1. **The platform's own feed.** Shopify: `/products.json?limit=250&page=N`, 200 products a request. Titles,
+   handles, variants, prices, SKUs, availability, compare-at price. A daily refresh of a 2,000-product shop is
+   ~10 requests. Variants stop being a matching problem: they are already grouped under the parent product.
+2. **The sitemap.** Fetch robots.txt, follow sitemap_index.xml, pick the product maps, store the URL list.
+   Fetching title and price for every URL is the expensive step, so the index is built once and refreshed
+   weekly (compare the URL list, fetch only new ones). Prices come from JSON-LD where the page has it, else
+   from a pattern.
+3. **The site's own search**, as the fallback for "this product is not in my index": a per-target URL template
+   (`?q={q}`, `/search?q={q}`, `/search/suggest.json?q={q}`), parsed into candidates, through the reader when
+   the page is JS.
+
+**Matching is local and scored, not magic.** Normalise names (case, punctuation, sizes, pack counts, colour
+words), require the numeric tokens to agree (2L vs 3L is a different product), score candidates by token
+overlap, boost an exact SKU/EAN, then take either a single result above a threshold or the top three shown to a
+person. If nothing clears the bar: the row is recorded as **not found** and retried on the weekly refresh,
+never guessed. A variant is chosen by matching the option against the CSV (size, colour, pack); otherwise the
+default or cheapest variant is recorded, with a note saying which one.
+
+**One human click removes most of the risk.** Each automatic match is shown once as "we think this is your
+product: title, URL, price" with accept or replace-by-URL. Accepted pairs become ordinary per-URL price watches
+and never need matching again; rejected ones are re-searched, not re-guessed. The client's buyers usually know
+the URLs anyway, so the CSV can carry a URL column that skips the whole search.
+
+**Keeping it alive.** Weekly: refresh the target indexes, retry not-found rows, re-match any watched URL that
+starts returning 404. Per sweep: the price pattern on pinned URLs only, so the marginal cost of the whole
+feature is one number per pinned pair, not a search.
