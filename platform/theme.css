@@ -45,24 +45,34 @@ header.bar a:hover{color:var(--ink);border-bottom:none}
 header.bar .who{color:var(--muted);font-size:.9rem}
 /* the bar's one-line search. A boxed input next to a boxed button read as two more nav chips and pushed
    the row around; this is one pill with a magnifier in it, quiet until you touch it, and Enter submits
-   (the button is there for keyboards and screen readers but not drawn). */
-form.barfind{position:relative;display:inline-flex;align-items:center;gap:.45rem;align-self:center;
-  margin-left:.7rem;padding:.14rem .62rem .14rem .52rem;border:1px solid rgba(190,207,224,.14);
+   (the button is there for keyboards and screen readers but not drawn).
+
+   Two alignment details, both learned the hard way from a screenshot:
+   1. Baseline, not centre. The bar's other items are text; centring the pill in the flex line put its
+      middle where the nav text's middle is not, so it floated a few pixels high. Baseline alignment puts
+      the words "search" and "Overview" on the same line, which is the only alignment that survives a
+      change of font size.
+   2. The magnifier is a background image on the input, not an <svg> element. An inline-flex box aligns to
+      the baseline of its first item, and a replaced element like <svg> has its bottom edge as a baseline,
+      so an icon first in the pill would drag the whole pill back up. As a background it contributes no
+      baseline at all and the input's text decides. */
+form.barfind{position:relative;display:inline-flex;align-items:center;align-self:baseline;
+  margin-left:.7rem;padding:.1rem .7rem .1rem .52rem;border:1px solid rgba(190,207,224,.14);
   border-radius:999px;background:rgba(4,7,11,.42);
   transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
 form.barfind:hover{border-color:rgba(190,207,224,.26)}
 form.barfind:focus-within{border-color:rgba(238,141,115,.55);background:rgba(217,97,76,.07);
   box-shadow:0 0 0 3px rgba(217,97,76,.08)}
-form.barfind svg{flex:none;color:var(--ember-soft);opacity:.55;transition:opacity .16s ease}
-form.barfind:focus-within svg{opacity:1}
-form.barfind input{width:4.6rem;padding:.3rem 0;border:0;border-radius:0;background:none;
-  font:inherit;font-size:.82rem;line-height:1.3;color:var(--ink);
-  transition:width .18s ease}
+form.barfind input{width:4.6rem;padding:.34rem 0 .34rem 1.1rem;border:0;border-radius:0;
+  font:inherit;font-size:.82rem;line-height:1.25;color:var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='13' height='13' fill='none' stroke='%23ee8d73' stroke-opacity='.6' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center;
+  background-size:13px 13px;transition:width .18s ease,opacity .16s ease}
+form.barfind:focus-within input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='13' height='13' fill='none' stroke='%23ee8d73' stroke-opacity='1' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.4'/%3E%3Cpath d='M10.4 10.4 14 14' stroke-linecap='round'/%3E%3C/svg%3E")}
 form.barfind input:focus{outline:none;border:0;width:9.5rem}
 form.barfind input::placeholder{color:var(--muted);opacity:.8;letter-spacing:.02em}
 form.barfind button.onlysr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;border:0;
   overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (max-width:44rem){form.barfind input{width:3.2rem}form.barfind input:focus{width:6.5rem}}
+@media (max-width:44rem){form.barfind input{width:3.2rem}form.barfind input:focus{width:6.6rem}}
+
 header.bar button.quiet{background:none;border:none;color:var(--muted);font:inherit;font-size:.9rem;
   padding:0;cursor:pointer;border-bottom:1px solid rgba(119,134,154,.35)}
 header.bar button.quiet:hover{color:var(--ink)}

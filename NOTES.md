@@ -756,3 +756,11 @@ moving. Enter submits; the submit button still exists for keyboard and screen re
 No browser is installed on this host, so this one is design by reading rather than design by looking. If the
 pill feels wrong, the two cheap variants are (a) no border at all until hover, (b) magnifier only, expanding
 to a field on click.
+
+**Baseline, and an icon that is not an element.** A screenshot showed the pill's middle a few pixels above
+the nav text's middle, because `align-self: center` centres it in the flex line, not in the text. The first
+repair (`align-self: baseline`) would have made it worse: an inline-flex box takes its baseline from its
+first item, and a replaced element like `<svg>` uses its bottom edge, so the magnifier first in the pill
+would have dragged it up again. The magnifier is now a background image on the input, where it has no
+baseline to contribute, and the input's own text sits on the same line as "Overview". That is the third
+time this bar has been fixed by removing a thing rather than by adjusting a number.
