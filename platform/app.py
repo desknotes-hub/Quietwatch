@@ -178,8 +178,11 @@ def page(title, body, user=None, nav=True, here=None):
         # search from wherever you are: the one thing you want when you half-remember a phrase and cannot
         # remember which watch said it
         links += ('<form method=get action="/search" class="barfind" role="search">'
-                  '<input name=q placeholder="find" aria-label="Search changes, requests and notes">'
-                  '<button class="quiet">Find</button></form>')
+                  '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" '
+                  'stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/>'
+                  '<path d="M10.4 10.4 14 14" stroke-linecap="round"/></svg>'
+                  '<input name=q placeholder="search" aria-label="Search changes, requests and notes">'
+                  '<button class="onlysr">Search</button></form>')
     right = ""
     if user:
         right = (f'<span class="who">{html.escape(user["username"])}</span>'
