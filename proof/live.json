@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-22T23:30:01Z",
- "sweeps": 246,
- "changes": 387,
+ "generated": "2026-12-23T00:10:01Z",
+ "sweeps": 250,
+ "changes": 394,
  "pages": 6,
- "last": "00:30",
+ "last": "01:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "00:30",
-   "text": "1 sent, 110 held",
+   "at": "01:10",
+   "text": "101 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "00:30",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "28 sent",
+   "state": "hot"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "00:30",
-   "text": "4 sent, 16 held",
+   "at": "01:10",
+   "text": "4 sent, 77 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "00:30",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "23 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "00:30",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "00:30",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1426,
- "sent": 1244,
- "armed": "nothing sent since 00:30",
+ "checks": 1450,
+ "sent": 1299,
+ "armed": "nothing sent since 01:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "00:30",
-  "line": "\"position\": \"Engineering Manager, Architecture Engineering\",",
+  "src": "GOV.UK announcements",
+  "at": "01:10",
+  "line": "141,910 results",
   "sent": true,
-  "note": "20 lines came and went that hour. one matched the filter."
+  "note": "23 lines came and went that hour. one matched the filter."
  }
 }
