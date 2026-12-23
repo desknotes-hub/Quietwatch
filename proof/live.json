@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T09:10:02Z",
- "sweeps": 304,
- "changes": 469,
+ "generated": "2026-12-23T10:10:01Z",
+ "sweeps": 310,
+ "changes": 483,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "1 sent, 88 held",
+   "at": "11:10",
+   "text": "84 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "11:10",
+   "text": "8 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1774,
- "sent": 1329,
- "armed": "nothing sent since 10:10",
+ "checks": 1810,
+ "sent": 1505,
+ "armed": "nothing sent since 11:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "10:10",
-  "line": "Show HN: Random Earth \u2013 Spin the globe and zoom in on a random place on Earth",
+  "src": "GOV.UK announcements",
+  "at": "11:10",
+  "line": "141,912 results",
   "sent": true,
-  "note": "89 lines came and went that hour. one matched the filter."
+  "note": "8 lines came and went that hour. one matched the filter."
  }
 }
