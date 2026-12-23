@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T07:10:01Z",
- "sweeps": 292,
- "changes": 455,
+ "generated": "2026-12-23T08:10:02Z",
+ "sweeps": 298,
+ "changes": 463,
  "pages": 6,
- "last": "08:10",
+ "last": "09:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "08:10",
-   "text": "85 held back",
+   "at": "09:10",
+   "text": "1 sent, 96 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "08:10",
+   "at": "09:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "08:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "09:10",
+   "text": "4 sent, 19 held",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "08:10",
+   "at": "09:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "08:10",
+   "at": "09:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "08:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "09:10",
+   "text": "4 sent, 13 held",
+   "state": "hot"
   }
  ],
- "checks": 1702,
- "sent": 1318,
- "armed": "nothing sent since 04:50",
+ "checks": 1738,
+ "sent": 1327,
+ "armed": "nothing sent since 09:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "04:50",
-  "line": "\"description\": \"<p>NVIDIA has been transforming computer graphics, PC gaming, and accelerated computing for more than 25 years. It\\u00e2\\u0080\\u0099s a unique legacy of innovation that\\u00e2\\u0080\\u0099s fueled by great technology\\u00e2\\u0080\\u0094and amazing people. Today, we\\u00e2\\u0080\\u0099re tapping into the unlimited potential of AI to define the next era of computing. An era in which our GPU acts as the brains of computers, robots, and self-driving cars that can understand the world. Doing what\\u00e2\\u0080\\u0099s never been done before takes vision, innovation, and the world\\u00e2\\u0080\\u0099s best talent. As an NVIDIAN, you\\u00e2\\u0080\\u0099ll be immersed in a diverse, supportive environment where everyone is inspired to do their best work. Come join the team and see how you can make a lasting impact on the world.</p><br /><p>At NVIDIA, we're not just transforming the world of computer graphics and AI; we're setting the stage for the future of autonomous driving. As a Lead Safety Architect, you will be at the forefront of our autonomous vehicle technology, ensuring its safety at scale. You will collaborate with the most innovative engineers and technologists to integrate safety measures into our latest DRIVE products. This role is paramount in achieving and exceeding NVIDIA's high safety standards, making your work both exciting and impactful!</p><br /><p><b>What you'll be doing:</b></p><ul><li>Leading multi-functional initiatives to define safety architecture and requirements for autonomous vehicles.</li><li>Delivering safety concepts and analysis to enable continuous and safe software deliveries.</li><li>Defining and improving safety metrics in collaboration with experts in perception, AI, motion planning, and safety architecture.</li><li>Improving processes and tools for safety analysis and data-driven evaluation.</li><li>Sharing safety analysis and readiness results with colleagues and management.</li></ul><br /><p><b>What we need to see:</b></p><ul><li>MS or higher in Computer Science, Robotics, or equivalent experience.</li><li>8+ years of relevant industry experience.</li><li>A structured approach to systems and software development.</li><li>Proven record of successfully leading multi-functional efforts in architecture, development, or verification.</li><li>Excellent analytical and problem-solving skills.</li><li>Strong written and verbal communication skills.</li></ul><br /><p><b>Ways to Stand Out from the crowd:</b></p><ul><li>ADAS or autonomous vehicle systems or Machine learning and Robotics experience</li><li>Knowledge and experience in Data science and statistics</li><li>Worked in V&amp;V of safety-critical systems</li><li>Knowledge of Sensor technologies, e.g. radar, lidar, camera</li><li>Experience with system safety methodologies &amp; practices (FMEA, FTA, STPA,..) and safety standards (ISO 26262, IEC 61508, UL4600, ISO21448, ISO 8800..)</li></ul><br /><p>#AutonomousVehicles</p><p></p><p></p>Your base salary will be determined based on your location, experience, and other objective job-related factors. The expected base salary ranges for this position are:<br />187,500 USD \\u00e2\\u0080\\u0093 364,000 USD for Level 4; and 232,500 USD \\u00e2\\u0080\\u0093 442,000 USD for Level 5.<div><div><div><div><div><div><div><p></p><p><span>You will also be eligible for equity and <a href=\\\"https://www.nvidia.com/en-us/benefits/\\\">benefits</a>.</span></p><p></p></div></div></div></div></div></div></div>Applications for this job will be accepted at least until December 25, 2026.<p></p><p>This posting is for an existing vacancy.\\u00c2\\u00a0</p><p>NVIDIA uses AI tools in its recruiting processes.</p><p></p>NVIDIA is committed to fostering an inclusive work environment and proud to be an equal opportunity employer. As we highly value diversity in our current and future employees, we do not discriminate (including in our hiring and promotion practices) on the basis of race, religion, color, national origin, gender, gender expression, sexual orientation, age, marital status, veteran status, disability status or any other characteristic protected by law.<p></p><p></p><br/><br/>Please mention the word **PROPERLY** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "src": "Companies House filings",
+  "at": "09:10",
+  "line": "Clarification hmrc - confirmation received that approrate duty that has been paid on this transaction.",
   "sent": true,
-  "note": "18 lines came and went that hour. one matched the filter."
+  "note": "17 lines came and went that hour. one matched the filter."
  }
 }
