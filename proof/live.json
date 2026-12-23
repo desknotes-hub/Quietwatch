@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T00:10:01Z",
- "sweeps": 250,
- "changes": 394,
+ "generated": "2026-12-23T01:10:01Z",
+ "sweeps": 256,
+ "changes": 403,
  "pages": 6,
- "last": "01:10",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:10",
-   "text": "101 held back",
+   "at": "02:10",
+   "text": "84 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:10",
-   "text": "28 sent",
-   "state": "hot"
+   "at": "02:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:10",
-   "text": "4 sent, 77 held",
+   "at": "02:10",
+   "text": "3 sent, 18 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:10",
-   "text": "23 sent",
-   "state": "hot"
+   "at": "02:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1450,
- "sent": 1299,
- "armed": "nothing sent since 01:10",
+ "checks": 1486,
+ "sent": 1304,
+ "armed": "nothing sent since 02:10",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "01:10",
-  "line": "141,910 results",
+  "src": "RemoteOK job feed",
+  "at": "02:10",
+  "line": "\"position\": \"Staff Software Engineer - Procurement Integrations\",",
   "sent": true,
-  "note": "23 lines came and went that hour. one matched the filter."
+  "note": "21 lines came and went that hour. one matched the filter."
  }
 }
