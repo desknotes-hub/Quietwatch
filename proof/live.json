@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T20:10:01Z",
- "sweeps": 370,
- "changes": 587,
+ "generated": "2026-12-23T21:10:01Z",
+ "sweeps": 376,
+ "changes": 597,
  "pages": 6,
- "last": "21:10",
+ "last": "22:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "21:10",
-   "text": "70 held back",
+   "at": "22:10",
+   "text": "92 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "21:10",
-   "text": "2 held back",
+   "at": "22:10",
+   "text": "4 sent, 17 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "21:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "22:10",
+   "text": "12 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2170,
- "sent": 1866,
- "armed": "nothing sent since 20:50",
+ "checks": 2206,
+ "sent": 1883,
+ "armed": "nothing sent since 22:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "20:50",
-  "line": "\"description\": \"What Makes Cloudbeds Unique\\nAt Cloudbeds, we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solutions that solve hoteliers' biggest challenges. Since our founding in 2012, we've continually been recognized for excellence, most recently earning top honors at the 2026 HotelTechAwards for Best Hotel Management Software and landing on Deloitte's Technology Fast 500 again, but we're just getting started.\\nHow You'll Make an Impact:\\nAs the Advanced Support Lead for NORAM, you'll lead a team of Advanced Support Specialists who resolve Cloudbeds' most complex technical, integrations and product issues, while staying hands-on yourself. You'll make sure the team covers North American hours with the right expertise, that high-priority customers get fast, thorough investigations, and that what the team learns flows back into Product, Engineering and the rest of Customer Success so the same issues stop coming back. Your hospitality background lets you read the business impact behind a technical failure and set priorities that protect our customers.\\nOur Advanced Support Team:\\nAdvanced Support is Cloudbeds' specialist resolver group for complex integrations and pr<br/><br/>Please mention the word **HARMONIOUS** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "src": "GOV.UK announcements",
+  "at": "22:10",
+  "line": "141,932 results",
   "sent": true,
-  "note": "19 lines came and went that hour. one matched the filter."
+  "note": "12 lines came and went that hour. one matched the filter."
  }
 }
