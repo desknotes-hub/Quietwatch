@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T11:10:02Z",
- "sweeps": 316,
- "changes": 495,
+ "generated": "2026-12-23T12:10:01Z",
+ "sweeps": 322,
+ "changes": 504,
  "pages": 6,
- "last": "12:10",
+ "last": "13:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "12:10",
-   "text": "81 held back",
+   "at": "13:10",
+   "text": "1 sent, 110 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "12:10",
-   "text": "0 held back",
-   "state": "hot"
+   "at": "13:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1846,
- "sent": 1566,
- "armed": "nothing sent since 11:50",
+ "checks": 1882,
+ "sent": 1614,
+ "armed": "nothing sent since 13:10",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "11:50",
-  "line": "141,915 results",
+  "src": "Hacker News front page",
+  "at": "13:10",
+  "line": "Show HN: Rarewords \u2013 How rare is your voacbulary?",
   "sent": true,
-  "note": "12 lines came and went that hour. one matched the filter."
+  "note": "111 lines came and went that hour. one matched the filter."
  }
 }
