@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T08:10:02Z",
- "sweeps": 298,
- "changes": 463,
+ "generated": "2026-12-23T09:10:02Z",
+ "sweeps": 304,
+ "changes": 469,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "1 sent, 96 held",
+   "at": "10:10",
+   "text": "1 sent, 88 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
-   "text": "4 sent, 19 held",
-   "state": "hot"
+   "at": "10:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
-   "text": "4 sent, 13 held",
-   "state": "hot"
+   "at": "10:10",
+   "text": "quiet",
+   "state": "ok"
   }
  ],
- "checks": 1738,
- "sent": 1327,
- "armed": "nothing sent since 09:10",
+ "checks": 1774,
+ "sent": 1329,
+ "armed": "nothing sent since 10:10",
  "catch": {
-  "src": "Companies House filings",
-  "at": "09:10",
-  "line": "Clarification hmrc - confirmation received that approrate duty that has been paid on this transaction.",
+  "src": "Hacker News front page",
+  "at": "10:10",
+  "line": "Show HN: Random Earth \u2013 Spin the globe and zoom in on a random place on Earth",
   "sent": true,
-  "note": "17 lines came and went that hour. one matched the filter."
+  "note": "89 lines came and went that hour. one matched the filter."
  }
 }
