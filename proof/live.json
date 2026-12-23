@@ -1,60 +1,60 @@
 {
- "generated": "2026-12-23T19:10:01Z",
- "sweeps": 364,
- "changes": 578,
+ "generated": "2026-12-23T20:10:01Z",
+ "sweeps": 370,
+ "changes": 587,
  "pages": 6,
- "last": "20:10",
+ "last": "21:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:10",
-   "text": "95 held back",
+   "at": "21:10",
+   "text": "70 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:10",
-   "text": "1 sent, 18 held",
+   "at": "21:10",
+   "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2134,
- "sent": 1864,
- "armed": "nothing sent since 20:10",
+ "checks": 2170,
+ "sent": 1866,
+ "armed": "nothing sent since 20:50",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "20:10",
-  "line": "\"description\": \"<p><b>About the Job</b></p><br /><p>Red Hat\\u00e2\\u0080\\u0099s Global Sales Go-To-Market (GTM) team is looking for a high-impact Senior Data Scientist to bridge the gap between complex data architecture and executive strategy. This isn\\u00e2\\u0080\\u0099t a \\\"maintenance\\\" role\\u00e2\\u0080\\u0094you will be an architect of change, leveraging AI, advanced statistics, and a builder\\u00e2\\u0080\\u0099s mindset to reinvent how we handle quotas, incentives, and sales capacity.</p><p>We need a hybrid talent: someone with the technical depth to code automated pipelines from scratch and the business savvy to translate those results into a \\\"digestible story\\\" for executive leadership.</p><br /><p><b>What You Will Do</b></p><br /><ul><li>Architect from Scratch: Design and deploy end-to-end automated processes for the quota and incentive lifecycle, ensuring bulletproof data validation.</li><li>Scale AI Integration: Use advanced prompt engineering and LLM tools to accelerate development, audit code, and eliminate manual workflows.</li><li>Master the Pipeline: Extract and enrich massive datasets from Snowflake and GitHub, ensuring data integrity across complex logic layers.</li><li>Tell the Story: Translate highly technical outputs into strategic recommendations. You will present key performance metrics directly to executive leadership.</li><li>Solve the \\\"Puzzle\\\": Apply predictive modeling and pattern recognition to evaluate sales coverage and optimize customer engagement at scale.</li></ul><br /><p><b>What You Will Bring</b></p><br /><ul><li>Programming: Mastery of Python (Pandas, Google Cloud libraries) and SQL (Snowflake/DBeaver).</li><li>AI Fluency: You treat AI as a primary collaborator, using prompt engineering to increase your velocity.</li><li>Statistics: Deep knowledge of regression, simulation, scenario analysis, clustering, and decision trees.</li><li>Data Ops: Experience with GitHub workflows and building \\\"self-healing\\\" scripts to prevent recurring data errors.</li><li>Visualization: Ability to build impactful narratives in Tableau, Google Sheets, and Salesforce CRMA.</li><li>Experience: 10+ years of professional experience manipulating large datasets and building production-grade statistical models.</li><li>Mindset: You thrive in \\\"barely tested\\\" environments and high-pressure situations where the logic hasn't been defined yet.</li><li>Business Acumen: A background in Sales Operations, Finance, or GTM strategy within the tech industry is highly preferred.</li><li>Process Engineering: You don\\u00e2\\u0080\\u0099t just find errors; you build the automation to ensure they never happen again.</li><li>Education: Bachelor\\u00e2\\u0080\\u0099s degree in Statistics, Mathematics, Computer Science, or a related quantitative field.</li></ul><br /><p><b>Why Join Red Hat?</b></p><br /><p>You won't be a cog in a machine. You will be reinventing the machine itself. We offer a high-visibility environment where your work has a direct, measurable impact on Red Hat\\u00e2\\u0080\\u0099s global revenue. If you are naturally curious and love solving puzzles with real-world financial stakes, this is your next move.</p><br /><br /><br /><p>#LI-HM1</p><p></p><p></p>The salary range for this position is $123,130.00 - $203,100.00. Actual offer will be based on your qualifications.<p></p><p><b>Pay Transparency</b></p><p>Red Hat determines compensation based on several factors including but not limited to job location, experience, applicable skills and training, external market value, and internal pay equity. Annual salary is one component of Red Hat\\u00e2\\u0080\\u0099s compensation package. This position may also be eligible for bonus, commission, and/or equity. For positions with Remote-US locations, the actual salary range for the position may differ based on location but will be commensurate with job duties and relevant work experience.\\u00c2\\u00a0</p><p></p><p><b>About Red Hat</b></p><p><a href=\\\"https://www.redhat.com/\\\"><u>Red Hat</u></a><span> is the world\\u00e2\\u0080\\u0099s leading provider of enterprise</span><a href=\\\"https://www.redhat.com/en/about/open-source\\\"><span> </span><u>open source</u></a><span> software solutions, using a community-powered approach to deliver high-performing Linux, cloud, container, and Kubernetes technologies. Spread across 40+ countries, our associates work flexibly across work environments, from in-office, to office-flex, to fully remote, depending on the requirements of their role. Red Hatters are encouraged to bring their best ideas, no matter their title or tenure. We're a leader in open source because of our open and inclusive environment. We hire creative, passionate people ready to contribute their ideas, help solve complex problems, and make an impact.</span></p><p></p><p><b>Benefits</b><br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Comprehensive medical, dental, and vision coverage<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Flexible Spending Account - healthcare and dependent care<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Health Savings Account - high deductible medical plan<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Retirement 401(k) with employer match<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Paid time off and holidays<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Paid parental leave plans for all new parents<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Leave benefits including disability, paid family medical leave, and paid military leave<br />\\u00e2\\u0097\\u008f\\u00c2\\u00a0\\u00c2\\u00a0 \\u00c2\\u00a0Additional benefits including employee stock purchase plan, family planning reimbursement, tuition reimbursement, transportation expense account, employee assistance program, and more!\\u00c2\\u00a0</p><p></p><p><b>Note:</b> These benefits are only applicable to full time, permanent associates at Red Hat located in the United States.\\u00c2\\u00a0</p><p></p><p><b>Inclusion at Red Hat</b><br />Red Hat\\u00e2\\u0080\\u0099s culture is built on the open source principles of transparency, collaboration, and inclusion, where the best ideas can come from anywhere and anyone. When this is realized, it empowers people from different backgrounds, perspectives, and experiences to come together to share ideas, challenge the status quo, and drive innovation. Our aspiration is that everyone experiences this culture with equal opportunity and access, and that all voices are not only heard but also celebrated. We hope you will join our celebration, and we welcome and encourage applicants from all the beautiful dimensions that compose our global village.</p><p></p><p><b>Equal Opportunity Policy (EEO)</b><br />Red Hat is proud to be an equal opportunity workplace and an affirmative action employer. We review applications for employment without regard to their race, color, religion, sex, sexual orientation, gender identity, national origin, ancestry, citizenship, age, veteran status, genetic information, physical or mental disability, medical condition, marital status, or any other basis prohibited by law.</p><h3><br />Red Hat does not seek or accept unsolicited resumes or CVs from recruitment agencies. We are not responsible for, and will not pay, any fees, commissions, or any other payment related to unsolicited resumes or CVs except as required in a written contract between Red Hat and the recruitment agency or party requesting payment of a fee.</h3><p></p><h3>Red Hat supports individuals with disabilities and provides reasonable accommodations to job applicants. If you need assistance completing our online job application, email <span><a href=\\\"mailto:application-assistance@redhat.com\\\"><span><span><span><span><span><span><span><span><span><span>application-assistance@redhat.com</span></span></span></span></span></span></span></span></span></span></a>.</span> General inquiries, such as those regarding the status of a job application, will not receive a reply.\\u00c2\\u00a0</h3><br/><br/>Please mention the word **CONGRATULATORY** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "at": "20:50",
+  "line": "\"description\": \"What Makes Cloudbeds Unique\\nAt Cloudbeds, we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solutions that solve hoteliers' biggest challenges. Since our founding in 2012, we've continually been recognized for excellence, most recently earning top honors at the 2026 HotelTechAwards for Best Hotel Management Software and landing on Deloitte's Technology Fast 500 again, but we're just getting started.\\nHow You'll Make an Impact:\\nAs the Advanced Support Lead for NORAM, you'll lead a team of Advanced Support Specialists who resolve Cloudbeds' most complex technical, integrations and product issues, while staying hands-on yourself. You'll make sure the team covers North American hours with the right expertise, that high-priority customers get fast, thorough investigations, and that what the team learns flows back into Product, Engineering and the rest of Customer Success so the same issues stop coming back. Your hospitality background lets you read the business impact behind a technical failure and set priorities that protect our customers.\\nOur Advanced Support Team:\\nAdvanced Support is Cloudbeds' specialist resolver group for complex integrations and pr<br/><br/>Please mention the word **HARMONIOUS** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
   "note": "19 lines came and went that hour. one matched the filter."
  }
