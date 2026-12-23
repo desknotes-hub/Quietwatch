@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T15:10:01Z",
- "sweeps": 340,
- "changes": 536,
+ "generated": "2026-12-23T16:10:01Z",
+ "sweeps": 346,
+ "changes": 548,
  "pages": 6,
- "last": "16:10",
+ "last": "17:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "16:10",
-   "text": "93 held back",
+   "at": "17:10",
+   "text": "92 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "16:10",
+   "at": "17:10",
    "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "16:10",
-   "text": "16 sent",
-   "state": "hot"
+   "at": "17:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1990,
- "sent": 1773,
- "armed": "nothing sent since 16:10",
+ "checks": 2026,
+ "sent": 1810,
+ "armed": "nothing sent since 16:30",
  "catch": {
   "src": "GOV.UK announcements",
-  "at": "16:10",
-  "line": "141,926 results",
+  "at": "16:30",
+  "line": "141,928 results",
   "sent": true,
-  "note": "16 lines came and went that hour. one matched the filter."
+  "note": "12 lines came and went that hour. one matched the filter."
  }
 }
