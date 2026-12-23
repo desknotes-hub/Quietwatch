@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-23T01:10:01Z",
- "sweeps": 256,
- "changes": 403,
+ "generated": "2026-12-23T02:10:01Z",
+ "sweeps": 262,
+ "changes": 412,
  "pages": 6,
- "last": "02:10",
+ "last": "03:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "02:10",
+   "at": "03:10",
    "text": "84 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "02:10",
-   "text": "3 sent, 18 held",
+   "at": "03:10",
+   "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 1486,
- "sent": 1304,
- "armed": "nothing sent since 02:10",
+ "checks": 1522,
+ "sent": 1310,
+ "armed": "nothing sent since 03:00",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "02:10",
-  "line": "\"position\": \"Staff Software Engineer - Procurement Integrations\",",
+  "src": "Hacker News front page",
+  "at": "03:00",
+  "line": "Show HN: 10s offline scanner for secrets leaked into Cursor&#x2F;Claude Code logs",
   "sent": true,
-  "note": "21 lines came and went that hour. one matched the filter."
+  "note": "85 lines came and went that hour. one matched the filter."
  }
 }
