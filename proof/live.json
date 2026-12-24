@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T09:10:02Z",
- "sweeps": 448,
- "changes": 702,
+ "generated": "2026-12-24T10:10:01Z",
+ "sweeps": 454,
+ "changes": 710,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "78 held back",
+   "at": "11:10",
+   "text": "83 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
-   "text": "9 sent",
-   "state": "hot"
+   "at": "11:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2638,
- "sent": 2021,
- "armed": "nothing sent since 10:10",
+ "checks": 2674,
+ "sent": 2079,
+ "armed": "nothing sent since 11:00",
  "catch": {
-  "src": "GOV.UK statistics list",
-  "at": "10:10",
-  "line": "Unclaimed estates list",
+  "src": "GOV.UK announcements",
+  "at": "11:00",
+  "line": "141,936 results",
   "sent": true,
-  "note": "9 lines came and went that hour. one matched the filter."
+  "note": "12 lines came and went that hour. one matched the filter."
  }
 }
