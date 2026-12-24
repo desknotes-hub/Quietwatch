@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T14:10:02Z",
- "sweeps": 478,
- "changes": 745,
+ "generated": "2026-12-24T15:10:01Z",
+ "sweeps": 484,
+ "changes": 754,
  "pages": 6,
- "last": "15:10",
+ "last": "16:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "15:10",
-   "text": "93 held back",
+   "at": "16:10",
+   "text": "86 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "15:10",
-   "text": "115 sent",
-   "state": "hot"
-  },
-  {
-   "id": "remoteok",
-   "name": "RemoteOK feed",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
+   "id": "remoteok",
+   "name": "RemoteOK feed",
+   "at": "16:10",
+   "text": "1 sent, 17 held",
+   "state": "hot"
+  },
+  {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "15:10",
-   "text": "4 sent",
-   "state": "hot"
+   "at": "16:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2818,
- "sent": 2254,
- "armed": "nothing sent since 15:10",
+ "checks": 2854,
+ "sent": 2267,
+ "armed": "nothing sent since 16:10",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "15:10",
-  "line": "Latest weekly winter virus surveillance data",
+  "src": "RemoteOK job feed",
+  "at": "16:10",
+  "line": "\"description\": \"<p></p><p><b><span>What success looks like in this role: </span></b></p><p></p><p>Unisys is a global technology solutions company that powers breakthroughs for the world\\u00e2\\u0080\\u0099s leading organizations. We specialize in delivering secure, cutting-edge digital platforms, cloud and infrastructure services, enterprise computing, and business process solutions.</p><br /><p>With a legacy of innovation and a forward-thinking mindset, Unisys helps clients across industries\\u00e2\\u0080\\u0094from government to financial services\\u00e2\\u0080\\u0094transform their operations and achieve mission-critical outcomes. Join us and be part of a team that\\u00e2\\u0080\\u0099s redefining what\\u00e2\\u0080\\u0099s possible through technology.<br /><br /><span>This role leads the learning function inside Culture &amp; Capability, which also covers culture, leadership development and design.\\u00c2\\u00a0</span></p><p><span>The team supports business units and functions that are mainly US-based, while most of the team sits in India. The POD Lead is the link between the two: shaping the strategy, owning the relationship with senior stakeholders, and making sure the India team delivers well.\\u00c2\\u00a0</span></p><p><span>The incoming leader will have the opportunity to shape the team's structure, priorities and ways of working with the Head of Culture &amp; Capability.\\u00c2\\u00a0</span></p><br /><p><span><b>Key responsibilities\\u00c2\\u00a0</b></span></p><p><span>The role splits roughly into strategy, hands-on delivery, business partnering and leading the team.\\u00c2\\u00a0</span></p><br /><p><span><b>Strategy</b>\\u00c2\\u00a0</span></p><ul><li><span>Define the learning and development strategy and roadmap, aligned to business priorities and the Culture &amp; Capability plan.\\u00c2\\u00a0</span></li></ul><ul><li><span>Set the approach for AI and digital skills, career development and the learning platforms, including Careerhub and Skillsoft.\\u00c2\\u00a0</span></li></ul><ul><li><span>Use data and business input to decide where learning investment goes and to show its impact.\\u00c2\\u00a0</span></li></ul><p><span><b>Hands-on delivery</b>\\u00c2\\u00a0</span></p><ul><li><span>Personally design, build and run programs and content alongside the team, not only direct them.\\u00c2\\u00a0</span></li></ul><ul><li><span>Own the quality of learning content and the learner experience.\\u00c2\\u00a0</span></li></ul><ul><li><span>Manage the learning platforms, vendors and budget.\\u00c2\\u00a0</span></li></ul><p><span><b>Business partnering</b>\\u00c2\\u00a0</span></p><ul><li><span>Build trusted relationships with business unit and function leaders to understand their capability needs.Direct the learning consultants who partner with ECS, CA&amp;I, DWS and the functions.\\u00c2\\u00a0</span></li></ul><ul><li><span>Work with the Culture, Leadership development and Design leads so the offer is joined up.\\u00c2\\u00a0</span></li></ul><p><span><b>Leading the team</b>\\u00c2\\u00a0</span></p><ul><li><span>Lead and develop the team of 10, including coaching, performance and career growth.\\u00c2\\u00a0</span></li></ul><ul><li><span>Agree priorities, intake and capacity so consultants, program leads and content developers work to one plan.\\u00c2\\u00a0</span></li></ul><ul><li><span>Run the team's rhythm across time zones, with clear overlap hours.\\u00c2\\u00a0</span></li></ul><p></p><p></p><p><b>You will be successful in this role if you have:</b></p><br /><p><span>The ideal candidate has led a learning function and still builds and delivers learning themselves.\\u00c2\\u00a0</span></p><p><span><b>Essential</b>\\u00c2\\u00a0</span></p><ul><li><span>Senior experience leading learning and development in a large organization, including setting strategy and scaling programs across a multi-functional workforce. Multi-national experience is advantageous.\\u00c2\\u00a0\\u00c2\\u00a0</span></li></ul><ul><li><span>A hands-on track record of designing and running learning programs, not only managing others who do.\\u00c2\\u00a0</span></li></ul><ul><li><span>Experience leading a team across locations and time zones, ideally including offshore or India-based teams.\\u00c2\\u00a0</span></li></ul><ul><li><span>Strong stakeholder skills, with credibility at senior levels in business units and functions.\\u00c2\\u00a0</span></li></ul><ul><li><span>Practical knowledge of learning platforms and content, and of using data to measure learning impact.\\u00c2\\u00a0</span></li></ul><ul><li><span>Clear written and spoken English, and comfort working with a team in a different time zone.\\u00c2\\u00a0</span></li></ul><p><span><b>Desirable</b>\\u00c2\\u00a0</span></p><ul><li><span>Experience building AI and digital skills programs.\\u00c2\\u00a0</span></li></ul><ul><li><span>Experience with Skillsoft or a comparable content platform, and with career development platforms.\\u00c2\\u00a0</span></li></ul><ul><li><span>Experience in technology services or consulting.\\u00c2\\u00a0</span></li></ul><ul><li><span>Experience restructuring or reshaping a learning team.\\u00c2\\u00a0</span></li></ul><br /><p><span><b>Location and ways of working\\u00c2\\u00a0</b></span></p><p><span>The role can be based in India, the US or Europe,</span></p><br /><p><span>#LI-MD1</span></p><p></p><p></p><p>Unisys is proud to be an equal opportunity employer that considers all qualified applicants without regard to age, caste, citizenship, color, disability, family medical history, family status, ethnicity, gender, gender expression, gender identity, genetic information, marital status, national origin, parental status, pregnancy, race, religion, sex, sexual orientation, transgender status, veteran status or any other category protected by law.</p><p></p><p>This commitment includes our efforts to provide for all those who seek to express interest in employment the opportunity to participate without barriers. If you are a US job seeker unable to review the job opportunities herein, or cannot otherwise complete your expression of interest, without additional assistance and would like to discuss a request for reasonable accommodation, please contact our Global Recruiting organization at GlobalRecruiting@unisys.com or alternatively Toll Free: 888-560-1782 (Prompt 4). \\u00c2\\u00a0US job seekers can find more information about Unisys\\u00e2\\u0080\\u0099 \\u00c2\\u00a0<a href=\\\"https://www.unisys.com/siteassets/collateral/careers/eeo-2023.pdf\\\">EEO commitment here</a>.</p><br/><br/>Please mention the word **USEFUL** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "4 lines came and went that hour. one matched the filter."
+  "note": "18 lines came and went that hour. one matched the filter."
  }
 }
