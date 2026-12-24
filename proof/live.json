@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T18:10:01Z",
- "sweeps": 502,
- "changes": 780,
+ "generated": "2026-12-24T19:10:01Z",
+ "sweeps": 508,
+ "changes": 789,
  "pages": 6,
- "last": "19:10",
+ "last": "20:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "19:10",
-   "text": "2 sent, 113 held",
+   "at": "20:10",
+   "text": "1 sent, 81 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "19:10",
-   "text": "3 sent, 14 held",
+   "at": "20:10",
+   "text": "18 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2962,
- "sent": 2285,
- "armed": "nothing sent since 19:10",
+ "checks": 2998,
+ "sent": 2301,
+ "armed": "nothing sent since 20:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "19:10",
-  "line": "\"position\": \"Engineering Manager - Performance & Reliability\",",
+  "src": "Hacker News front page",
+  "at": "20:10",
+  "line": "Show HN: Elaris \u2013 A UX focused browser powered by Ladybird",
   "sent": true,
-  "note": "17 lines came and went that hour. one matched the filter."
+  "note": "82 lines came and went that hour. one matched the filter."
  }
 }
