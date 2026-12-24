@@ -1,60 +1,60 @@
 {
- "generated": "2026-12-24T20:10:01Z",
- "sweeps": 514,
- "changes": 797,
+ "generated": "2026-12-24T21:10:01Z",
+ "sweeps": 520,
+ "changes": 806,
  "pages": 6,
- "last": "21:10",
+ "last": "22:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "21:10",
-   "text": "76 held back",
+   "at": "22:10",
+   "text": "85 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "21:10",
-   "text": "5 sent, 11 held",
+   "at": "22:10",
+   "text": "16 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3034,
- "sent": 2310,
- "armed": "nothing sent since 21:10",
+ "checks": 3070,
+ "sent": 2311,
+ "armed": "nothing sent since 21:50",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "21:10",
-  "line": "\"description\": \"<h3><span><b>What You Can Expect</b></span></h3><p><span>As Head of Product &amp; Technology Finance, you will shape how Zoom invests more than $1B each year across product, engineering, security, DevOps and infrastructure. Day to day, you will partner with senior Product and Technology leaders on strategic plans, budgets, forecasts and analysis, and lead the Finance team that supports them. This role reports to the Corporate and Technology Divisional CFO. Candidates without 15+ years of experience in FP&amp;A, corporate strategy, management consulting or business operations, including 5+ years supporting a product or engineering organization, will not be a fit for this role. You will have room to keep learning, work across teams and turn complex numbers into clear decisions.<br /></span></p><h3><span><b>About the Team</b></span></h3><p><span>The Finance team supports Product, Engineering, Security and DevOps, the groups that build and run Zoom\\u00e2\\u0080\\u0099s platform. Together, they turn spend and investment data into insight that guides where Zoom invests. Their work helps leaders make confident decisions that support Zoom\\u00e2\\u0080\\u0099s growth and its customers.<br /></span></p><h3><span><b>Responsibilities</b></span></h3><ul><li><span>Lead and develop the Finance team that supports Product, Engineering, Security and DevOps</span></li><li><span>Partner with senior Product and Technology leaders as their trusted finance advisor while they build and execute strategy and business plans</span></li><li><span>Own planning for R&amp;D and technology spend, including headcount, opex, capex, and cloud, data center and AI infrastructure capacity</span></li><li><span>Collaborate with DevOps and Sourcing on vendor and contract decisions, including renewals, multi-year commitments and build-versus-buy tradeoffs</span></li><li><span>Build cost attribution and unit economics by product, including COGS, gross margin and R&amp;D as a percent of revenue</span></li><li><span>Prepare Board and Executive Management presentations with your business partners</span></li><li><span>Structure and evaluate business problems, design and implement actionable recommendations, and define and monitor KPIs</span></li><li><span>Improve planning processes, drive automation and streamline deliverables<br /></span></li></ul><h3><span><b>What We\\u00e2\\u0080\\u0099re Looking For</b></span></h3><ul><li><span>15+ years of experience in FP&amp;A, corporate strategy, management consulting or business operations, including 5+ years supporting a product or engineering organization; enterprise software and B2B or subscription finance preferred</span></li><li><span>Experience with cloud or infrastructure cost management, FinOps or COGS modeling preferred</span></li><li><span>Bachelor\\u00e2\\u0080\\u0099s degree in Finance, Accounting or Economics with strong knowledge of accounting principles, including software development cost capitalization; MBA preferred</span></li><li><span>Proven track record of recruiting, building and leading high performing teams, with the integrity and forethought to act transparently and consistently</span></li><li><span>Ability to work cross-functionally, influence at all levels and partner with executive management using strong business and financial acumen</span></li><li><span>Strong project management skills and the ability to multitask effectively in a fast-paced, quickly changing environment</span></li><li><span>Excellent communication skills, with the ability to distill complex issues to the points that matter, and experience with systems such as Anaplan, Oracle, Snowflake, or other BI tools</span></li></ul><p><b><br />Salary Range or On Target Earnings:</b></p>$184,300.00 - $403,200.00<p><br /><span>In addition to the base salary and/or OTE listed Zoom has a Total Direct Compensation philosophy that takes into consideration; base salary, bonus and equity value.<br /></span></p><p><br />Note: Starting pay will be based on a number of factors and commensurate with qualifications &amp; experience.</p><br /><p>We also have a location based compensation structure; \\u00c2\\u00a0there may be a different range for candidates in this and other locations</p><br /><p>At Zoom, we offer a window of at least 5 days for you to apply because we believe in giving you every opportunity. Below is the potential closing date, just in case you want to mark it on your calendar. We look forward to receiving your application!</p><p></p><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><p><span>Anticipated Position Close Date:</span></p></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>01/11/27<br /><p><b>Ways of Working</b><br />Our structured hybrid approach is centered around our offices and remote work environments. The work style of each role, Hybrid, Remote, or In-Person is indicated in the job description/posting.</p><br /><p><b>Benefits</b><br />As part of our award-winning workplace culture and commitment to delivering happiness, our benefits program offers a variety of perks, benefits, and options to help employees maintain their physical, mental, emotional, and financial health; support work-life balance; and contribute to their community in meaningful ways. Click <a href=\\\"https://careers.zoom.us/benefits\\\">Learn</a><a href=\\\"http://careers.zoom.us/benefits\\\"> </a>for more information.</p><br /><p><b>About Us</b><br />Zoomies help people stay connected so they can get more done together. We set out to build the best collaboration platform for the enterprise, and today help people communicate better with products like Zoom Contact Center, Zoom Phone, Zoom Events, Zoom Apps, Zoom Rooms, and Zoom Webinars.<br />We\\u00e2\\u0080\\u0099re problem-solvers, working at a fast pace to design solutions with our customers and users in mind. Find room to grow with opportunities to stretch your skills and advance your career in a collaborative, growth-focused environment.</p><p><br /><b>Our Commitment</b></p><p>At Zoom, we believe great work happens when people feel supported and empowered. We\\u00e2\\u0080\\u0099re committed to fair hiring practices that ensure every candidate is evaluated based on skills, experience, and potential. If you require an accommodation during the hiring process, let us know\\u00e2\\u0080\\u0094we\\u00e2\\u0080\\u0099re here to support you at every step.</p><p><br />If you need assistance navigating the interview process due to a medical disability, please submit an <a href=\\\"https://form.asana.com/?k=OIuqpO5Tv9XQTWp1bNYd8w&amp;d=1127274756253361\\\">Accommodations Request Form</a> and someone from our team will reach out soon. This form is solely for applicants who require an accommodation due to a qualifying medical disability. Non-accommodation-related requests, such as application follow-ups or technical issues, will not be addressed.</p><br /><p><span>Our interviews are supported by BrightHire, a tool that helps us create a consistent and thoughtful interview experience and may include recordings. Please refer to our </span><a href=\\\"https://www.zoom.com/en/trust/candidate-privacy-statement/\\\"><span><u>candidate privacy statement</u></span></a><span> for more information of how we use your data.</span></p><p></p><p></p>#LI-Remote<br/><br/>Please mention the word **STREAMLINED** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "at": "21:50",
+  "line": "\"description\": \"<p></p><p><b><span>What success looks like in this role: </span></b></p><p></p><p><b>Position Overview</b></p><p>We are seeking an experienced Associate Principal Engineer, Systems Administration to provide senior-level technical leadership and hands-on support for enterprise IBM z/OS mainframe environments.</p><p>This role is responsible for the administration, maintenance, troubleshooting, upgrades, and continuous improvement of business-critical mainframe infrastructure and associated software. The ideal candidate brings deep z/OS expertise, strong vendor software installation and lifecycle management experience, and the ability to independently resolve complex production issues while collaborating across technical teams, vendors, and client stakeholders</p><p><b>Key Responsibilities</b></p><ul><li>Administer and support IBM z/OS operating environments, system software, utilities, and supporting infrastructure.</li><li>Install, configure, patch, upgrade, and troubleshoot operating systems and third-party mainframe software.</li><li>Provide advanced Level 2 and Level 3 support for complex production incidents and problems.</li><li>Plan, test, document, and implement infrastructure changes, including implementation and rollback procedures.</li><li>Perform root cause analysis and implement corrective and preventive actions.</li><li>Support capacity, performance, backup, recovery, and disaster recovery activities.</li><li>Maintain technical procedures, operational runbooks, software inventories, and lifecycle plans.</li><li>Collaborate with application, database, security, operations, vendor, and client teams.</li></ul><p></p><p></p><p><b>You will be successful in this role if you have:</b></p><p><b>Required Qualifications</b></p><ul><li>Bachelor's degree in Computer Science, Information Technology, Engineering, or a related field, or equivalent education and experience.</li><li>8+ years of experience supporting enterprise mainframe environments.</li><li>Strong hands-on experience with IBM z/OS systems administration.</li><li>Experience installing, upgrading, maintaining, and troubleshooting enterprise software products.</li><li>Experience with incident, problem, change, and release management.</li><li>Knowledge of SMP/E, JCL, utilities, WLM, and ITSM tools such as ServiceNow.</li><li>Experience supporting disaster recovery testing and recovery operations.</li><li>Strong troubleshooting, documentation, communication, and collaboration skills.</li></ul><p><b>Preferred Qualifications</b></p><ul><li>ISPW administration and support experience strongly preferred.</li><li>Experience managing large, multi-vendor mainframe software portfolios.</li><li>Capacity and performance management experience.</li><li>DASD and tape management, backup and recovery, and disaster recovery experience.</li><li>Experience with technologies such as Control-M, Control-O, Control-R, IOA, Abend-AID, File-AID, Xpediter, IAM, FDR/FDRABR, HCD, RMM, z/OSMF, OMEGAMON, Connect:Direct, CMOD, Precisely, EMC Mainframe Enablers, Syncsort, SAS, or PKWARE SecureZIP.</li></ul><br /><p><b>Work Environment</b></p><p>This position supports business-critical environments with 24x7 operational requirements. Participation in on-call rotations, incident response, scheduled maintenance, and disaster recovery exercises may be required</p><br /><p>BA/BS degree and 6-8 years\\u00e2\\u0080\\u0099 relevant experience OR equivalent combination of education and experience</p><br /><p><i>Unisys offers an outstanding benefits package, featuring unlimited paid time off, a 401(k) plan, comprehensive healthcare, HSA matching, ongoing learning opportunities, and more! We\\u00e2\\u0080\\u0099re committed to supporting work-life balance and investing in your future success.</i></p><p><br /><i>At Unisys, we incorporate video interviews as a key part of our hiring process. This allows us to get to know you better and provide a more engaging and convenient interview experience. We appreciate your understanding and look forward to connecting with you virtually!</i></p><p></p><p></p><p>This role may require access to export-controlled commodities and technology. \\u00c2\\u00a0Therefore, to conform to U.S. export control regulations, applicant should be eligible for any required authorizations from the U.S. Government.</p><p></p><p>Unisys is proud to be an equal opportunity employer that considers all qualified applicants without regard to age, caste, citizenship, color, disability, family medical history, family status, ethnicity, gender, gender expression, gender identity, genetic information, marital status, national origin, parental status, pregnancy, race, religion, sex, sexual orientation, transgender status, veteran status or any other category protected by law.</p><p></p><p>This commitment includes our efforts to provide for all those who seek to express interest in employment the opportunity to participate without barriers. If you are a US job seeker unable to review the job opportunities herein, or cannot otherwise complete your expression of interest, without additional assistance and would like to discuss a request for reasonable accommodation, please contact our Global Recruiting organization at GlobalRecruiting@unisys.com or alternatively Toll Free: 888-560-1782 (Prompt 4). \\u00c2\\u00a0US job seekers can find more information about Unisys\\u00e2\\u0080\\u0099 \\u00c2\\u00a0<a href=\\\"https://www.unisys.com/siteassets/collateral/careers/eeo-2023.pdf\\\">EEO commitment here</a>.</p><br/><br/>Please mention the word **IMPROVE** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
   "note": "16 lines came and went that hour. one matched the filter."
  }
