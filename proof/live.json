@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T01:10:02Z",
- "sweeps": 400,
- "changes": 633,
+ "generated": "2026-12-24T02:10:01Z",
+ "sweeps": 406,
+ "changes": 642,
  "pages": 6,
- "last": "02:10",
+ "last": "03:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "02:10",
-   "text": "61 held back",
+   "at": "03:10",
+   "text": "77 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "02:10",
-   "text": "19 held back",
+   "at": "03:10",
+   "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "02:10",
+   "at": "03:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2350,
- "sent": 1914,
- "armed": "nothing sent since 01:50",
+ "checks": 2386,
+ "sent": 1915,
+ "armed": "nothing sent since 02:30",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "01:50",
-  "line": "\"position\": \"Staff Software Engineer - Backend\",",
+  "at": "02:30",
+  "line": "\"description\": \"<div><p>GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.</p>\\n<p>The same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is valued. Our high-performance culture is driven by our values\\u00c2\\u00a0and continuous knowledge exchange, enabling our team members to reach their full potential while collaborating with industry leaders to solve complex problems. <a href=\\\"https://www.youtube.com/watch?v=OuZIb5zszQI\\\">Co-create the future with us</a> as we build technology that transforms how the world develops software.</p>\\n<p>*<em>Fortune 500\\u00c2\\u00ae is a registered trademark of Fortune Media IP Limited, used under license. Claim based on GitLab data. Fortune 100 refers to the top 20% ranked companies in the 2025 Fortune 500 list, published in June 2025. Fortune and Fortune Media IP Limited are not affiliated with, and do not endorse products or services of GitLab.</em></p></div><p><strong>An overview of this role</strong></p>\\n<p>As a New Business Account Executive - West, you\\u00e2\\u0080\\u0099ll be at the forefront of GitLab\\u00e2\\u0080\\u0099s growth strategy, exclusively focused on acquiring new logos and expanding our market presence. You\\u00e2\\u0080\\u0099ll work with buyers at high-growth companies, navigating sales cycles while maintaining the high velocity of a true new business seller breaking into new accounts and building relationships from scratch.</p>\\n<p>This is a greenfield opportunity for someone who combines a strong ability to sell with a startup mentality. In this role, you\\u00e2\\u0080\\u0099ll sell innovation and change to net new customers, compressing decision cycles while building trust at the C-level. You\\u00e2\\u0080\\u0099ll own the entire sales cycle from initial outreach through close, building your own pipeline while collaborating with marketing and SDRs to maximize every opportunity. Your success will directly impact our company\\u00e2\\u0080\\u0099s growth trajectory and market position.</p>\\n<p><strong>What You\\u00e2\\u0080\\u0099ll Do</strong></p>\\n<ul>\\n<li>Own the full new logo acquisition cycle</li>\\n<li>Build and maintain a 3-4x pipeline coverage through high-volume prospecting activities, dedicating the majority of your time to pipeline generation</li>\\n<li>Execute a disciplined daily prospecting cadence, including cold calling, strategic email sequences, social selling, and creative outbound strategies to identify and create new opportunities</li>\\n<li>Run high-quality discovery meetings, uncovering business pain points and articulating compelling value propositions that resonate at executive levels</li>\\n<li>Navigate complex, multi-stakeholder sales processes with C-level executives, IT leaders, and cross-functional buying committees</li>\\n<li>Develop and execute strategic territory plans, identifying high-value targets and creating a qualified account prioritization strategy</li>\\n<li>Partner with Solutions Architecture and Customer Success to orchestrate technical evaluations, POCs, and ensure smooth post-sale transitions</li>\\n<li>Master our sales methodology (MEDDPICC, Command of the Message) to qualify opportunities, manage deal velocity, and drive predictable revenue</li>\\n<li>Maintain exceptional Salesforce hygiene, including detailed account notes, use case documentation, competitive intelligence, and accurate forecasting</li>\\n<li>Exceed quotas while maintaining high activity levels and pipeline velocity metrics</li>\\n</ul>\\n<p><strong>What You\\u00e2\\u0080\\u0099ll Bring</strong></p>\\n<ul>\\n<li>Strong B2B SaaS sales experience with an emphasis on new business development and net-new logo acquisition</li>\\n<li>Proven track record as a top performer with success in closing new logos</li>\\n<li>Strong prospecting mentality with exceptional pipeline generation skills \\u00e2\\u0080\\u0093 you\\u00e2\\u0080\\u0099ve built territories from scratch and created demand in greenfield accounts</li>\\n<li>Experience with consumption-based or usage-based business models and ability to articulate value beyond traditional licensing</li>\\n<li>Strong discovery and qualification capabilities using consultative selling approaches to uncover business pain and build compelling business cases for C-level stakeholders</li>\\n<li>Demonstrated ability to compress sales cycles while managing multiple complex opportunities simultaneously (15-20+ active deals)</li>\\n<li>Relentless work ethic and competitive drive \\u00e2\\u0080\\u0093 you\\u00e2\\u0080\\u0099re energized by prospecting, motivated by competition, and have an insatiable desire to win</li>\\n<li>Adaptability and coachability \\u00e2\\u0080\\u0093 you thrive in dynamic, high-velocity environments and continuously iterate based on market feedback</li>\\n<li>Excellent communication and storytelling skills with the ability to craft and deliver executive-level presentations that drive urgency</li>\\n<li>Proficiency with modern sales tech stack including Salesforce, Clari, Outreach, ZoomInfo/Cognism, LinkedIn Sales Navigator, Gong, and 6sense</li>\\n</ul>\\n<p><strong>About the team</strong></p>\\n<p>Our New Business team operates like a startup within the company \\u00e2\\u0080\\u0093 we\\u00e2\\u0080\\u0099re builders, prospectors, and market makers who are constantly thinking about our next deal and strategising our account plans. We\\u00e2\\u0080\\u0099re looking for sales professionals who get energized by new opportunities and thrive on breaking into accounts that have never heard of us.</p>\\n<p>The team culture is built on drive, accountability, and continuous improvement (growth mindset). We share competitive intelligence, celebrate wins loudly, learn from losses quickly, and push each other to be better every day. You\\u00e2\\u0080\\u0099ll be surrounded by other top performers who are passionate about their craft and committed to building something special.</p>\\n<p>You\\u00e2\\u0080\\u0099ll report to the Director of New Business Sales and work closely with a dedicated SDR pod, Sales Engineering, Marketing, and Customer Success. We invest heavily in your development with weekly 1:1 coaching, deal strategy sessions, and ongoing enablement. Come and be a part of this team as we look to build something new!</p>\\n<h4><strong>How GitLab will support you</strong></h4>\\n<ul>\\n<li><a href=\\\"https://about.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/\\\">Benefits to support your health, finances, and well-being</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/people-group/paid-time-off/\\\">Flexible Paid Time Off</a>\\u00c2\\u00a0</li>\\n<li><a href=\\\"https://about.gitlab.com/company/culture/inclusion/erg-guide/#:~:text=Definition%20of%20the%20TMRG%20-%20Team%20Member%20Resource%20Groups,-TMRGs%20are%20voluntary&amp;text=The%20purpose%20for%20this%20type,developing%20the%20sense%20of%20belonging.\\\">Team Member Resource Groups</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/total-rewards/stock-options/\\\">Equity Compensation &amp; Employee Stock Purchase Plan</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/people-group/learning-and-development/growth-and-development/\\\">Growth and Development Fund</a></li>\\n<li><a href=\\\"https://about.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/#parental-leave\\\">Parental leave</a>\\u00c2\\u00a0</li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/finance/expenses/#equipment\\\">Home office</a> support</li>\\n</ul>\\n<p>Please note that we welcome interest from candidates with varying levels of experience; many successful candidates do not meet every single requirement. Additionally, studies have shown that people from <a href=\\\"https://about.gitlab.com/company/culture/inclusion/#examples-of-select-underrepresented-groups\\\">underrepresented groups</a> are less likely to apply to a job unless they meet every single qualification. If you're excited about this role, please apply and allow our recruiters to assess your application.</p><div><div><div><p><em>The base salary range for this role\\u00e2\\u0080\\u0099s listed level is currently for residents of the\\u00c2\\u00a0United States only. This range is intended to reflect the role's base salary rate in locations throughout the US.\\u00c2\\u00a0Grade level and salary ranges are determined through interviews and a review of education, experience, knowledge, skills, abilities of the applicant, equity with other team members, alignment with market data,\\u00c2\\u00a0and geographic location.\\u00c2\\u00a0The base salary range does not include any bonuses, equity, or benefits. See more information on our <a href=\\\"https://about.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/\\\">benefits</a><span> and </span><a href=\\\"https://about.gitlab.com/handbook/stock-options/\\\">equity</a>. Sales roles are also eligible for incentive pay targeted at up to 100% of the offered base salary.</em></p></div><div>United States Salary Range</div><div><span>$68,000</span><span>\\u00e2\\u0080\\u0094</span><span>$116,000 USD</span></div></div></div><div><h4><strong>How GitLab Supports Full-Time Employees</strong></h4>\\n<ul>\\n<li><a href=\\\"https://about.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/\\\">Benefits to support your health, finances, and well-being</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/people-group/time-off-and-absence/time-off-types/#flexible-paid-time-off-pto\\\">Flexible Paid Time Off\\u00c2\\u00a0</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/company/culture/inclusion/tmrg-tmag/\\\">Team Member Resource Groups</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/total-rewards/stock-options/\\\">Equity Compensation &amp; Employee Stock Purchase Plan</a></li>\\n<li><a href=\\\"https://handbook.gitlab.com/handbook/people-group/learning-and-development/growth-and-development/\\\">Growth and Development Fund</a></li>\\n<li><a href=\\\"https://about.gitlab.com/handbook/total-rewards/benefits/general-and-entity-benefits/#parental-leave\\\">Parental Leave</a>\\u00c2\\u00a0</li>\\n</ul>\\n<p>Please note that we welcome interest from candidates with varying levels of experience; many successful candidates do not meet every single requirement. Additionally, studies have shown that people from <a href=\\\"https://about.gitlab.com/company/culture/inclusion/#examples-of-select-underrepresented-groups\\\">underrepresented groups</a> are less likely to apply to a job unless they meet every single qualification. If you're excited about this role, please apply and allow our recruiters to assess your application.</p>\\n<hr />\\n<p><strong>Country Hiring Guidelines: </strong>GitLab hires new team members in countries around the world. All of our roles are remote, however some roles may carry specific location-based eligibility requirements. Our Talent Acquisition team can help answer any questions about location after starting the recruiting process.\\u00c2\\u00a0\\u00c2\\u00a0</p>\\n<p><strong>Privacy Policy: </strong>Please review our <a href=\\\"https://handbook.gitlab.com/handbook/hiring/candidate-faq/recruitment-privacy-policy/\\\">Recruitment Privacy Policy.</a> Your privacy is important to us.</p>\\n<p>GitLab is proud to be an equal opportunity workplace and is an affirmative action employer. GitLab\\u00e2\\u0080\\u0099s policies and practices relating to recruitment, employment, career development and advancement, promotion, and retirement are based solely on merit, regardless of race, color, religion, ancestry, sex (including pregnancy, lactation, sexual orientation, gender identity, or gender expression), national origin, age, citizenship, marital status, mental or physical disability, genetic information (including family medical history), discharge status from the military, protected veteran status (which includes disabled veterans, recently separated veterans, active duty wartime or campaign badge veterans, and Armed Forces service medal veterans), or any other basis protected by law. GitLab will not tolerate discrimination or harassment based on any of these characteristics. See also\\u00c2\\u00a0<a href=\\\"https://about.gitlab.com/handbook/people-policies/inc-usa/#equal-employment-opportunity-policy\\\">GitLab\\u00e2\\u0080\\u0099s EEO Policy</a>\\u00c2\\u00a0and\\u00c2\\u00a0<a href=\\\"https://about.gitlab.com/handbook/labor-and-employment-notices/#eeoc-us-equal-employment-opportunity-commission-notices\\\">EEO is the Law</a>. If you have a disability or special need that requires\\u00c2\\u00a0<a href=\\\"https://about.gitlab.com/handbook/people-policies/inc-usa/#reasonable-accommodation\\\">accommodation</a>, please let us know during the\\u00c2\\u00a0<a href=\\\"https://about.gitlab.com/handbook/hiring/interviewing/#adjustments-to-our-interview-process\\\">recruiting process</a>.</p></div><br/><br/>Please mention the word **COOLEST** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "19 lines came and went that hour. one matched the filter."
+  "note": "20 lines came and went that hour. one matched the filter."
  }
 }
