@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T06:10:01Z",
- "sweeps": 430,
- "changes": 679,
+ "generated": "2026-12-24T07:10:01Z",
+ "sweeps": 436,
+ "changes": 686,
  "pages": 6,
- "last": "07:10",
+ "last": "08:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "07:10",
-   "text": "77 held back",
+   "at": "08:10",
+   "text": "1 sent, 83 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "07:10",
-   "text": "5 sent, 13 held",
-   "state": "hot"
+   "at": "08:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2530,
- "sent": 1953,
- "armed": "nothing sent since 07:10",
+ "checks": 2566,
+ "sent": 1954,
+ "armed": "nothing sent since 08:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "07:10",
-  "line": "\"position\": \"System Software Integration and CI Engineer\",",
+  "src": "Hacker News front page",
+  "at": "08:10",
+  "line": "OneText (YC W23) Is Hiring an Engineering Leader (Remote or SF Bay Area)",
   "sent": true,
-  "note": "18 lines came and went that hour. one matched the filter."
+  "note": "84 lines came and went that hour. one matched the filter."
  }
 }
