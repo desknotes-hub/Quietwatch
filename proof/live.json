@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T12:10:01Z",
- "sweeps": 466,
- "changes": 727,
+ "generated": "2026-12-24T13:10:01Z",
+ "sweeps": 472,
+ "changes": 735,
  "pages": 6,
- "last": "13:10",
+ "last": "14:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "13:10",
-   "text": "105 held back",
+   "at": "14:10",
+   "text": "83 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "13:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "14:10",
+   "text": "2 held back",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "13:10",
-   "text": "12 sent",
-   "state": "hot"
+   "at": "14:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2746,
- "sent": 2132,
- "armed": "nothing sent since 13:10",
+ "checks": 2782,
+ "sent": 2133,
+ "armed": "nothing sent since 13:50",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "13:10",
-  "line": "141,939 results",
+  "src": "RemoteOK job feed",
+  "at": "13:50",
+  "line": "\"description\": \"<p><strong><span>What are we building?</span></strong></p><p><span>Hard Rock Digital is a </span><strong><span>fiercely focused</span></strong><span> team working to become the best online sportsbook, casino, and social gaming company in the world. We're building a </span><strong><span>deeply curious</span></strong><span> team with a passion for learning, operating, and building new products and technologies for millions of consumers. We're </span><strong><span>customer-obsessed</span></strong><span> \\u00e2\\u0080\\u0094 we care about each customer interaction, experience, behavior, and insight, and strive to ensure we're always acting authentically.</span></p><p></p><p><span>Rooted in the kindred spirits of Hard Rock and the Seminole Tribe of Florida, Hard Rock Digital taps a brand known the world over as the leader in gaming, entertainment, and hospitality. We're taking that foundation of success and bringing it to the digital space - ready to join us?</span></p><p></p><p><strong><span>What\\u00e2\\u0080\\u0099s the Position?</span></strong></p><p><span>This role will be a key contributor within the Lifecycle Marketing team, coordinating the planning, build, and delivery of CRM journeys and promotions for our online casino players. The position will help run the casino lifecycle calendar, keep campaigns moving across teams, and serve as a critical link between CRM, casino product, data, compliance, and customer service.</span></p><p><span>Working cross-functionally across the business, you will help player lifecycle campaigns meet business objectives and regulatory requirements, contribute to how we segment and message casino players, and help build a team-first set of CRM processes as the casino product roadmap evolves.</span></p><p><span>\\u00c2\\u00a0</span></p><p><strong><span>Responsibilities for this role include:</span></strong></p><ul><li><p><span>Coordinate the casino CRM calendar and campaign pipeline, maintaining the project management board so campaign status, timelines, and task ownership stay current.</span></p></li><li><p><span>Build and configure casino lifecycle campaigns and journeys end-to-end (e.g., onboarding and reactivation), ensuring accuracy in offer mechanics, audience targeting, and suppression rules.</span></p></li><li><p><span>Partner with operations to align campaign builds with player segments, messaging strategy, and channel execution across email, push, SMS, and in-app.</span></p></li><li><p><span>Assist in QA and testing of new casino promotional tooling and CRM features, identifying and flagging gaps before launch.</span></p></li><li><p><span>Support the scoping and triaging of technology issues affecting casino campaign delivery, documenting findings and coordinating with product, engineering, and data stakeholders toward resolution.</span></p></li><li><p><span>Coordinate with casino product and game partners on promotions tied to new titles, tournaments, and feature launches.</span></p></li><li><p><span>Ensure all casino promotional materials and configurations meet gaming regulatory, responsible gaming, and brand standards.</span></p></li><li><p><span>Track player lifecycle and campaign performance trends (activation, retention, reactivation, promo ROI) and surface insights to support CRM decision-making.</span></p></li><li><p><span>Serve as the primary liaison between customer service and CRM, translating frontline player feedback into actionable improvements to campaigns and journeys.</span></p></li><li><p><span>Adhere to and contribute to process documentation for campaign builds, QA workflows, and CRM standard operating procedures.</span></p></li></ul><h3>Requirements</h3><p><strong><span>What Are We Looking For?</span></strong></p><p><span>A strong understanding of online casino players\\u00e2\\u0080\\u0099 preferences and motivations, with experience using lifecycle CRM and promotions to improve engagement, retention, and player value.</span></p><p><span>The ideal candidate will have:</span></p><ul><li><p><span>2\\u00e2\\u0080\\u00933 years of online casino, digital gaming, or sportsbook experience in a CRM, lifecycle marketing, or marketing coordinator role.</span></p></li><li><p><span>Hands-on experience building campaigns and journeys within CRM platforms and/or promotional management tools.</span></p></li><li><p><span>Working knowledge of player segmentation, A/B testing, and campaign performance metrics such as retention, reactivation, and promo ROI.</span></p></li><li><p><span>Familiarity with gaming compliance and responsible gaming considerations in player communications.</span></p></li><li><p><span>Ability to document and communicate technology issues and follow escalation processes through to resolution.</span></p></li><li><p><span>Experience maintaining process documentation and contributing to training materials for CRM workflows.</span></p></li><li><p><span>Strong written and verbal communication skills, with the ability to clearly convey campaign plans and issue statuses.</span></p></li><li><p><span>Comfort working in a fast-paced, evolving industry where priorities shift and process-building is ongoing.</span></p></li></ul><p><span>\\u00c2\\u00a0</span></p><p><strong><span>What\\u00e2\\u0080\\u0099s in it for you?</span></strong></p><p><span>We offer our employees more than just competitive compensation. Our team benefits include:</span></p><ul><li><p><span>Competitive pay and benefits</span></p></li><li><p><span>Flexible vacation allowance</span></p></li><li><p><span>A hybrid / remote working environment</span></p></li><li><p><span>Startup culture backed by a secure, global brand</span></p></li></ul><p><span>\\u00c2\\u00a0</span></p><p><strong><span>Roster of Uniques</span></strong></p><p><span>We care deeply about every interaction our customers have with us, and trust and empower our staff to own and drive their experience. Our vision for our business and customers is built on fostering a diverse and inclusive work environment where regardless of background or beliefs you feel able to be authentic and bring all your talent into play. We want to celebrate you being you (we are an equal opportunity employer).</span></p><br/><br/>Please mention the word **SURREAL** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "12 lines came and went that hour. one matched the filter."
+  "note": "19 lines came and went that hour. one matched the filter."
  }
 }
