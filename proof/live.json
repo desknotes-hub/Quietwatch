@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T19:10:01Z",
- "sweeps": 508,
- "changes": 789,
+ "generated": "2026-12-24T20:10:01Z",
+ "sweeps": 514,
+ "changes": 797,
  "pages": 6,
- "last": "20:10",
+ "last": "21:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:10",
-   "text": "1 sent, 81 held",
+   "at": "21:10",
+   "text": "76 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:10",
-   "text": "18 held back",
+   "at": "21:10",
+   "text": "5 sent, 11 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2998,
- "sent": 2301,
- "armed": "nothing sent since 20:10",
+ "checks": 3034,
+ "sent": 2310,
+ "armed": "nothing sent since 21:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "20:10",
-  "line": "Show HN: Elaris \u2013 A UX focused browser powered by Ladybird",
+  "src": "RemoteOK job feed",
+  "at": "21:10",
+  "line": "\"description\": \"<h3><span><b>What You Can Expect</b></span></h3><p><span>As Head of Product &amp; Technology Finance, you will shape how Zoom invests more than $1B each year across product, engineering, security, DevOps and infrastructure. Day to day, you will partner with senior Product and Technology leaders on strategic plans, budgets, forecasts and analysis, and lead the Finance team that supports them. This role reports to the Corporate and Technology Divisional CFO. Candidates without 15+ years of experience in FP&amp;A, corporate strategy, management consulting or business operations, including 5+ years supporting a product or engineering organization, will not be a fit for this role. You will have room to keep learning, work across teams and turn complex numbers into clear decisions.<br /></span></p><h3><span><b>About the Team</b></span></h3><p><span>The Finance team supports Product, Engineering, Security and DevOps, the groups that build and run Zoom\\u00e2\\u0080\\u0099s platform. Together, they turn spend and investment data into insight that guides where Zoom invests. Their work helps leaders make confident decisions that support Zoom\\u00e2\\u0080\\u0099s growth and its customers.<br /></span></p><h3><span><b>Responsibilities</b></span></h3><ul><li><span>Lead and develop the Finance team that supports Product, Engineering, Security and DevOps</span></li><li><span>Partner with senior Product and Technology leaders as their trusted finance advisor while they build and execute strategy and business plans</span></li><li><span>Own planning for R&amp;D and technology spend, including headcount, opex, capex, and cloud, data center and AI infrastructure capacity</span></li><li><span>Collaborate with DevOps and Sourcing on vendor and contract decisions, including renewals, multi-year commitments and build-versus-buy tradeoffs</span></li><li><span>Build cost attribution and unit economics by product, including COGS, gross margin and R&amp;D as a percent of revenue</span></li><li><span>Prepare Board and Executive Management presentations with your business partners</span></li><li><span>Structure and evaluate business problems, design and implement actionable recommendations, and define and monitor KPIs</span></li><li><span>Improve planning processes, drive automation and streamline deliverables<br /></span></li></ul><h3><span><b>What We\\u00e2\\u0080\\u0099re Looking For</b></span></h3><ul><li><span>15+ years of experience in FP&amp;A, corporate strategy, management consulting or business operations, including 5+ years supporting a product or engineering organization; enterprise software and B2B or subscription finance preferred</span></li><li><span>Experience with cloud or infrastructure cost management, FinOps or COGS modeling preferred</span></li><li><span>Bachelor\\u00e2\\u0080\\u0099s degree in Finance, Accounting or Economics with strong knowledge of accounting principles, including software development cost capitalization; MBA preferred</span></li><li><span>Proven track record of recruiting, building and leading high performing teams, with the integrity and forethought to act transparently and consistently</span></li><li><span>Ability to work cross-functionally, influence at all levels and partner with executive management using strong business and financial acumen</span></li><li><span>Strong project management skills and the ability to multitask effectively in a fast-paced, quickly changing environment</span></li><li><span>Excellent communication skills, with the ability to distill complex issues to the points that matter, and experience with systems such as Anaplan, Oracle, Snowflake, or other BI tools</span></li></ul><p><b><br />Salary Range or On Target Earnings:</b></p>$184,300.00 - $403,200.00<p><br /><span>In addition to the base salary and/or OTE listed Zoom has a Total Direct Compensation philosophy that takes into consideration; base salary, bonus and equity value.<br /></span></p><p><br />Note: Starting pay will be based on a number of factors and commensurate with qualifications &amp; experience.</p><br /><p>We also have a location based compensation structure; \\u00c2\\u00a0there may be a different range for candidates in this and other locations</p><br /><p>At Zoom, we offer a window of at least 5 days for you to apply because we believe in giving you every opportunity. Below is the potential closing date, just in case you want to mark it on your calendar. We look forward to receiving your application!</p><p></p><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><p><span>Anticipated Position Close Date:</span></p></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>01/11/27<br /><p><b>Ways of Working</b><br />Our structured hybrid approach is centered around our offices and remote work environments. The work style of each role, Hybrid, Remote, or In-Person is indicated in the job description/posting.</p><br /><p><b>Benefits</b><br />As part of our award-winning workplace culture and commitment to delivering happiness, our benefits program offers a variety of perks, benefits, and options to help employees maintain their physical, mental, emotional, and financial health; support work-life balance; and contribute to their community in meaningful ways. Click <a href=\\\"https://careers.zoom.us/benefits\\\">Learn</a><a href=\\\"http://careers.zoom.us/benefits\\\"> </a>for more information.</p><br /><p><b>About Us</b><br />Zoomies help people stay connected so they can get more done together. We set out to build the best collaboration platform for the enterprise, and today help people communicate better with products like Zoom Contact Center, Zoom Phone, Zoom Events, Zoom Apps, Zoom Rooms, and Zoom Webinars.<br />We\\u00e2\\u0080\\u0099re problem-solvers, working at a fast pace to design solutions with our customers and users in mind. Find room to grow with opportunities to stretch your skills and advance your career in a collaborative, growth-focused environment.</p><p><br /><b>Our Commitment</b></p><p>At Zoom, we believe great work happens when people feel supported and empowered. We\\u00e2\\u0080\\u0099re committed to fair hiring practices that ensure every candidate is evaluated based on skills, experience, and potential. If you require an accommodation during the hiring process, let us know\\u00e2\\u0080\\u0094we\\u00e2\\u0080\\u0099re here to support you at every step.</p><p><br />If you need assistance navigating the interview process due to a medical disability, please submit an <a href=\\\"https://form.asana.com/?k=OIuqpO5Tv9XQTWp1bNYd8w&amp;d=1127274756253361\\\">Accommodations Request Form</a> and someone from our team will reach out soon. This form is solely for applicants who require an accommodation due to a qualifying medical disability. Non-accommodation-related requests, such as application follow-ups or technical issues, will not be addressed.</p><br /><p><span>Our interviews are supported by BrightHire, a tool that helps us create a consistent and thoughtful interview experience and may include recordings. Please refer to our </span><a href=\\\"https://www.zoom.com/en/trust/candidate-privacy-statement/\\\"><span><u>candidate privacy statement</u></span></a><span> for more information of how we use your data.</span></p><p></p><p></p>#LI-Remote<br/><br/>Please mention the word **STREAMLINED** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "82 lines came and went that hour. one matched the filter."
+  "note": "16 lines came and went that hour. one matched the filter."
  }
 }
