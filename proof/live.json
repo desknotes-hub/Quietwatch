@@ -1,60 +1,60 @@
 {
- "generated": "2026-12-24T04:10:01Z",
- "sweeps": 418,
- "changes": 660,
+ "generated": "2026-12-24T05:10:01Z",
+ "sweeps": 424,
+ "changes": 669,
  "pages": 6,
- "last": "05:10",
+ "last": "06:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "05:10",
-   "text": "77 held back",
+   "at": "06:10",
+   "text": "63 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "05:10",
-   "text": "6 sent, 12 held",
+   "at": "06:10",
+   "text": "3 sent, 15 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2458,
- "sent": 1931,
- "armed": "nothing sent since 05:10",
+ "checks": 2494,
+ "sent": 1944,
+ "armed": "nothing sent since 06:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "05:10",
-  "line": "\"position\": \"Senior Forward Deployed Engineer\",",
+  "at": "06:10",
+  "line": "\"position\": \"Principal Security Engineer \\u00e2\\u0080\\u0093 Threat Detection & Response\",",
   "sent": true,
   "note": "18 lines came and went that hour. one matched the filter."
  }
