@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-24T08:10:01Z",
- "sweeps": 442,
- "changes": 692,
+ "generated": "2026-12-24T09:10:02Z",
+ "sweeps": 448,
+ "changes": 702,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "67 held back",
+   "at": "10:10",
+   "text": "78 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "10:10",
+   "text": "9 sent",
+   "state": "hot"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 2602,
- "sent": 1954,
- "armed": "nothing sent since 08:10",
+ "checks": 2638,
+ "sent": 2021,
+ "armed": "nothing sent since 10:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "08:10",
-  "line": "OneText (YC W23) Is Hiring an Engineering Leader (Remote or SF Bay Area)",
+  "src": "GOV.UK statistics list",
+  "at": "10:10",
+  "line": "Unclaimed estates list",
   "sent": true,
-  "note": "84 lines came and went that hour. one matched the filter."
+  "note": "9 lines came and went that hour. one matched the filter."
  }
 }
