@@ -1,60 +1,60 @@
 {
- "generated": "2026-12-25T03:10:01Z",
- "sweeps": 556,
- "changes": 854,
+ "generated": "2026-12-25T04:10:01Z",
+ "sweeps": 562,
+ "changes": 863,
  "pages": 6,
- "last": "04:10",
+ "last": "05:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "04:10",
-   "text": "69 held back",
+   "at": "05:10",
+   "text": "80 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "04:10",
-   "text": "7 sent, 10 held",
+   "at": "05:10",
+   "text": "4 sent, 13 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3286,
- "sent": 2338,
- "armed": "nothing sent since 04:10",
+ "checks": 3322,
+ "sent": 2351,
+ "armed": "nothing sent since 05:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "04:10",
-  "line": "\"position\": \"Resident Network Engineer\",",
+  "at": "05:10",
+  "line": "\"position\": \"Customer Reliability Engineer\",",
   "sent": true,
   "note": "17 lines came and went that hour. one matched the filter."
  }
