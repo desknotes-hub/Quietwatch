@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T21:10:01Z",
- "sweeps": 664,
- "changes": 980,
+ "generated": "2026-12-25T22:10:02Z",
+ "sweeps": 670,
+ "changes": 986,
  "pages": 6,
- "last": "22:10",
+ "last": "23:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "22:10",
-   "text": "1 sent, 115 held",
+   "at": "23:10",
+   "text": "1 sent, 70 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3934,
- "sent": 2417,
- "armed": "nothing sent since 22:10",
+ "checks": 3970,
+ "sent": 2419,
+ "armed": "nothing sent since 23:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "22:10",
-  "line": "Show HN: Microsprite \u2013 Pixel art editor with Godot&#x2F;Phaser export and MCP",
+  "at": "23:10",
+  "line": "Show HN: Zr \u2013 Ruby compiler written in Ruby",
   "sent": true,
-  "note": "116 lines came and went that hour. one matched the filter."
+  "note": "71 lines came and went that hour. one matched the filter."
  }
 }
