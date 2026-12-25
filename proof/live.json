@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T00:10:01Z",
- "sweeps": 538,
- "changes": 827,
+ "generated": "2026-12-25T01:10:01Z",
+ "sweeps": 544,
+ "changes": 836,
  "pages": 6,
- "last": "01:10",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:10",
-   "text": "80 held back",
+   "at": "02:10",
+   "text": "70 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:10",
-   "text": "2 sent, 18 held",
+   "at": "02:10",
+   "text": "4 sent, 15 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3178,
- "sent": 2317,
- "armed": "nothing sent since 01:10",
+ "checks": 3214,
+ "sent": 2328,
+ "armed": "nothing sent since 02:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "01:10",
-  "line": "\"description\": \"<div>Stardog, the leading Enterprise Knowledge Graph platform, turns data into knowledge to power more effective digital transformations. Industry leaders including Bosch, NASA, and Raytheon use Stardog to create a flexible data layer that can support countless applications. One of\\u00c2\\u00a0<i>Fast Company</i>'s prestigious <a href=\\\"https://www.stardog.com/blog/fast-company-names-stardog-7th-most-innovative-enterprise/\\\">Most Innovative Companies</a>, Stardog is a fast-growing venture-backed company with a globally distributed team.</div><div><span>We are looking for an experienced, customer-facing Solution Architect to join our growing team. In this role, you will be responsible for delivering technology solutions that align with business goals and technical requirements. You will work closely with stakeholders, including business leaders, project managers, developers, and other architects, to ensure the successful design and implementation of solutions across multiple platforms. You will act as a trusted technical advisor to enterprise customers, translating their business goals into technical requirements and leading delivery from discovery through go-live. On some engagements you will own delivery, and on others you will advise the customer's own team. You will manage multiple concurrent customer engagements. You need to be comfortable with and have experience working remotely. You must have strong written and verbal communication skills with both technical and business audiences.</span></div><h4>Responsibilities</h4><div>\\n<p><span>Solution Design:</span></p>\\n\\n\\n<p><span>Design solutions based on business requirements and technical needs.</span></p>\\n\\n\\n<p><span>Design semantic layers that connect and unify enterprise data across sources, using knowledge graphs and data virtualization, to support analytics and AI use cases.</span></p>\\n\\n\\n<p><span>Support data modeling, ontology design, and schema development based on customer use cases.</span></p>\\n\\n\\n<p><span>Help in creating architecture diagrams, technical specifications, and documentation.</span></p>\\n\\n\\n<p><span>Assist in evaluating and recommending technologies and tools that align with project requirements.</span></p>\\n\\n\\n<p><span>Customer Engagement and Collaboration:</span></p>\\n\\n\\n<p><span>Lead technical discovery with enterprise customers, translating business goals into technical requirements and a delivery plan.</span></p>\\n\\n\\n<p><span>Serve as a trusted technical advisor to customer stakeholders, from hands-on engineers to business sponsors.</span></p>\\n\\n\\n<p><span>Manage scope and changing requirements together with the project manager, and raise risks early.</span></p>\\n\\n\\n<p><span>Advise customer teams on design and implementation choices when they own delivery.</span></p>\\n\\n\\n<p><span>Collaborate with cross-functional teams including software engineers, sales engineers, analysts, support engineers, project managers,\\u00c2\\u00a0 customer success managers, and sometimes partners to ensure alignment on project goals and deliverables.</span></p>\\n\\n\\n<p><span>Participate in design and technical discussions to gain insights into solution architecture best practices.</span></p>\\n\\n\\n<p><span>Technical implementation:</span></p>\\n\\n\\n<p><span>Identify technical challenges and issues with customer SMEs.</span></p>\\n\\n\\n<p><span>Help troubleshoot problems and find effective solutions during the design and implementation phases.</span></p>\\n\\n\\n<p><span>Support cloud-based implementations on AWS, Azure and GCP.</span></p>\\n\\n\\n<p><span>Assist in ETL processes, data source integration, and pipeline development to ingest customer data into the Stardog's knowledge graph platform.</span></p>\\n\\n\\n<p><span>Write and execute SPARQL queries, graph transformations, and data validation scripts to ensure accuracy and consistency.</span></p>\\n\\n\\n<p><span>Work closely with presales engineers to develop proof-of-value (POV) solutions.</span></p>\\n\\n\\n<p><span>Learning and Development:</span></p>\\n\\n\\n<p><span>Continuously learn about new technologies, trends, and best practices in solution architecture and Knowledge Graphs.</span></p>\\n\\n\\n<p><span>Develop a solid understanding of data modeling and software development methodologies.</span></p>\\n\\n\\n<p><span>Documentation:</span></p>\\n\\n\\n<p><span>Assist in maintaining technical documentation, including design documents, architecture diagrams, and implementation guides.</span></p>\\n\\n\\n<p><span>Ensure that all documentation is clear, accurate, and up to date.</span></p>\\n\\n\\n</div><h4>Requirements</h4><div>\\n\\n\\n<p><span>Bachelor\\u00e2\\u0080\\u0099s degree in Computer Science, Information Technology, Engineering, or a related field (or equivalent experience).</span></p>\\n\\n\\n\\n\\n<p><span>Minimum of 7 years experience working with data operations for enterprises, especially supporting RDF, ETL (Nifi), SQL (DB2, Oracle, etc.).\\u00c2\\u00a0</span></p>\\n\\n\\n<p><span>Minimum of 5 years in customer-facing technical delivery roles, such as solution architect, implementation architect or technical consultant, working with enterprise customers.</span></p>\\n\\n\\n<p><span>Track record of leading complex, multi-stakeholder enterprise projects, including discovery, requirements and scoping, and of moving work forward when requirements are unclear or changing.</span></p>\\n\\n\\n<p><span>Familiarity with cloud platforms (AWS, Azure, K8S, Docker, Openshift etc) and development frameworks (e.g., microservices, APIs).</span></p>\\n\\n\\n<p><span>Programming proficiency in Shell scripting (Bash/KSH) and Python.</span></p>\\n\\n\\n<p><span>Fluency with AI tools, such as AI coding assistants, LLM-based assistants, AI agents and MCP (Model Context Protocol) servers, and experience using them to speed up day-to-day delivery work. Experience building solutions with Machine Learning or Generative AI is highly desirable.</span></p>\\n\\n\\n<p><span>Experience with data modeling for large enterprise environments, such as relational, dimensional or graph models. RDF, OWL, SPARQL, knowledge graph or semantic layer experience is a strong plus.</span></p>\\n\\n\\n<p><span>Experience with Databricks or equivalent data stack is highly desirable.</span></p>\\n\\n\\n<p><span>Solid understanding of software development, systems architecture, and design patterns.</span></p>\\n\\n\\n<p><span>Strong analytical and problem-solving skills with a willingness to learn and grow.</span></p>\\n\\n\\n<p><span>Excellent communication skills and the ability to collaborate effectively with team members and customer stakeholders, from hands-on engineers to business executives.</span></p>\\n\\n\\n<p><span>A keen interest in technology and a passion for solution design and architecture.</span></p>\\n\\n\\n<p><span>Demonstrated experience working with a cross-functional and geographically dispersed team.</span></p>\\n\\nApplicants must be authorized to work for ANY employer in the U.S. We are unable to sponsor or take over sponsorship of an employment Visa at this time.\\n\\n</div><div><i>Stardog is proud to be an Equal Employment Opportunity Employer. Individuals seeking employment at Stardog are considered without regard to race, color, religion, sex, age, national origin, disability, veteran status or any other characteristic protected by law.\\u00c2\\u00a0</i></div><br/><br/>Please mention the word **WORTHY** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "at": "02:10",
+  "line": "\"position\": \"Staff Engineer / Tech Lead- HazardHub\",",
   "sent": true,
-  "note": "20 lines came and went that hour. one matched the filter."
+  "note": "19 lines came and went that hour. one matched the filter."
  }
 }
