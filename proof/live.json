@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T08:10:02Z",
- "sweeps": 586,
- "changes": 893,
+ "generated": "2026-12-25T09:10:01Z",
+ "sweeps": 592,
+ "changes": 900,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "73 held back",
+   "at": "10:10",
+   "text": "90 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3466,
- "sent": 2367,
- "armed": "nothing sent since 08:10",
+ "checks": 3502,
+ "sent": 2374,
+ "armed": "nothing sent since 09:30",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "08:10",
-  "line": "CollectWise (YC F24) Is Hiring",
+  "src": "RemoteOK job feed",
+  "at": "09:30",
+  "line": "\"position\": \"AI/ML Engineer\",",
   "sent": true,
-  "note": "72 lines came and went that hour. one matched the filter."
+  "note": "17 lines came and went that hour. one matched the filter."
  }
 }
