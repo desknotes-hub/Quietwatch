@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T20:10:01Z",
- "sweeps": 658,
- "changes": 974,
+ "generated": "2026-12-25T21:10:01Z",
+ "sweeps": 664,
+ "changes": 980,
  "pages": 6,
- "last": "21:10",
+ "last": "22:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "21:10",
-   "text": "2 sent, 93 held",
+   "at": "22:10",
+   "text": "1 sent, 115 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "21:10",
+   "at": "22:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3898,
- "sent": 2409,
- "armed": "nothing sent since 21:10",
+ "checks": 3934,
+ "sent": 2417,
+ "armed": "nothing sent since 22:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "21:10",
-  "line": "CollectWise (YC F24) Is Hiring",
+  "at": "22:10",
+  "line": "Show HN: Microsprite \u2013 Pixel art editor with Godot&#x2F;Phaser export and MCP",
   "sent": true,
-  "note": "95 lines came and went that hour. one matched the filter."
+  "note": "116 lines came and went that hour. one matched the filter."
  }
 }
