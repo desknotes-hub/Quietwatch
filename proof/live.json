@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T06:10:01Z",
- "sweeps": 574,
- "changes": 880,
+ "generated": "2026-12-25T07:10:01Z",
+ "sweeps": 580,
+ "changes": 887,
  "pages": 6,
- "last": "07:10",
+ "last": "08:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "07:10",
-   "text": "83 held back",
+   "at": "08:10",
+   "text": "1 sent, 71 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "07:10",
-   "text": "4 sent, 12 held",
-   "state": "hot"
+   "at": "08:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "07:10",
+   "at": "08:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3394,
- "sent": 2361,
- "armed": "nothing sent since 07:10",
+ "checks": 3430,
+ "sent": 2367,
+ "armed": "nothing sent since 08:10",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "07:10",
-  "line": "\"description\": \"<p>NVIDIA's Vulnerability Operations (VulnOps) team is searching for a passionate and innovative Principal Technical Program Manager to advance our product incident response program. In this role, you will manage security incidents and vulnerability remediation across NVIDIA's broad product range. You will collaborate with top engineering teams and engage with groundbreaking technology driving the future of computing. If you are motivated by the challenge of upholding the highest security standards, this role suits you!</p><br /><p><b>What you'll be doing:</b></p><ul><li>Own product security incidents from receipt through remediation and disclosure across NVIDIA product lines</li><li>Participate in the VulnOps on-call rotation and lead the response to urgent product vulnerabilities and active threats, including outside business hours</li><li>Triage and prioritize public and internally discovered vulnerabilities and work with engineering partners and internal support teams to drive each issue to resolution</li><li>Communicate incident status at all levels of management, both internal and external, and handle partner concerns with customers</li><li>Run post-incident reviews and implement the process improvements that come out of them</li><li>Draft security advisories for vulnerability disclosures, as well as notices for lower-severity security-impacting defects</li><li>Track time to triage, time to fix, and time to disclose, and report results to leadership</li><li>Engage with the broader industry security community and stay current on industry security trends and requirements</li></ul><br /><p><b>What we need to see:</b></p><ul><li>Openness and capability to be on call within a rotation and to take charge of response during live incidents</li><li>Experience managing security incidents or vulnerability remediation from report to resolution, including high-severity issues</li><li>Ability to understand technical issues at a high level on a wide range of topics and to learn new product areas quickly</li><li>Leadership skills to identify resolutions that are best for NVIDIA and its customers, even if that means going beyond the initial ask</li><li>Effective written and verbal communication regardless of audience or issue complexity</li><li>Ability to work cross-functionally and remotely with other teams to accomplish complex goals</li><li>Experience with some of the following standards or processes: CVSS, CWE, SDLC, SBOM, VEX, CSAF, threat modeling</li><li>Knowledge of industry practices for responsible disclosure of security threats and product vulnerabilities</li><li>Requires BS/BA degree (or equivalent experience) and 8+ overall years of relevant security experience</li><li>5+ years in a Program or Project Management field</li></ul><br /><p><b>Ways to stand out from the crowd:</b></p><ul><li>Experience in a previous PSIRT, CSIRT, or other security incident response on-call role</li><li>Proven experience driving customer-facing issues (security preferred) effectively and efficiently</li><li>Experience with a security development lifecycle (SDL) or bug bounty program</li><li>Understanding of software release processes, e.g. Agile, Unit Testing, etc.</li></ul><p></p><p></p>Your base salary will be determined based on your location, experience, and other objective job-related factors. The expected base salary range for this position is 172,500 USD \\u00e2\\u0080\\u0093 325,000 USD.<div><div><div><div><div><div><div><p></p><p><span>You will also be eligible for equity and <a href=\\\"https://www.nvidia.com/en-us/benefits/\\\">benefits</a>.</span></p><p></p></div></div></div></div></div></div></div>Applications for this job will be accepted at least until December 19, 2026.<p></p><p>This posting is for an existing vacancy.\\u00c2\\u00a0</p><p>NVIDIA uses AI tools in its recruiting processes.</p><p></p>NVIDIA is committed to fostering an inclusive work environment and proud to be an equal opportunity employer. As we highly value diversity in our current and future employees, we do not discriminate (including in our hiring and promotion practices) on the basis of race, religion, color, national origin, gender, gender expression, sexual orientation, age, marital status, veteran status, disability status or any other characteristic protected by law.<p></p><p></p><br/><br/>Please mention the word **SAINTLINESS** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "src": "Hacker News front page",
+  "at": "08:10",
+  "line": "CollectWise (YC F24) Is Hiring",
   "sent": true,
-  "note": "16 lines came and went that hour. one matched the filter."
+  "note": "72 lines came and went that hour. one matched the filter."
  }
 }
