@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T10:10:01Z",
- "sweeps": 598,
- "changes": 906,
+ "generated": "2026-12-25T11:10:02Z",
+ "sweeps": 604,
+ "changes": 913,
  "pages": 6,
- "last": "11:10",
+ "last": "12:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "11:10",
-   "text": "66 held back",
+   "at": "12:10",
+   "text": "60 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3538,
- "sent": 2374,
- "armed": "nothing sent since 09:30",
+ "checks": 3574,
+ "sent": 2375,
+ "armed": "nothing sent since 11:50",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "09:30",
-  "line": "\"position\": \"AI/ML Engineer\",",
+  "at": "11:50",
+  "line": "\"description\": \"<div>\\n<p>We\\u00e2\\u0080\\u0099re hiring a Program Manager to own delivery planning and cross-team coordination across Shop Builder and every team that depends on it. Shop Builder is Xsolla\\u00e2\\u0080\\u0099s platform for building web shops and pages, and every product at Xsolla builds with it.</p>\\n<p>The team is senior and spread across a 16-hour timezone range, and it will carry several large cross-team initiatives at once. You will keep the plan, the dependencies and the communication in one place, so leadership can make decisions with current information.</p>\\n<p>You will report to the Head of Shop Builder, work daily with the Product Owners, and take part in leadership meetings. It\\u00e2\\u0080\\u0099s a high-trust, high-visibility role.</p>\\n</div><h4>Responsibilities</h4><div>\\n<p>Delivery planning and dependencies</p>\\n\\nOwn the cross-team delivery plan for Shop Builder, including milestones, the critical path and the dependencies between Shop Builder and the teams that build on it.\\nKeep a current dependency map and review it regularly with the teams involved.\\nIdentify risks, blockers and schedule changes early, and escalate them with the downstream impact and a recommendation.\\nPlan and coordinate large cross-team initiatives, such as ownership transitions and shared tooling that several teams rely on.\\n\\n<p>Roadmap and capacity</p>\\n\\nPartner with the Product Owners so the roadmap reflects accurate delivery dates, slippage and capacity limits.\\nTrack engineering progress in Jira and Jira Plans, and give the Head of Shop Builder and the Product Owners current timeline information for roadmap decisions.\\nSupport capacity planning, including vendor and outsourced engineering capacity.\\nTrack committed delivery dates for team goals against actual progress, and flag early when a date is at risk.\\nMake sure roadmap changes show up consistently in Confluence, presentations and stakeholder updates.\\n\\n<p>Intake and request tracking</p>\\n\\nOwn the intake process for requests from customer teams, so requests are logged and routed consistently and on time. The Product Owners own intake decisions and decide what gets accepted.\\nUpdate requesters on status between stakeholder syncs.\\nKeep intake data complete so the Product Owners can prioritize with accurate information.\\n\\n<p>Stakeholder communication</p>\\n\\nPublish a regular status update to stakeholders and leadership, covering progress, upcoming milestones and active blockers.\\nAct as the first point of contact for coordination and operational questions from customer teams.\\nKeep Confluence documentation current, including process documents and decision logs.\\n\\n<p>Meetings and operations</p>\\n\\nPrepare and distribute agendas ahead of recurring leadership, roadmap and stakeholder meetings, and make sure action items are captured, assigned and closed.\\nManage scheduling for a team spread from Pacific Time to UTC+8.\\n\\n</div><h4>Scope of the Role</h4><div>\\n<p>This is not a Scrum Master or Agile Coach position. The team\\u00e2\\u0080\\u0099s development process is owned by the Technical Director and Tech Lead, and the Product Owners own the product, its priorities, the requirements and what the team commits to.</p>\\n<p>You own how delivery is tracked against what Product commits to, the dependency review cadence and the escalation path for cross-team risks. You can call together the teams involved when a dependency is at risk. You don\\u00e2\\u0080\\u0099t set priorities or make commitments. You give the Head of Shop Builder and the Product Owners the information they need to make those calls.</p>\\n</div><h4>Requirements</h4><div>\\n\\n6 or more years of program or project management experience in a technology or platform organization, including programs that span several engineering teams.\\nDemonstrated experience managing cross-team dependencies and stakeholder communication in a multi-product environment.\\nExperience influencing and escalating to senior leaders without direct authority over the work.\\nProficiency with Jira (including Jira Plans or a similar planning tool) and Confluence for tracking, reporting and documentation.\\nStrong written communication, with experience producing regular status updates, meeting materials and operational documentation.\\nAbility to work independently, manage competing priorities, and raise issues early.\\n\\n</div><h4>Nice to have</h4><div>\\n\\nBackground in gaming, digital commerce or platform-as-a-service environments.\\nFamiliarity with how platform team operating models differ from product team structures.\\nExperience with distributed, async-first teams across multiple timezones.\\nExperience with outsourced engineering vendors, platform migrations or ownership transfers between teams.\\nExperience supporting senior technical leadership in a fast-moving product organization.\\nComfort using AI tools for status reporting, documentation and analysis.\\n\\n</div><h4>Location and Hours</h4><div>\\n<p>Remote, Europe. Overlap with Pacific Time for at least two hours most working days is required, along with some flexibility for meetings with colleagues in UTC+8.</p>\\n</div><div>\\n<blockquote>\\n<p>We are passionate about fostering a supportive environment for our team, so we offer a personalized career roadmap for each employee. By investing in professional development through training and educational opportunities, we ensure that our team thrives both personally and professionally. Together, we\\u00e2\\u0080\\u0099re not just building a business; we\\u00e2\\u0080\\u0099re cultivating a community that values creativity, collaboration, and the transformative power of play.</p>\\n<p>The duties and responsibilities of this position may evolve over time to support the organization\\u00e2\\u0080\\u0099s goals and individual growth. This job description is intended to outline the general nature and level of work being performed and is not intended to be an exhaustive list of all duties, responsibilities, and qualifications required.</p>\\n<p>By submitting your application, you consent to Xsolla conducting background checks, where permitted by law, after the final interview stage. All checks will comply with local regulations, and your information will be handled confidentially.</p>\\n<p>Xsolla takes your privacy seriously and will not sell or externally distribute any personal data received during the hiring process. In accordance with applicable data protection laws, Xsolla is committed to protecting your personal information and respecting your privacy.</p>\\n<p>For any inquiries related to data privacy, please contact: careers@xsolla.com</p>\\n<p>Explore more opportunities at: <a href=\\\"https://xsolla.com/careers\\\">https://xsolla.com/careers</a></p>\\n</blockquote>\\n</div><br/><br/>Please mention the word **CHERUB** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
   "sent": true,
-  "note": "17 lines came and went that hour. one matched the filter."
+  "note": "23 lines came and went that hour. one matched the filter."
  }
 }
