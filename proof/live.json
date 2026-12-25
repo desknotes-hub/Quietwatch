@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T19:10:01Z",
- "sweeps": 652,
- "changes": 968,
+ "generated": "2026-12-25T20:10:01Z",
+ "sweeps": 658,
+ "changes": 974,
  "pages": 6,
- "last": "20:10",
+ "last": "21:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:10",
-   "text": "101 held back",
+   "at": "21:10",
+   "text": "2 sent, 93 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3862,
- "sent": 2407,
- "armed": "nothing sent since 20:00",
+ "checks": 3898,
+ "sent": 2409,
+ "armed": "nothing sent since 21:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "20:00",
-  "line": "Show HN: Swift Native \u2013 iOS and Android apps in Swift with hot reload",
+  "at": "21:10",
+  "line": "CollectWise (YC F24) Is Hiring",
   "sent": true,
-  "note": "99 lines came and went that hour. one matched the filter."
+  "note": "95 lines came and went that hour. one matched the filter."
  }
 }
