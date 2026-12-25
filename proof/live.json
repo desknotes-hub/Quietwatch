@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T02:10:01Z",
- "sweeps": 550,
- "changes": 845,
+ "generated": "2026-12-25T03:10:01Z",
+ "sweeps": 556,
+ "changes": 854,
  "pages": 6,
- "last": "03:10",
+ "last": "04:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "03:10",
-   "text": "84 held back",
+   "at": "04:10",
+   "text": "69 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "03:10",
-   "text": "1 sent, 18 held",
+   "at": "04:10",
+   "text": "7 sent, 10 held",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 3250,
- "sent": 2329,
- "armed": "nothing sent since 03:10",
+ "checks": 3286,
+ "sent": 2338,
+ "armed": "nothing sent since 04:10",
  "catch": {
   "src": "RemoteOK job feed",
-  "at": "03:10",
-  "line": "\"description\": \"<div><p><strong>About Mixpanel</strong></p>\\n<div>Mixpanel gives product teams verified evidence on what customers do, why, and what to do next. Teams at more than 29,000 companies use it to decide what to build, ship big bets as experiments and measure whether a release was worth it, all from one set of numbers every team can check. Learn more at <span><a href=\\\"http://mixpanel.com\\\">mixpanel.com</a></span>.</div></div><p><strong>About the Sales Team</strong></p>\\n<p>The Sales team brings Mixpanel to companies that aren\\u00e2\\u0080\\u0099t customers yet. We open new relationships, run the deals, and win the customers that grow Mixpanel across North America. We work side by side with Sales Engineering, Marketing, and our Customer teams, and we share what we learn so everyone sells better.</p>\\n<p><strong>About the Role</strong></p>\\n<p>We\\u00e2\\u0080\\u0099re hiring an Account Executive to win net-new customers across North America. You\\u00e2\\u0080\\u0099ll own your pipeline and quota from end to end, running full-cycle deals from first conversation to close. You\\u00e2\\u0080\\u0099ll build relationships with practitioners, managers, and directors, and work with Sales Engineering, Marketing, and Customer teams on every deal. You\\u00e2\\u0080\\u0099ll also work with Renewal Managers and Customer Value Managers to grow into new business units and subsidiaries within existing customers. This role suits someone who likes building as they go, since our playbooks are still taking shape. We value candor with connection, and we win as one team.</p>\\n<p><strong>Responsibilities</strong></p>\\n<ul>\\n<li>Own pipeline and quota for your book, balancing new customer wins, expansion, and pipeline generation</li>\\n<li>Run full-cycle sales from prospecting and discovery to close, using MEDDPICC (or Mixpanel\\u00e2\\u0080\\u0099s chosen methodology) to qualify and manage every deal</li>\\n<li>Run discovery that surfaces customer pain, then build tailored business cases that show clear value and ROI</li>\\n<li>Ask credible technical discovery questions about a prospect\\u00e2\\u0080\\u0099s data, analytics maturity, and existing tools</li>\\n<li>Build champions and multi-thread across practitioner, manager, and director roles in each account</li>\\n<li>Partner with Sales Engineering on demos and technical validation</li>\\n<li>Work with Renewal Managers and Customer Value Managers to grow new business units and subsidiaries within current customers</li>\\n<li>Find the root cause when a deal stalls, and adjust your approach to move it forward</li>\\n<li>Forecast accurately, surface risk early to your manager, and keep Salesforce pipeline and forecast data current</li>\\n<li>Test new outbound and messaging approaches, including AI tools, and share what works with peers</li>\\n</ul>\\n<p><strong>We\\u00e2\\u0080\\u0099re Looking For Someone Who Has</strong></p>\\n<ul>\\n<li>A track record of full-cycle SaaS sales, from net-new customers to expansion</li>\\n<li>Experience owning a pipeline and quota and delivering against it</li>\\n<li>Skill at discovery and qualification, using MEDDPICC or a similar methodology</li>\\n<li>Experience building trusted relationships with practitioners, managers, and directors</li>\\n<li>Familiarity with analytics, data, or technical products, or a record of learning a new product quickly</li>\\n<li>A habit of forecasting from facts and data, with no surprises</li>\\n<li>Composure when handling objections and negotiating</li>\\n<li>Curiosity about AI and new sales tools, and a record of using them to improve your outbound and meeting prep</li>\\n<li>Clear, direct communication that builds trust with both business and technical stakeholders</li>\\n</ul>\\n<p><strong>Bonus Points For</strong></p>\\n<ul>\\n<li>Experience selling analytics, data, or developer tools</li>\\n<li>Experience partnering closely with Sales Engineering on technical validation and demos</li>\\n<li>Comfort with storytelling and social selling as part of outbound</li>\\n<li>Advanced familiarity with Salesforce and forecasting tools</li>\\n</ul>\\n<p>#LI-Remote</p><div><div><div><p><strong>Compensation</strong></p>\\n<p><span>The amount listed below is the total target cash compensation (TTCC) and includes base compensation and variable compensation in the form of either a company bonus or commissions. Variable compensation type is determined by your role and level. In addition to the cash compensation provided, this position is also eligible for equity consideration and other benefits including medical, vision, and dental insurance coverage. You can view our benefits offerings <a href=\\\"https://mxpnl.notion.site/Check-out-our-benefits-869112a6cabe4c81a2b9da99de28f636\\\">here</a>.<br /><br />Our salary ranges are determined by role and level and are benchmarked to data released by Radford, a global compensation database. The range displayed represents the minimum and maximum TTCC. To stay on top of market conditions, we refresh our salary ranges twice a year so these ranges may change in the future. Within the range, individual pay is determined by experience, job-related skills, qualifications, and other factors. If you have questions about the specific range, your recruiter can share this information.</span></p></div><div>SF Bay Area</div><div><span>$210,000</span><span>\\u00e2\\u0080\\u0094</span><span>$247,000 USD</span></div></div><div><div>New York Metro Area</div><div><span>$210,000</span><span>\\u00e2\\u0080\\u0094</span><span>$247,000 USD</span></div></div></div><div><p><strong>Benefits and Perks</strong><strong><br /></strong></p>\\n<ul>\\n<li>Comprehensive Medical, Vision, and Dental Care</li>\\n<li>Mental Wellness Benefit</li>\\n<li>Generous Vacation Policy &amp; Additional Company Holidays</li>\\n<li>Enhanced Parental Leave</li>\\n<li>Volunteer Time Off</li>\\n<li>Additional US Benefits: Pre-Tax Benefits including 401(K), Wellness Benefit, Holiday Break</li>\\n</ul>\\n<p><em>*please note that benefits and perks for contract positions will vary*</em></p>\\n<p><strong>Culture Values</strong></p>\\n<ul>\\n<li><strong>Make Bold Bets:</strong> We choose courageous action over comfortable progress.</li>\\n<li><strong>Innovate with Insight:</strong> We tackle decisions with rigor and judgment - combining data, experience and collective wisdom to drive\\u00c2\\u00a0powerful outcomes.</li>\\n<li><strong>One Team:</strong> We collaborate across boundaries to achieve far greater impact than any of us could accomplish alone.</li>\\n<li><strong>Candor with Connection:</strong> We build meaningful relationships that enable honest feedback and direct conversations.</li>\\n<li><strong>Champion the Customer:</strong> We seek to deeply understand our customers\\u00e2\\u0080\\u0099 needs, ensuring their success is our north star.</li>\\n<li><strong>Powerful Simplicity:</strong> We find elegant solutions to complex problems, making sophisticated things accessible.</li>\\n</ul>\\n<p><strong>Why choose Mixpanel?</strong></p>\\n<div>Product teams are shipping more than ever. But which releases were worth it, and what comes next? Mixpanel gives them verified evidence on what customers do, why, and what to do next. Teams at more than 29,000 companies use it, and we\\u00e2\\u0080\\u0099ve been building it for 17 years. We\\u00e2\\u0080\\u0099re backed by $277M from investors including Andreessen Horowitz, Sequoia, YC, and, most recently, Bain Capital. Working at Mixpanel means helping product teams decide what to build, ship big bets as experiments, and measure whether a release was worth it, all from one set of numbers every team can check.</div></div><br/><br/>Please mention the word **EXALTATION** and tag RODAuMTk4LjM0LjI5 when applying to show you read the job post completely (#RODAuMTk4LjM0LjI5). This is a beta feature to avoid spam applicants. Companies can search these words to find applicants that read this and see they're human.\",",
+  "at": "04:10",
+  "line": "\"position\": \"Resident Network Engineer\",",
   "sent": true,
-  "note": "19 lines came and went that hour. one matched the filter."
+  "note": "17 lines came and went that hour. one matched the filter."
  }
 }
