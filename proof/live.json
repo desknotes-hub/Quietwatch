@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-26T22:00:01Z",
- "sweeps": 813,
- "changes": 1142,
+ "generated": "2026-12-26T22:10:02Z",
+ "sweeps": 814,
+ "changes": 1143,
  "pages": 6,
- "last": "23:00",
+ "last": "23:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "23:00",
-   "text": "89 held back",
+   "at": "23:10",
+   "text": "1 sent, 101 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "23:00",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "23:00",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "23:00",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "23:00",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "23:00",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4828,
- "sent": 2475,
- "armed": "nothing sent since 22:40",
+ "checks": 4834,
+ "sent": 2476,
+ "armed": "nothing sent since 23:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "22:40",
-  "line": "Show HN: NYC Overworld \u2013 a 1:1 free-roam Manhattan in the browser",
+  "at": "23:10",
+  "line": "Show HN: WholeChip \u2013 Swift Metal 4.1 FP8 training (2.1\u20132.4\u00d7 MLX) M6 probes",
   "sent": true,
-  "note": "83 lines came and went that hour. one matched the filter."
+  "note": "102 lines came and went that hour. one matched the filter."
  }
 }
