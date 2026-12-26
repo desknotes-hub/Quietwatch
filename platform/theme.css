@@ -659,3 +659,37 @@ ul.feed.grouped>li.dayrow span:first-child{margin-left:.02rem}
   ul.feed>li>.feedbody{grid-column:1/-1}
   ul.feed>li>.gutter{display:flex;gap:.5rem;align-items:baseline}
 }
+
+/* ---------------------------------------------------------------- pass 4 (2026-12-26)
+   The dates sat low because the global `label{margin:.9rem 0 .25rem}` (written for stacked form labels)
+   also applied to the two inline date pills. Nothing else in the toolbar had a margin, so they dropped alone. */
+form.filters>.dates>label{margin:0;align-self:center}
+form.filters>.dates{align-items:center}
+form.filters>.searchwrap{align-items:stretch}
+form.filters>.dates .dl{line-height:1;align-self:center}
+
+/* more of the window: the page column was 74rem inside a 1414px window, which is what made the bar and the
+   toolbar feel cramped. The bar's gutter is computed from this same number, so both widen together. */
+main{max-width:84rem}
+@media (min-width:94rem){main{max-width:96rem}}
+header.bar{padding-left:max(1.6rem,calc((100% - 84rem)/2 + 1.6rem));
+  padding-right:max(1.6rem,calc((100% - 84rem)/2 + 1.6rem))}
+@media (min-width:94rem){
+  header.bar{padding-left:max(1.6rem,calc((100% - 96rem)/2 + 1.6rem));
+    padding-right:max(1.6rem,calc((100% - 96rem)/2 + 1.6rem))}
+}
+header.bar{gap:1.7rem}
+form.barfind input{width:6.2rem}
+form.barfind input:focus{width:12rem}
+
+/* the saved row read as a stray paragraph: an 18px serif sentence under a 10px mono label, with .9rem of
+   margin pushing it off the baseline. It is one quiet line now, in the toolbar's own type. */
+.split .col-main>div.chips.saved{padding:.5rem .55rem .55rem;gap:.45rem;
+  font-family:var(--ui);font-size:.8rem;letter-spacing:0}
+.split .col-main>div.chips.saved .chiplabel{align-self:center;margin:0;color:var(--muted)}
+.split .col-main>div.chips.saved .hintline{margin:0;font-family:var(--ui);font-size:.8rem;
+  color:var(--muted);align-self:center;line-height:1.5}
+
+/* with no date filter set there was nothing after the pills, so they floated 45px short of the card edge:
+   they sit on the right edge now, where the clear-dates link appears */
+@media (min-width:44.01rem){form.filters>.dates{margin-left:auto}}

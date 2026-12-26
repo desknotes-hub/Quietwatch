@@ -1040,3 +1040,23 @@ shortcut around that. A reasonable next probe for common products would be the h
 
     Verified with Playwright geometry (not just screenshots): logo/h1/filters/side all at x=77 on desktop, 14
     on a phone; both columns at top=237; `./tools/selftest.sh` all checks passed.
+
+48. **Pass four: the dates sat low for a reason nobody would guess (2026-12-26).** The two date pills hung about
+    a line below the search field. The toolbar was not at fault: the theme has a global
+    `label{display:block;margin:.9rem 0 .25rem;...}` written for stacked form labels, and the date pills are
+    `<label>` elements too, so each one carried .9rem of top margin. Nothing else in the toolbar had a margin,
+    so only they dropped. Scoped away with `form.filters>.dates>label{margin:0}`.
+
+    Same pass, from the same screenshot:
+    * **More window.** The content column was 74rem inside a 1414px window (82rem only above 86rem, which that
+      window just missed). It is 84rem, and 96rem above 94rem. The bar's gutter is computed from the same
+      number, so the nav, `h1`, toolbar and side panel still share one left edge (checked at 1414, 1600, 420).
+    * **A bar with room to breathe.** Nav gap 1.4rem → 1.7rem, the quiet search field 4.6rem → 6.2rem wide
+      (12rem on focus). It is not a new control, it is the same one with space around it.
+    * **The saved row** was an 18px serif sentence sitting under a 10px mono label, with `.hintline`'s .9rem
+      margin, so it read as a stray paragraph hanging off the toolbar. It is one quiet line in the toolbar's own
+      type now, baselined with its label.
+    * The date pills sit on the card's right edge, where the clear-dates link appears, instead of stopping
+      45px short.
+
+    Still `scrollWidth - clientWidth` = 0 at 420, 1414 and 1600; selftest all checks passed.
