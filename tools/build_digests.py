@@ -32,8 +32,26 @@ def local_now(tzname):
         return datetime.now(timezone.utc)
 
 
-def build(con, client, now_local):
-    day = now_local.strftime("%Y-%m-%d")
+# A page that answered with a bot wall is not a change, and it is not news either. These lines were being
+# printed as "2 things worth reading: Title: Just a moment..." on the morning the client was told to read it.
+WALL_LINES = ("just a moment", "performing security verification", "target url returned error",
+              "checking your browser", "enable javascript and cookies", "verify you are not a bot",
+              "attention required", "access denied")
+
+
+def is_wall(added):
+    return any(any(m in (line or "").lower() for m in WALL_LINES) for line in (added or [])[:6])
+
+
+def build(con, client, now_local, day=None):
+    """Write the morning brief.
+
+    Same shape as the live Brief page, on purpose: the verdict first, then the only two things that need a
+    person (a watch that cannot be read, a line with a date on it), then one line per sent change, then the
+    numbers. The old version listed change cards as prose and led with whatever the newest page happened to say,
+    which on this database meant "Title: Just a moment..." twice.
+    """
+    day = day or now_local.strftime("%Y-%m-%d")
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
     rows = con.execute("""SELECT e.*, s.sid AS sid FROM events e LEFT JOIN sources s ON s.id = e.source_id
                           WHERE e.client_id = ? AND e.detected_at >= ?
@@ -43,28 +61,58 @@ def build(con, client, now_local):
     held = [r for r in rows if not r["sent"]]
     sources = con.execute("SELECT * FROM sources WHERE client_id = ? AND active = 1",
                           (client["id"],)).fetchall()
-    lines = [f"Quiet Watch · {now_local.strftime('%A %-d %B')}", ""]
-    if sent:
-        lines.append(f"{len(sent)} thing{'s' if len(sent) != 1 else ''} worth reading:")
-        for r in sent[:12]:
-            added = json.loads(r["added"] or "[]")
-            body = added[0] if added else (r["why"] or "the page changed")
-            lines.append(f"  · {r['sid'] or 'watch'}: {body[:140]}")
-            if len(added) > 1:
-                lines.append(f"    and {len(added) - 1} more line(s) on that page")
+    unreadable = [s for s in sources if "error_kind" in s.keys() and s["error_kind"]]
+    walls = [r for r in sent if is_wall(json.loads(r["added"] or "[]"))]
+    readable = [r for r in sent if r not in walls]
+    dated = [(r, line) for r in rows
+             for line, tag in (json.loads(r["flags"] or "{}") or {}).items() if tag == "deadline"]
+
+    needs = len(unreadable) + len(dated)
+    if needs:
+        verdict = f"{needs} thing{'s' if needs != 1 else ''} need{'s' if needs == 1 else ''} you today"
     else:
-        lines.append("Nothing was sent. Every watch was checked and found unchanged.")
-    lines.append("")
-    lines.append(f"{len(sources)} watches, {len(rows)} change(s), {len(held)} held back by your rules.")
-    dated = [l for r in rows for l, t in (json.loads(r["flags"] or "{}") or {}).items() if t == "deadline"]
-    if dated:
+        verdict = "Nothing needs you today"
+    newest = (max((r["detected_at"] for r in rows), default="") or "").replace("T", " ")[:16]
+    lines = [f"Quiet Watch · {now_local.strftime('%A %-d %B')}", "", verdict + ".", ""]
+    lines.append(f"{len(sources)} watch{'es' if len(sources) != 1 else ''}, newest change "
+                 f"{newest or 'none'}. {len(sent)} sent, {len(held)} held back by your rules.")
+
+    if needs:
         lines.append("")
-        lines.append("With a date on it:")
-        for d in dated[:6]:
-            lines.append(f"  · {d[:140]}")
+        lines.append("Needs you:")
+        for s in unreadable:
+            lines.append(f"  · {s['sid']} cannot be read ({s['error_kind']}): you are blind on that page "
+                         f"until it clears or someone looks")
+        for r, line in dated[:8]:
+            lines.append(f"  · {line[:120]}  [{r['sid'] or 'watch'}]")
+
+    if readable:
+        lines.append("")
+        lines.append("Worth reading:")
+        for r in readable[:12]:
+            added = json.loads(r["added"] or "[]")
+            first = added[0] if added else (r["why"] or "the page changed")
+            stamp = (r["detected_at"] or "").replace("T", " ")[5:16]
+            more = f" (+{len(added) - 1} more new line{'s' if len(added) - 1 != 1 else ''})" if len(added) > 1 else ""
+            lines.append(f"  · {first[:130]}{more}")
+            lines.append(f"    {r['sid'] or 'watch'} · {stamp}")
+    elif not needs:
+        lines.append("")
+        lines.append("Nothing was sent, and nothing is waiting. Every watch was checked and found quiet.")
+
+    if walls:
+        lines.append("")
+        lines.append(f"{len(walls)} change{'s' if len(walls) != 1 else ''} could not be read properly and "
+                     f"{'were' if len(walls) != 1 else 'was'} left out of this brief rather than passed on as "
+                     f"news. They are still in Changes, marked as they came.")
+    if held:
+        lines.append("")
+        lines.append(f"{len(held)} other change{'s' if len(held) != 1 else ''} matched your filters and "
+                     f"{'were' if len(held) != 1 else 'was'} held back: nothing to do, "
+                     f"{'they go' if len(held) != 1 else 'it goes'} out on its own if the clock was the reason.")
     body = "\n".join(lines)
     con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?,?,?,?)
-                   ON CONFLICT(client_id, day) DO NOTHING""",
+                   ON CONFLICT(client_id, day) DO UPDATE SET body = excluded.body, at = excluded.at""",
                 (client["id"], day, datetime.now(timezone.utc).isoformat(timespec="seconds"), body))
     con.commit()
     return body
@@ -82,6 +130,14 @@ def main():
                    UNIQUE (client_id, day))""")
     con.commit()
     made = 0
+    if os.environ.get("QW_DIGEST_DAY"):
+        want = os.environ["QW_DIGEST_DAY"]
+        for client in con.execute("SELECT * FROM clients WHERE status != 'closed'").fetchall():
+            build(con, client, local_now(client["timezone"]), day=want)
+            made += 1
+            log(f"{client['slug']}: rebuilt the brief for {want}")
+        log(f"rebuilt {made} digest(s) for {want}")
+        return 0
     for client in con.execute("SELECT * FROM clients WHERE status != 'closed'").fetchall():
         now_local = local_now(client["timezone"])
         due = now_local.replace(hour=SEND_HOUR, minute=30, second=0, microsecond=0)

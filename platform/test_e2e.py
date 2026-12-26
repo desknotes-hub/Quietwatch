@@ -513,6 +513,31 @@ s, b, _ = req(op, "/")
 check("a waiting brief is announced on the overview", s == 200 and "brief is waiting" in b, str(s))
 s, b, _ = req(op, "/digest")
 check("the digest page shows it", s == 200 and "<pre" in b and "Quiet Watch" in b, str(s))
+
+# ---- the written brief: a bot wall is not news, and the verdict comes first
+import importlib.util as _ilu
+_bd_spec = _ilu.spec_from_file_location(
+    "qw_build_digests", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                     "tools", "build_digests.py"))
+_bd = _ilu.module_from_spec(_bd_spec)
+_bd_spec.loader.exec_module(_bd)
+check("a bot wall is recognised as not-news",
+      _bd.is_wall(["Title: Just a moment...", "Warning: Target URL returned error 403: Forbidden"]), "")
+check("and a real line is not mistaken for one", not _bd.is_wall(["Half Price Christmas Sale"]), "")
+_phc = con.execute("SELECT * FROM clients WHERE id=?", (_ph,)).fetchone()
+con.execute("DELETE FROM digests WHERE client_id=? AND day='1999-01-01'", (_ph,))
+con.commit()
+_body = _bd.build(con, _phc, __import__("datetime").datetime(1999, 1, 1, 7, 30), day="1999-01-01")
+check("the written brief leads with a verdict", _body.startswith("Quiet Watch ·") and
+      ("needs you today" in _body), _body[:120])
+check("and never prints a wall as something worth reading",
+      "just a moment" not in _body.lower() and "returned error" not in _body.lower(), _body[:300])
+check("and counts what it left out instead", ("could not be read properly" in _body) or
+      ("Nothing was sent" in _body) or ("Worth reading" in _body), _body[:300])
+check("and says nothing is needed when nothing is", "Needs you:" not in _body or "deadline" in _body.lower(),
+      _body[:300])
+con.execute("DELETE FROM digests WHERE client_id=? AND day='1999-01-01'", (_ph,))
+con.commit()
 s, b, _ = req(op, "/")
 check("and opening it stops the nagging", "brief is waiting" not in b, "")
 

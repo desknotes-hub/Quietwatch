@@ -1226,3 +1226,26 @@ shortcut around that. A reasonable next probe for common products would be the h
     * The plain-text copy block says the same four things, so a paste into a group chat matches the page.
     * Two CSS traps paid for in the same pass: a global rule gives every `li` a full hairline box, and `.tag` is
       a pill everywhere else, so the new rows looked like input fields with badges until both were scoped.
+
+60. **The written 07:30 brief was worse than the page (2026-12-27).** The digest Jonas pointed at said:
+
+        Quiet Watch · Saturday 26 December
+        2 things worth reading:
+          · dobbies-offers: Title: Just a moment...
+            and 14 more line(s) on that page
+          · dobbies-offers: Title: Dobbies Garden Centres
+            and 59 more line(s) on that page
+        6 watches, 2 change(s), 0 held back by your rules.
+
+    Three faults in six lines. It led with the *first line on the page*, so a bot wall became "worth reading".
+    It said nothing about the one thing that needed a person, a watch that cannot be read at all. And "and 14
+    more line(s) on that page" is a fact about our extraction, not about the client's day.
+    * `tools/build_digests.py` now writes the same shape as the live Brief page: the verdict, then **Needs you**
+      (unreadable watches, dated lines), then one line per sent change with the watch and time under it, then
+      the numbers, then one sentence each for held-back changes and for wall changes.
+    * `is_wall()` keeps a page that answered with a challenge out of the reading list entirely, and the brief
+      says how many changes it left out and that they are still in Changes. Passing a wall on as news was the
+      original bug in #46; this is the same bug in a different renderer, three weeks later.
+    * `QW_DIGEST_DAY=YYYY-MM-DD` rebuilds a day that was already written, which is how the demo's 26 December
+      brief was corrected. That is rewriting a record, so it is an explicit flag, not a default.
+    * Six checks including `is_wall()` both ways and a full `build()` against the suite's own database.
