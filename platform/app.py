@@ -1106,7 +1106,9 @@ def view_numbers(con, u, qs):
     median = "—"
     if closed:
         secs = sorted(d.total_seconds() for d in closed)
-        median = f"{secs[len(secs) // 2] / 86400:.1f} days"
+        half = secs[len(secs) // 2]
+        median = ("same day" if half < 86400 else
+                  f"{half / 86400:.1f} days" if half < 10 * 86400 else f"{half / 86400:.0f} days")
     sent_share = f"{100.0 * sent / total:.0f}%" if total else "—"
     quiet_days = max(0, days - len(dayset))
 
@@ -1115,10 +1117,10 @@ def view_numbers(con, u, qs):
 {sent_share} of what moved was worth your attention.</p></div>
 <div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if days == d else ""} href="/numbers?days={d}">{d}d</a>' for d in (7, 30, 90))}</div></section>"""
     body += ('<table class="summary"><thead><tr><th>Watch</th><th>Checks</th><th>Changes</th><th>Sent</th>'
-             '<th>Held</th><th>Changed</th><th>Sent</th><th>Last change</th></tr></thead><tbody>'
+             '<th>Held</th><th>Moved %</th><th>Sent %</th><th>Last change</th></tr></thead><tbody>'
              + rows + "</tbody></table>")
-    body += ('<p class="hint">"Changed" is how often a check found anything, "Sent" how much of that reached '
-             'you. The check counter starts at the day it was added, so an old watch can show fewer checks '
+    body += ('<p class="hint">"Moved" is how often a check found anything, "Sent" how much of what moved '
+             'reached you. The check counter starts at the day it was added, so an old watch can show fewer checks '
              'than it has really had.</p>')
     body += f"""<div class="cards2">
 <div class="card panel"><header><h2>Quiet days</h2><span class="tag">{days} day window</span></header>

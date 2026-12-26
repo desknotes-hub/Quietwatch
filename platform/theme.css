@@ -693,3 +693,17 @@ form.barfind input:focus{width:12rem}
 /* with no date filter set there was nothing after the pills, so they floated 45px short of the card edge:
    they sit on the right edge now, where the clear-dates link appears */
 @media (min-width:44.01rem){form.filters>.dates{margin-left:auto}}
+
+/* ---------------------------------------------------------------- pass 5 (2026-12-27)
+   --panel is a translucent card over a fixed photograph of a city, so two panels on the same page sat over
+   different parts of it and read as two different shades: that is the "the boxes are a different colour"
+   report. Opaque enough that the photo only tints the card, never changes its value. */
+:root{--panel:rgba(9,14,20,.965); --panel-2:rgba(14,21,29,.985)}
+
+/* the side panel is three short cards beside a feed that runs for pages, so on a long page the right third of
+   the window is empty for screens at a time. It follows the scroll on a desktop screen now. */
+@media (min-width:70rem){
+  /* no max-height: a sticky box taller than the window would hide its own bottom half behind a scroll
+     region with no visible scrollbar, and the honest behaviour of a sticky column is to stop when it ends */
+  .col-side{position:sticky;top:1.2rem;align-self:start}
+}

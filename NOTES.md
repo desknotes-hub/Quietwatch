@@ -1060,3 +1060,28 @@ shortcut around that. A reasonable next probe for common products would be the h
       45px short.
 
     Still `scrollWidth - clientWidth` = 0 at 420, 1414 and 1600; selftest all checks passed.
+
+49. **Walking every page (2026-12-27).** Went through all ten client pages and the change detail as the garden
+    centre account. Four things were worth changing:
+    * **Apostrophes were being deleted before they were saved.** `fetch()` and `_lines_from_html()` replaced
+      `&[a-z]+;|&#\d+;` with a space *before* unescaping, so the character itself was thrown away:
+      "Jobseeker&#39;s Allowance" was stored as "Jobseeker s Allowance", and `&amp;`, `&pound;`, `&eacute;`
+      went the same way. Every page showed the holes. Decoding now happens first (`_strip_entities`), with the
+      blanking pass kept only for entity-shaped noise that survives decoding. Rows already in the database
+      still have the holes: the text is gone, and re-deriving it from a page that has since changed would be
+      inventing data. New captures are correct.
+    * **The panels really were different colours.** `--panel` was `rgba(8,13,19,.72)` over a *fixed photograph*
+      of a city, so two cards at different page positions sat over different parts of the photo and rendered as
+      two shades. That is the report I could not reproduce by comparing computed styles, because they matched.
+      Now `.965`, so the photo tints a card but cannot change its value.
+    * **The numbers table had two columns called SENT.** One is a count, one is a share. They read `Moved %`
+      and `Sent %`, and the hint sentence uses the same words. "Median time to close" said `0.0 days`, which is
+      true and unreadable; under a day now says `same day`.
+    * **The side panel floated beside a feed that runs for pages**, leaving the right third of the window empty
+      for screens at a time. It is `position:sticky` on a desktop screen. No `max-height`: a sticky box taller
+      than the window would hide its own bottom behind a scroll region with no visible scrollbar.
+
+    Left alone on purpose: the December Dobbies "Just a moment..." changes are still in the history, badged
+    SENT. They were captured before the wall check existed (#46). They are what happened; the fix stops new
+    ones, and deleting them would make the record lie. They read badly in a demo, so if a demo account is ever
+    shown to a prospect, that is the one thing to explain rather than hide.

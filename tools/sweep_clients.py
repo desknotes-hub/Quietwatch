@@ -190,6 +190,17 @@ INTERSTITIAL_SIGNS = ("refresh this page", "troubleshooting documentation", "che
                       "unusual traffic", "warning: target url")
 
 
+def _strip_entities(text):
+    """Decode entities, then blank only the ones that survived decoding.
+
+    The old code replaced every entity with a space *before* unescaping, so a page that wrote
+    &#39; or &amp; had the character itself thrown away: "Jobseeker&#39;s" was stored as
+    "Jobseeker s". Decoding first keeps the apostrophe; the blanking pass is only for stray
+    entity-shaped noise left in a page."""
+    text = _html.unescape(text)
+    return re.sub(r"&(?:[a-z]+|#\d+);", " ", text)
+
+
 def looks_like_a_page(lines):
     """The reader can answer 200 with a bot wall's apology. Content, not status, decides."""
     if not lines or len(lines) < 20:
@@ -309,7 +320,7 @@ def fetch(url, kind="html", etag=None):
         # which is the difference between "a consultation opened" and "here is the consultation"
         for m in re.finditer(r"(?is)<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", page):
             label = re.sub(r"(?s)<[^>]+>", " ", m.group(2))
-            label = re.sub(r"&[a-z]+;|&#\d+;", " ", label)
+            label = _strip_entities(label)
             label = re.sub(r"\s+", " ", label).strip()
             href = m.group(1).strip()
             if len(label) > 3 and href and not href.startswith(("javascript:", "#", "mailto:")):
@@ -317,9 +328,9 @@ def fetch(url, kind="html", etag=None):
         text = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", page)
         text = re.sub(r"(?s)<!--.*?-->", " ", text)
         text = re.sub(r"(?s)<[^>]+>", "\n", text)
-        text = re.sub(r"&[a-z]+;|&#\d+;", " ", text)
+        text = _html.unescape(text)
     # numeric entities were surviving into the feed as "children&#39;s", which looks like a bug because it is
-    lines = [_html.unescape(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
+    lines = [_strip_entities(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
     return [l for l in lines if len(l) > 2][:MAX_LINES], links, new_etag
 
 
@@ -328,7 +339,7 @@ def _lines_from_html(page, url):
     links = {}
     for m in re.finditer(r"(?is)<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", page):
         label = re.sub(r"(?s)<[^>]+>", " ", m.group(2))
-        label = re.sub(r"&[a-z]+;|&#\d+;", " ", label)
+        label = _strip_entities(label)
         label = re.sub(r"\s+", " ", label).strip()
         href = m.group(1).strip()
         if len(label) > 3 and href and not href.startswith(("javascript:", "#", "mailto:")):
@@ -336,8 +347,8 @@ def _lines_from_html(page, url):
     text = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", page)
     text = re.sub(r"(?s)<!--.*?-->", " ", text)
     text = re.sub(r"(?s)<[^>]+>", "\n", text)
-    text = re.sub(r"&[a-z]+;|&#\d+;", " ", text)
-    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    text = _html.unescape(text)
+    lines = [_strip_entities(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
     return [l for l in lines if len(l) > 2][:MAX_LINES], links, None
 
 
