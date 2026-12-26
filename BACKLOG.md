@@ -41,10 +41,12 @@ defect that gets shipped again.
       the client page cannot drift apart; a bad address or pattern refuses the whole thing, so no half-made
       client is left behind. The result is a "hand this over" sheet with the sign-in address, account,
       passphrase, feed URL with token, quiet hours and the first watch.
-- [ ] **2026-12-27 · The last mile of onboarding.** Nothing tells you the new client actually works: no
-      first-sweep smoke test, no `clients` webhook ping, no "seen at least once" line. Fix = after a first
-      watch is added, a button that sweeps it once and shows what it read, which is the same proof the
-      self-serve add-a-watch already gives a client.
+- [x] **2026-12-27 · The last mile of onboarding (done).** Every watch row on the client page has a "sweep
+      now" button. It runs the real sweeper for that one watch, not a probe, so the answer is the one the cron
+      will give: first read and baseline, changed, nothing changed, or could not read it, plus the first six
+      lines it read. A client is now known working before the handover sheet is copied.
+- [ ] **2026-12-27 · Onboarding says nothing about the Discord side.** No `clients` webhook ping when a client
+      is created or a first watch is swept. Small, and only matters once there is a second client. See item 9.
 
 ## 1. Price watching at CSV scale (raised 2026-12-22)
 

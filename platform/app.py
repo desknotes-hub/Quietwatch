@@ -1600,6 +1600,33 @@ def watch_problems(sid, url, keep, drop, require_url=True):
     return problems
 
 
+def sweep_one_now(con, slug, sid):
+    """Fetch one watch once and say what happened, from the operator page.
+
+    Onboarding had no proof: a client could be created, given a watch and handed over without anything ever
+    having fetched the page. This runs the real sweeper for one watch, so the answer is the same one the cron
+    will give, not a separate probe that agrees with itself."""
+    import importlib.util
+    path = os.path.join(PRODUCT, "tools", "sweep_clients.py")
+    spec = importlib.util.spec_from_file_location("qw_sweep_now", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rows = mod.due_sources(con, True, slug)
+    row = next((r for r in rows if r["sid"] == sid), None)
+    if row is None:
+        return {"sid": sid, "status": "not found", "lines": [], "read": 0,
+                "error": "no active watch with that id on that client", "kind": "", "at": ""}
+    status = mod.sweep_one(con, row)
+    back = con.execute("SELECT last_lines, last_error, kind, last_sweep FROM sources WHERE id = ?",
+                       (row["id"],)).fetchone()
+    try:
+        lines = json.loads(back["last_lines"] or "[]")
+    except Exception:
+        lines = []
+    return {"sid": sid, "status": status, "lines": lines[:6], "read": len(lines),
+            "error": back["last_error"] or "", "kind": back["kind"] or "", "at": back["last_sweep"] or ""}
+
+
 def view_admin_new(con, u, form=None, err=""):
     """Create a client and its first owner account from the operator page.
 
@@ -1646,7 +1673,7 @@ has something to read on the day they first sign in.</p>
     return page("Add a client", body, u)
 
 
-def view_admin_client(con, u, cid, msg="", err="", created=None):
+def view_admin_client(con, u, cid, msg="", err="", created=None, swept=None):
     c = con.execute("SELECT * FROM clients WHERE id = ?", (cid,)).fetchone()
     if not c:
         return page("Not found", "<h1>No such client</h1>", u)
@@ -1663,6 +1690,19 @@ def view_admin_client(con, u, cid, msg="", err="", created=None):
 <p class="sub">{esc(c["contact"]) + " · " if c["contact"] else ""}${c["monthly_usd"]:.0f}/mo · quiet {esc(c["quiet_from"])}–{esc(c["quiet_to"])}</p>
 </div><div class="badges"><span class="pill">{esc(c["status"])}</span>
 <a class="chip" href="/admin/view?client={cid}">see their page</a></div></section>"""
+    if swept:
+        word = {"baseline": "first read, and this is the baseline nothing will be sent from",
+                "changed": "changed since the last read",
+                "no change": "read, nothing changed",
+                "error": "could not read it"}.get(swept["status"], swept["status"])
+        body += (f'<div class="sect"><h2>Swept {esc(swept["sid"])}</h2><span class="tag">just now</span></div>'
+                 f'<p class="{"problem" if swept["status"] == "error" else "ok"}"><b>{esc(swept["sid"])}:</b> '
+                 f'{esc(word)}. ' + (f'{swept["read"]} line(s) stored as the page as it is now.'
+                                     if swept["read"] else "") + '</p>')
+        if swept["error"]:
+            body += f'<p class="hint">{esc(swept["error"])}</p>'
+        if swept["lines"]:
+            body += '<ul class="lines">' + "".join(f'<li>{esc(l)}</li>' for l in swept["lines"]) + "</ul>"
     if created:
         sheet = (f"sign in     {created['base']}/login\n"
                  f"account     {created['user']}\n"
@@ -1699,9 +1739,14 @@ def view_admin_client(con, u, cid, msg="", err="", created=None):
                  f'<td>{r["interval_min"]}m</td>'
                  f'<td><code>{esc((r["keep_rule"] or ".")[:28])}</code></td>'
                  f'<td><code>{esc((r["drop_rule"] or "—")[:24])}</code></td>'
-                 f'<td>{esc(last or "never")} {stale}</td></tr>')
+                 f'<td>{esc(last or "never")} {stale}</td>'
+                 f'<td><form method=post action=/admin/sweep style="margin:0">'
+                 f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                 f'<input type=hidden name=client value="{cid}">'
+                 f'<input type=hidden name=sid value="{esc(r["sid"])}">'
+                 f'<button class=small title="fetch this page once, now">sweep now</button></form></td></tr>')
     body += ('<table><thead><tr><th>Watch</th><th>Page</th><th>Every</th><th>Keep</th><th>Drop</th>'
-             '<th>Last swept</th></tr></thead><tbody>' + rows + "</tbody></table>") if rows else (
+             '<th>Last swept</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>") if rows else (
         '<p class="empty">No watches yet.</p>')
 
     body += f"""<div class="card panel" style="margin-top:1rem">
@@ -2359,6 +2404,16 @@ class App(BaseHTTPRequestHandler):
                     "token": con.execute("SELECT api_token FROM clients WHERE id=?",
                                          (cid,)).fetchone()["api_token"],
                     "watch": wsid if (wsid and wurl) else ""}))
+            if path == "/admin/sweep" and not u["is_operator"]:
+                return self.send(403, page("Forbidden", "<h1>Not yours</h1>", u))
+            if path == "/admin/sweep":
+                cid = int(f.get("client") or 0)
+                row = con.execute("SELECT slug FROM clients WHERE id = ?", (cid,)).fetchone()
+                sid = (f.get("sid") or "").strip()
+                if not row or not sid:
+                    return self.send(404, page("Not found", "<h1>No such watch</h1>", u))
+                result = sweep_one_now(con, row["slug"], sid)
+                return self.send(200, view_admin_client(con, u, cid, swept=result))
             if path in ("/admin/watch", "/admin/note") and u["is_operator"]:
                 cid = int(f.get("client") or 0)
                 if not con.execute("SELECT 1 FROM clients WHERE id = ?", (cid,)).fetchone():

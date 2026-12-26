@@ -1149,3 +1149,20 @@ shortcut around that. A reasonable next probe for common products would be the h
     * Five more checks (188 total), including a refused first watch leaving no client behind. The passphrase is
       read out of the sheet with two spaces of context, because "the passphrase is not stored" earlier on the
       same page is a sentence the naive regex happily matched.
+
+55. **Proof that a new client works (2026-12-27).** A client could be created, given a watch and handed the
+    sheet without anything ever having fetched their page: "set up" and "known working" were the same word.
+    Every watch row on the client page now has **sweep now**, which runs `sweep_clients.sweep_one()` for that one
+    watch, imported from the tool rather than reimplemented, so the answer is the one the cron will give: first
+    read and baseline, changed since the last read, nothing changed, or could not read it, plus the first six
+    lines the page actually contained.
+    * It writes what a sweep writes: a check counted, `last_sweep`, the baseline lines, and a switch to the
+      reader path if a direct fetch hit a wall. A real sweep, so nobody has to trust a probe that agrees with
+      itself.
+    * Operator only, and it is in the route guard's table, which is how the missing 403 and the missing
+      classification were caught before this was committed.
+    * The tests point a watch at the test server's own sign-in page, so the sweep is hermetic: no outside
+      network, and the lines read are ones the test can predict. Eight checks, 196 total.
+    * A process note worth keeping: `pkill -f "app.py --port 8094"` also matches the shell that is running the
+      command, so it kills the session mid-command and silently drops everything after it. Use a bracket
+      pattern (`app.py --port 809[4]`) or kill by pid.

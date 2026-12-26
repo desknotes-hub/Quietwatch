@@ -653,6 +653,37 @@ s, b, _ = req(op, "/admin/client/new", {"csrf": csrf(req(op, "/events")[1]), "sl
                                         "name": "Sneaky", "user": "sneaky-co"})
 check("a client cannot create clients", s == 403, str(s))
 check("and no such client was created", not con.execute("SELECT 1 FROM clients WHERE slug='sneaky-co'").fetchone())
+
+# ---- the last mile: sweep the first watch once, from the operator page.
+# The page under test is this very server's sign-in page, so the sweep is hermetic: no outside network, and the
+# lines it reads are ones we can predict.
+con.execute("DELETE FROM sources WHERE sid='self-sweep'")
+con.execute("DELETE FROM users WHERE username='sweep-co'")
+con.execute("DELETE FROM clients WHERE slug='sweep-co'")
+con.commit()
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "sweep-co", "name": "Sweep Co",
+                                         "user": "sweep-co", "watch": "self-sweep",
+                                         "url": BASE + "/login", "keep": "sign|passphrase", "every": "10"})
+check("a client whose first watch points here is created", s == 200 and "self-sweep" in b, (s, b[:150]))
+_sc = con.execute("SELECT id FROM clients WHERE slug='sweep-co'").fetchone()["id"]
+s, b, _ = req(op2, "/admin/sweep", {"csrf": onc, "client": str(_sc), "sid": "self-sweep"})
+check("sweeping it once says what it read", s == 200 and "first read" in b, (s, b[:200]))
+check("and shows lines from the page itself", "Passphrase" in b or "sign in" in b.lower(), b[:300])
+_ss = con.execute("SELECT * FROM sources WHERE sid='self-sweep'").fetchone()
+check("the watch has a baseline and a sweep time now",
+      bool(_ss["last_lines"]) and bool(_ss["last_sweep"]), dict(_ss) if _ss else None)
+check("and one check was counted", _ss["checks"] == 1, _ss["checks"] if _ss else None)
+s, b, _ = req(op2, "/admin/sweep", {"csrf": onc, "client": str(_sc), "sid": "self-sweep"})
+check("sweeping it again says nothing changed", s == 200 and "nothing changed" in b, (s, b[:200]))
+s, b, _ = req(op2, "/admin/sweep", {"csrf": onc, "client": str(_sc), "sid": "no-such-watch"})
+check("a watch that does not exist is reported, not swept", s == 200 and "not found" in b.lower(), (s, b[:160]))
+s, b, _ = req(op, "/admin/sweep", {"csrf": csrf(req(op, "/events")[1]), "client": str(_sc),
+                                   "sid": "self-sweep"})
+check("a client cannot sweep", s == 403, str(s))
+con.execute("DELETE FROM sources WHERE sid='self-sweep'")
+con.execute("DELETE FROM users WHERE client_id=?", (_sc,))
+con.execute("DELETE FROM clients WHERE id=?", (_sc,))
+con.commit()
 con.execute("DELETE FROM users WHERE client_id=?", (_wid["id"],))
 con.execute("DELETE FROM clients WHERE id=?", (_wid["id"],))
 con.commit()
@@ -686,7 +717,7 @@ ROUTE_SCOPE = {
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
     "/admin/note": "operator", "/admin/request": "operator", "/admin/view": "operator",
-    "/admin/watch": "operator",
+    "/admin/watch": "operator", "/admin/sweep": "operator",
     "/team": "owner", "/team/add": "owner", "/team/reset": "owner", "/team/remove": "owner",
     "/": "client", "/brief": "client", "/digest": "client", "/docs": "client", "/events": "client",
     "/events.csv": "client", "/numbers": "client", "/requests": "client", "/search": "client",
