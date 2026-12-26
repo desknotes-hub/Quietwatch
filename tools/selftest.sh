@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Run the end-to-end suite the way it is meant to be run: against a scratch database and its own server.
+#
+#   ./tools/selftest.sh
+#
+# Why a script: the suite refuses to run without four environment variables, a scratch database, a
+# running app on a spare port and the passphrases that seed.py prints exactly once. Doing that by hand
+# every session is where the checks silently stop being run, and a suite nobody runs is a suite that
+# does not pass. Nothing here touches the live database or the live service.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+DB=$(mktemp -u /tmp/qw-selftest-XXXXXX.db)
+KEY=$(mktemp -u /tmp/qw-selftest-XXXXXX.key)
+PORT=${QW_TEST_PORT:-8098}
+LOG=$(mktemp /tmp/qw-selftest-log-XXXXXX)
+trap 'kill "${SRV:-0}" 2>/dev/null; rm -f "$DB" "$KEY"' EXIT
+
+seed=$(python3 platform/seed.py --db "$DB" --demo 2>&1) || { echo "$seed"; exit 1; }
+client_user=${QW_TEST_CLIENT_USER:-phantom-accountant}
+op_pw=$(printf '%s\n' "$seed" | awk '$2 == "operator" {print $3; exit}')
+# the password has to be the one for the client the suite logs in as, and there is more than one client
+cl_pw=$(printf '%s\n' "$seed" | awk -v u="$client_user" '$1 == u {print $3; exit}')
+if [ -z "$op_pw" ] || [ -z "$cl_pw" ]; then
+  printf '%s\n' "$seed"; echo "selftest: could not read the seeded credentials"; exit 1
+fi
+
+QW_DB="$DB" QW_SECRET="$KEY" python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
+SRV=$!
+for _ in $(seq 1 40); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health" 2>/dev/null)
+  [ "$code" = "200" ] && break
+  sleep 0.25
+done
+if [ "${code:-000}" != "200" ]; then
+  echo "selftest: the scratch server never answered on port $PORT"; cat "$LOG"; exit 1
+fi
+
+QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
+QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
+  python3 platform/test_e2e.py
+rc=$?
+echo "selftest: suite exit $rc on a scratch database (live service untouched)"
+exit $rc

@@ -396,8 +396,21 @@ check("unread changes show as a count in the bar", 'class="badge"' in b, str(s))
 s, b, _ = req(op, "/events")
 s, b, _ = req(op, "/")
 check("and the count clears once you have looked", 'class="badge"' not in b, str(s))
-s, b, _ = req(op, "/events")
-check("matched words are highlighted", "<mark>" in b, "")
+# A highlight exists only where a stack's keep rule matched a line, and the demo database does not
+# guarantee one: the old check passed only on a database that already had such a row on page 1. So
+# create the condition instead of hoping for it: point the rule at a word that is in a stored line.
+# src= takes the watch's sid (its name in the URL), not the numeric id
+_row = con.execute("SELECT s.id AS source_id, s.sid, e.added FROM events e JOIN sources s ON s.id = e.source_id "
+                   "WHERE e.client_id=? AND e.added IS NOT NULL AND e.added != '[]' "
+                   "ORDER BY e.detected_at DESC LIMIT 1", (_ph,)).fetchone()
+_word = re.search(r"[A-Za-z]{5,}", _row["added"]).group(0)
+_old = con.execute("SELECT keep_rule FROM sources WHERE id=?", (_row["source_id"],)).fetchone()["keep_rule"]
+con.execute("UPDATE sources SET keep_rule=? WHERE id=?", (_word, _row["source_id"]))
+con.commit()
+s, b, _ = req(op, f"/events?src={_row['sid']}")
+check("matched words are highlighted", f"<mark>{_word}" in b, "")
+con.execute("UPDATE sources SET keep_rule=? WHERE id=?", (_old, _row["source_id"]))
+con.commit()
 
 # ---- an operator looking as a client: may act as them, may not change the account
 op2, s, b, _ = login(os.environ.get("QW_TEST_OP_USER", "admin"), os.environ["QW_TEST_OP_PW"])
