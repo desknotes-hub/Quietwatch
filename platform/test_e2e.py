@@ -378,7 +378,7 @@ check("and the client sees it in their feed", "What this means" in b and "delive
 s, b, _ = req(op, "/brief")
 check("/brief answers 200", s == 200 and "The last" in b, str(s))
 check("the brief says what was sent", ("Worth reading" in b) or ("Nothing was sent" in b), "")
-check("the brief says how many checks ran", "checks run" in b, "")   # the quiet block needs a quiet day
+check("the brief says how many watches were checked", "checked" in b and "watch" in b, "")
 check("the brief can be copied as text", "Copy this brief as text" in b and "<textarea" in b, "")
 s, b, _ = req(op, "/brief?hours=6")
 check("a six hour brief works", s == 200 and "six hours" in b, str(s))

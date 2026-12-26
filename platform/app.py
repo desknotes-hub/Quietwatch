@@ -525,11 +525,13 @@ def view_dashboard(con, u):
         body += (f'<p class="ok"><b>Your {esc(today["day"])} brief is waiting.</b> '
                  f'<a href="/digest?day={esc(today["day"])}">Read it →</a></p>')
 
-    body += f"""<div class="row">
-<div class="card stat"><div class="k">Watches</div><div class="n">{len(srcs)}</div></div>
-<div class="card stat"><div class="k">Changes sent</div><div class="n">{n_sent}</div></div>
-<div class="card stat"><div class="k">Held back</div><div class="n">{n_held}</div></div>
-<div class="card stat"><div class="k">Open requests</div><div class="n">{open_req}</div></div>
+    watched = sum(1 for s in srcs if not (s["error_kind"] if "error_kind" in s.keys() else None))
+    body += f"""<div class="strip">
+<div class="s"><p class="n">{len(srcs)}<small>watches</small></p><p class="l">{watched} readable, seen at
+least every {fastest} minutes</p></div>
+<div class="s"><p class="n">{n_sent}<small>sent</small></p><p class="l">changes that reached you</p></div>
+<div class="s"><p class="n">{n_held}<small>held</small></p><p class="l">changed, judged not worth your day</p></div>
+<div class="s"><p class="n">{open_req}<small>requests</small></p><p class="l">open, each one answered in writing</p></div>
 </div>"""
 
     body += '<div class="split"><div class="col-main">'
@@ -632,9 +634,22 @@ def view_brief(con, u, qs):
     else:
         who = "every client"
     window = {6: "six hours", 24: "day", 72: "three days", 168: "week"}[hours]
+    # lead with the thing a person can act on. "Nothing was sent" is true and useless when twenty lines are
+    # sitting in a quiet-hours queue: the same twenty lines are the first thing they should see.
+    waiting = [r for r in held if "quiet" in (r["why"] or "").lower()]
+    if sent:
+        lead = (f"{len(sent)} change{'s' if len(sent) != 1 else ''} worth reading, "
+                f"{len(held)} held back.")
+    elif waiting:
+        lead = (f"{len(waiting)} change{'s' if len(waiting) != 1 else ''} waiting for quiet hours to end. "
+                f"Nothing was sent overnight.")
+    elif held:
+        lead = f"{len(held)} change{'s' if len(held) != 1 else ''} matched nothing in your filter."
+    else:
+        lead = "Nothing changed. Every watch was checked and found quiet."
     body = f"""<section class="hero"><div><p class="eyebrow">brief</p><h1>The last {window}</h1>
-<p class="sub">{len(rows)} change{'s' if len(rows) != 1 else ''} across {len(moved)} of {len(sources)}
-watch{'es' if len(sources) != 1 else ''}, {len(checked)} checks run. Read the first block and you are done.</p>
+<p class="sub">{esc(lead)} {len(sources)} watch{'es' if len(sources) != 1 else ''} checked
+{len(checked)} time{'s' if len(checked) != 1 else ''}.</p>
 </div><div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if hours == h else ""} href="/brief?hours={h}">{label}</a>' for h, label in ((6, "6h"), (24, "day"), (72, "3 days"), (168, "week")))}</div></section>"""
 
     if sent:
@@ -645,7 +660,7 @@ watch{'es' if len(sources) != 1 else ''}, {len(checked)} checks run. Read the fi
         body += "</ul>"
         if len(sent) > 8:
             body += f'<p class="hint"><a href="/events?show=sent">all {len(sent)} sent changes →</a></p>'
-    else:
+    elif not held:
         body += ('<p class="empty">Nothing was sent in this window. That is the product working, not the '
                  'product failing: the watches below were checked and had nothing worth your morning.</p>')
 
@@ -668,6 +683,16 @@ watch{'es' if len(sources) != 1 else ''}, {len(checked)} checks run. Read the fi
         body += '</ul><p class="hint">Spotted by the words, not by reading: treat it as a prompt to check, '
         body += 'not as a diary.</p>'
 
+    if held:
+        label = "Waiting for quiet hours" if waiting else "Held back, not sent"
+        body += (f'<div class="sect"><h2>{label}</h2><span class="tag">{len(held)} change'
+                 f'{"s" if len(held) != 1 else ""}</span></div>')
+        for r in held[:8]:
+            body += (f'<p class="heldline"><a href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")}</a> · '
+                     f'{human_when(r["detected_at"])} · {esc(r["why"] or "")}</p>')
+        body += ('<p class="hint">Nothing here was sent. It is listed so the filter stays yours to judge, and '
+                 'anything held only for the clock goes out on its own when quiet hours end.</p>')
+
     if quiet:
         body += ('<div class="sect"><h2>Checked and quiet</h2><span class="tag">no change</span></div>'
                  '<div class="cards2">')
@@ -679,13 +704,6 @@ watch{'es' if len(sources) != 1 else ''}, {len(checked)} checks run. Read the fi
                      f'<span class="tag">{s2["interval_min"]} min</span></header>'
                      f'<p class="kv"><span>Last checked</span><b>{esc(last)}</b></p></div>')
         body += "</div>"
-
-    if held:
-        body += ('<div class="sect"><h2>Held back</h2><span class="tag">changed, not sent</span></div>')
-        for r in held[:6]:
-            body += (f'<p class="heldline"><a href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")}</a> · '
-                     f'{human_when(r["detected_at"])} · {esc(r["why"] or "")}</p>')
-        body += '<p class="hint">Nothing here was sent. It is listed so the filter stays yours to judge.</p>'
 
     # plain text, for the person who wants to paste it into an email or a group chat
     lines = [f"Quiet Watch: the last {window} for {who}", ""]
