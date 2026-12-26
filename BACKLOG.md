@@ -3,6 +3,37 @@
 Decided as worth doing, not yet done. Design detail is in `NOTES.md`; the section numbers are given so this
 file can stay short and the reasoning stays next to the measurements.
 
+## 0. Open defects and risks (kept current; newest first)
+
+Anything found while walking the site that was not fixed in the same pass goes here, with the date and what
+"fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
+defect that gets shipped again.
+
+- [x] **2026-12-27 · Tenant isolation audit (done) and its guard.** Every client-facing query must remember
+      `client_id`, and nothing in the code stops a new route from forgetting. Audited: `view_event`,
+      `view_dashboard`, `view_brief`, `view_events`, `view_digest`, `view_search`, `view_numbers`,
+      `view_sources`, `view_requests`, `view_docs`, `/events.csv`, the token feed and every `/watch/*` and
+      `/rule` POST filter on `client_id` server-side. Nine checks now walk the id-taking and day-taking routes
+      as the wrong client (`/digest?day=`, `/search`, `/brief`, `/`, `/numbers`, `/events`, `/events.csv`,
+      `/watch/pause`, `/rule`) and one asserts a foreign watch is refused with 404. 164 checks in total.
+- [ ] **2026-12-27 · The isolation guard only covers the routes that existed today.** Any new client-facing
+      route needs a line in that block. Nothing reminds you. Fix = a test that enumerates the routes the
+      dispatcher knows and fails when one has no isolation case.
+- [ ] **2026-12-27 · The demo account is full of our own history.** Dobbies bot walls ("Just a moment...")
+      still sit in the newest changes, badged SENT, captured before the wall check existed; older rows also
+      lost their apostrophes to the entity bug fixed in NOTES §49. Fix = a clean demo account seeded from real
+      pages, and keep the messy history on a separate account for internal testing. Deleting it from the demo
+      is not the fix: the record would lie.
+- [ ] **2026-12-27 · Admin test rows are visible to the client.** The Bramble requests list contains
+      "Test 123 :)" and "Test from admin while looking as the client". Fix = either a `visible_to_client` flag
+      or an operator-only marker on requests raised while impersonating, and a rule that demo data is created
+      on the demo account only.
+- [ ] **2026-12-27 · Two brief pages.** `/brief` (live) and `/digest?day=` (the 07:30 text as sent) are both
+      correct and now labelled, but they are two surfaces for one idea. Fix = decide whether the archive is a
+      section of `/brief` or stays separate; if separate, link both from the nav area of the other. See NOTES §50.
+- [ ] **2026-12-27 · Nothing is self-serve.** Setting up a client needs an operator on the server. This is
+      item 7's neighbour and the reason a sale costs an evening: it should be the next feature built.
+
 ## 1. Price watching at CSV scale (raised 2026-12-22)
 
 **The brief.** A retail client hands us a CSV of their products and a list of competitor sites; we find each

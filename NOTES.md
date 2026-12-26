@@ -1094,3 +1094,16 @@ shortcut around that. A reasonable next probe for common products would be the h
       under you, and it links to the live view. The nav still lights "Brief" for it.
     * The live `/brief` says, at the top, that the 07:30 brief for that day exists and links to it, because
       that is the page he actually reads. It also says the live page can differ from what was sent.
+
+51. **The change card was a wall of boilerplate, and the isolation guard is now a walk (2026-12-27).**
+    * `feed_item()` printed six added lines, three removed, two held ones *with their text*, then the rule that
+      matched and the reason it was held. Every card carried the same four sentences, so by the tenth card the
+      only thing you can see is the boilerplate. A card is now at most four added lines, one removed line, and
+      counts ("and 56 more new lines, on the change itself", "9 more lines went", "60 other new lines, none of
+      them in your pattern"), then the one reason. Detail stays on the change page, which is where it belongs.
+      Card height on the dashboard went from ~300-400px to a uniform 275px.
+    * Isolation had per-page tests for `/event` and `/snapshot` but nothing walked the rest. Nine checks now
+      request the id-taking and day-taking routes as the wrong client and assert the other client's line never
+      appears, plus two POSTs proving a foreign watch cannot be paused or have its rules rewritten. All passed
+      on the first honest run, which is the result to hope for and not the result to trust: the earlier
+      `paused` column guess in this same test failed, which is how you know the checks are really running.

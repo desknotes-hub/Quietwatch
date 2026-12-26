@@ -39,5 +39,7 @@ in one row, tables scroll, stat strips go 2-up. It is a requirement, not a nicet
   Never widen a query without saying so in the commit message.
 - Nothing in a page is trusted: highlight, links and notes are escaped, and a link renders only if it
   starts with `http://` or `https://`.
+- Anything broken or questionable found while working, and not fixed in that pass, goes into `BACKLOG.md`
+  section 0 in the same session, with the date and what "fixed" means. Never leave it in a chat message only.
 - Tests must pass on a database that has been used before, and must not depend on page 1 of an
   unfiltered feed still containing the row they assert about. Filter to the watch owning the row.

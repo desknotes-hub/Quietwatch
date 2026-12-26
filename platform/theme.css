@@ -707,3 +707,7 @@ form.barfind input:focus{width:12rem}
      region with no visible scrollbar, and the honest behaviour of a sticky column is to stop when it ends */
   .col-side{position:sticky;top:1.2rem;align-self:start}
 }
+
+/* the count that replaces the list of lines the card no longer repeats */
+.feedbody p.moreline{margin:.15rem 0 0;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;
+  color:var(--muted)}

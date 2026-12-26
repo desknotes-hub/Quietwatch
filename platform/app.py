@@ -470,15 +470,29 @@ def feed_item(r):
     elif "opens" in fl.values():
         tags += '<span class="tag">now open</span>'
     bits = [f'<div class="feedhead"><b>{name}</b>{tags}{badge}</div>']
+    # A card used to list six added lines, three removed and two held ones, then the rule that matched and the
+    # reason it was held: after ten cards the boilerplate is all you see. Four lines and a count now; the
+    # change itself still has every line, and that is where the detail belongs.
     if added:
-        bits.append(lines_html(added[:6], r))
+        bits.append(lines_html(added[:4], r))
+        if len(added) > 4:
+            bits.append(f'<p class="moreline">and {len(added) - 4} more new line'
+                        f'{"s" if len(added) - 4 != 1 else ""}, on the change itself</p>')
     if removed:
-        bits.append(lines_html(removed[:3], r, "gone"))
+        bits.append(lines_html(removed[:1], r, "gone"))
+        if len(removed) > 1:
+            bits.append(f'<p class="moreline">{len(removed) - 1} more line'
+                        f'{"s" if len(removed) - 1 != 1 else ""} went</p>')
     if held:
         hp = split_lines(held, r)
-        kind = "by your stop words" if hp["dropped"] and not hp["unmatched"] else "not in the pattern"
-        more = f" (+{len(held) - 2} more)" if len(held) > 2 else ""
-        bits.append(f'<p class="heldline">held {kind}: {esc("; ".join(held[:2]))}{more}</p>')
+        dropped, unmatched = len(hp["dropped"]), len(hp["unmatched"])
+        if dropped:
+            bits.append(f'<p class="heldline">{len(held)} other new line'
+                        f'{"s" if len(held) != 1 else ""}: {dropped} by your stop words, '
+                        f'{unmatched} not in your pattern</p>')
+        else:
+            bits.append(f'<p class="heldline">{len(held)} other new line'
+                        f'{"s" if len(held) != 1 else ""}, none of them in your pattern</p>')
     if r["why"]:
         bits.append(f'<p class="why">{esc(r["why"])}</p>')
     if "note" in r.keys() and r["note"]:

@@ -261,6 +261,40 @@ check("client 1 token cannot read client 2 via feed", s == 200 and json.loads(b)
 s, b, _ = req(op3, "/events.csv")
 check("second client CSV has only its header", s == 200 and len(b.strip().splitlines()) == 1, b[:120])
 
+# ---- isolation walk: every route that takes an id or a day, tried as the wrong client.
+# The suite has covered single pages for a while; this walks the rest in one place so a new route that forgets
+# `client_id` fails here instead of in front of a second customer.
+con.execute("DELETE FROM digests WHERE client_id=?", (cid2,))
+con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?, '2026-12-22', '2026-12-22T07:30:00+00:00',
+               'second-co private morning brief')""", (cid2,))
+con.commit()
+for route, expect in (("/digest?day=2026-12-22", "second-co private morning brief"),
+                      # the query is echoed in the heading, so the needle has to be the stored line, not the words
+                      ("/search?q=" + quote("second-co should see"), "a line only second-co should see"),
+                      ("/brief", "only second-co should see"),
+                      ("/", "only second-co should see"),
+                      ("/numbers", "only second-co should see"),
+                      ("/events", "only second-co should see"),
+                      ("/events.csv", "only second-co should see")):
+    _s, _b, _ = req(op, route)
+    check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
+# a POST that names a watch must not accept one belonging to someone else
+_src2 = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                    "VALUES (?, 'isolation-watch', 'https://example.invalid/y', 60, 'x', '', "
+                    "'2026-12-22T00:00:00+00:00')",
+                    (cid2,)).lastrowid
+con.commit()
+_c = csrf(req(op, "/events")[1])
+_s, _b, _ = req(op, "/watch/pause", {"csrf": _c, "sid": "isolation-watch", "days": "7"})
+check("isolation: a watch cannot be paused by another client", _s == 404 and
+      con.execute("SELECT paused_until FROM sources WHERE id=?", (_src2,)).fetchone()["paused_until"] is None, _s)
+_s, _b, _ = req(op, "/rule", {"csrf": _c, "sid": "isolation-watch", "keep": "hijacked"})
+check("isolation: a watch's rules cannot be rewritten by another client",
+      (con.execute("SELECT keep_rule FROM sources WHERE id=?", (_src2,)).fetchone()["keep_rule"]) == "x", _s)
+con.execute("DELETE FROM sources WHERE id=?", (_src2,))
+con.execute("DELETE FROM digests WHERE client_id=?", (cid2,))
+con.commit()
+
 # ---- team: the owner runs their own accounts, members cannot
 s, b, _ = req(op, "/team")
 check("owner sees the team page", s == 200 and "Add someone" in b, str(s))
