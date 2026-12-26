@@ -518,3 +518,144 @@ form.chipdel{display:inline-flex;margin:0 0 0 -.35rem}
 form.chipdel button{background:transparent;border:0;color:var(--muted);font-size:.9rem;padding:.1rem .3rem;
   cursor:pointer}
 form.chipdel button:hover{color:var(--ember-soft)}
+
+/* ================================================================ one surface, one rhythm
+   The page had three different materials on it: an editorial feed of serif lines separated by rules, a
+   toolbar, and side boxes a shade lighter than the page. Everything now sits on the same panel with the same
+   hairline and the same 2px corner, on an 8px rhythm, so the eye follows one column instead of three.
+   Data lines are sans and mono, the way the demo's numbers are; prose keeps the serif. */
+:root{--ui:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+
+/* ---- surfaces: identical, everywhere */
+.card,.card.panel,.col-side .card,.col-side .card.panel,
+form.filters,div.chips,ul.feed>li{background:var(--panel);border:1px solid var(--hair);
+  border-radius:var(--radius)}
+.col-side .card,.col-side .card.panel{margin:0 0 .6rem}
+.col-side .card.panel header{border-bottom:1px solid var(--hair);padding-bottom:.45rem;margin-bottom:.5rem}
+
+/* ---- toolbar: wraps instead of running off the column, controls all one height */
+form.filters{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.4rem;
+  margin:1rem 0 0}
+form.filters>.searchwrap{flex:1 1 13rem;min-width:0;max-width:none;border:0;background:transparent}
+form.filters>.searchwrap input{min-height:2.25rem;font-size:.9rem;padding:.35rem .55rem;
+  background:rgba(4,7,11,.55);border:1px solid var(--hair);border-radius:var(--radius)}
+form.filters>.searchwrap button{min-height:2.25rem;padding:0 .8rem;font-size:.68rem}
+form.filters>.dates{flex:0 0 auto;display:flex;gap:.4rem;align-items:center;margin:0}
+form.filters>.dates label{font-size:0;line-height:0;gap:0}
+form.filters>.dates>label>input[type=date]{width:8.4rem;min-height:2.25rem;font-size:.78rem;padding:.2rem .4rem}
+form.filters>.dates .tag,form.filters>.dates a.clear{font-size:.7rem;font-family:var(--mono)}
+
+/* ---- chips: wrap on a desktop screen, one scrolling strip only on a phone, and no visible scrollbar */
+div.chips{flex-wrap:wrap;overflow:visible;gap:.3rem;margin:.4rem 0 0;padding:.4rem}
+div.chips.saved{margin-top:.4rem}
+div.chips::-webkit-scrollbar{display:none}
+.chip{padding:.28rem .55rem;font-size:.78rem;border-radius:var(--radius);background:rgba(4,7,11,.4)}
+.chip b{font-size:.68rem}
+.chiplabel{font-size:.64rem}
+form.saveview input{min-height:2rem;font-size:.8rem;min-width:8rem}
+form.saveview button{min-height:2rem;font-size:.74rem;padding:.25rem .65rem}
+
+/* ---- the feed: cards, not rules; sans for data, mono for meta */
+ul.feed{display:flex;flex-direction:column;gap:.4rem;margin:.85rem 0 0}
+ul.feed>li{grid-template-columns:4.4rem minmax(0,1fr);gap:.85rem;align-items:start;
+  padding:.7rem .85rem;border-top:1px solid var(--hair)}
+ul.feed>li:first-child{border-top:1px solid var(--hair)}
+ul.feed>li:hover{background:var(--panel-2)}
+ul.feed.grouped>li.dayrow{background:transparent;border:0;display:flex;align-items:baseline;
+  gap:.6rem;padding:.5rem .15rem .1rem}
+ul.feed.grouped>li.dayrow span{font-size:.7rem;letter-spacing:.1em}
+.gutter .when,ul.feed>li .when{font-family:var(--mono);font-size:.72rem;color:var(--muted);
+  line-height:1.5}
+.feedhead{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-bottom:.3rem}
+.feedhead b{font-family:var(--mono);font-size:.8rem;letter-spacing:.02em}
+.feedbody{min-width:0}
+.feedbody ul.lines{font-family:var(--ui);font-size:.9rem;line-height:1.45;margin:.2rem 0 0}
+ul.lines li{font-size:.9rem;padding-left:1.15rem;font-family:var(--ui)}
+ul.lines li::before{color:var(--ember-soft);width:1rem;font-size:.95rem}
+ul.lines.gone li{color:var(--muted)}
+ul.lines.gone li::before{color:var(--muted)}
+.feedbody p.heldline,.feedbody p.why{font-family:var(--ui);font-size:.78rem;color:var(--muted);
+  margin:.35rem 0 0;line-height:1.5}
+.feedbody p.means{font-family:var(--serif);font-size:.95rem;margin:.35rem 0 0}
+.feedbody p.open{margin:.5rem 0 0;font-family:var(--mono);font-size:.7rem;letter-spacing:.07em;
+  text-transform:uppercase}
+.feedbody p.open a{color:var(--ember-soft);border-bottom:0}
+
+/* ---- section headings line up with the panels they head */
+.sect{margin:1.1rem 0 .45rem;display:flex;align-items:baseline;gap:.55rem}
+.sect h2{font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-2);margin:0}
+.sect .tag{font-family:var(--mono);font-size:.68rem;color:var(--muted)}
+
+@media (max-width:44rem){
+  form.filters{flex-wrap:wrap}
+  form.filters>.dates{width:100%}
+  form.filters>.dates>label>input[type=date]{width:100%}
+  div.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  ul.feed>li{grid-template-columns:1fr;gap:.2rem}
+  ul.feed>li .gutter{display:flex;gap:.5rem}
+}
+
+/* the date labels were bare text nodes inside the label, so they could not be sized independently of the
+   input: they are spans now, and the inputs keep their own type size */
+form.filters>.dates label{font-size:1rem;line-height:1;gap:.3rem;display:flex;align-items:center}
+form.filters>.dates .dl{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted)}
+form.filters>.dates input[type=date]{width:8.6rem}
+.col-main,.feedbody,.col-side{min-width:0}
+div.chips{max-width:100%}
+
+/* the earlier ".col-main>.chips" rule outranks a bare div.chips, so the wrap never applied: name the same
+   element at the same depth to beat it */
+.split .col-main>div.chips{flex-wrap:wrap;overflow:visible;max-width:100%;height:auto}
+.split .col-main>div.chips.saved{flex-wrap:wrap}
+@media (max-width:44rem){
+  .split .col-main>div.chips{flex-wrap:nowrap;overflow-x:auto}
+}
+
+/* the filters were three cards stacked, which is what read as "on its own line". They are one card now:
+   the toolbar, the chips and the saved row are sections of a single hairline box. */
+:root{--panel:rgba(9,14,20,.9); --panel-2:rgba(14,21,29,.95)}   /* one material, not three shades */
+form.filters{margin:.9rem 0 0;border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;padding:.45rem}
+.split .col-main>div.chips{margin:0;border-top:0;border-radius:0;padding:.1rem .45rem .5rem}
+.split .col-main>div.chips.saved{border-radius:0 0 var(--radius) var(--radius);padding:.4rem .45rem;
+  margin:0;border-top:1px solid var(--hair);color:var(--muted);font-family:var(--mono);font-size:.72rem}
+.split .col-main>div.chips.saved .chip{font-family:inherit}
+ul.feed>li .gutter{min-width:4.6rem}
+ul.feed>li .when{white-space:nowrap}
+
+/* the timestamp column was too narrow once it stopped wrapping, so it ran into the watch name */
+ul.feed>li{grid-template-columns:5.6rem minmax(0,1fr)}
+ul.feed>li .gutter{min-width:0}
+
+/* the timestamp needs 6.4rem at .72rem mono; 5.6 was still short */
+ul.feed>li{grid-template-columns:6.6rem minmax(0,1fr)}
+
+/* ---------------------------------------------------------------- one column grid (2026-12-26, pass 3)
+   Three things still read as out of line in the screenshot: the nav started at 2rem from the window edge
+   while the page content started at the centred column's edge, the toolbar sat 15px below the side panel
+   because of its own top margin, and the day label sat 11px left of the card text it labels. */
+header.bar{padding-left:max(1.6rem,calc((100% - 74rem)/2 + 1.6rem));
+  padding-right:max(1.6rem,calc((100% - 74rem)/2 + 1.6rem))}
+@media (min-width:86rem){
+  header.bar{padding-left:max(1.6rem,calc((100% - 82rem)/2 + 1.6rem));
+    padding-right:max(1.6rem,calc((100% - 82rem)/2 + 1.6rem))}
+}
+@media (max-width:44rem){header.bar{padding-left:.9rem;padding-right:.9rem}}
+
+/* the toolbar is the first thing in the main column, so its margin was pushing it below the panel beside it */
+.split{align-items:start}
+form.filters{margin-top:0}
+.col-side{margin-top:0}
+
+/* a day label names the cards under it, so it starts where their text starts */
+ul.feed.grouped>li.dayrow{padding:.75rem .9rem .3rem}
+ul.feed.grouped>li.dayrow span:first-child{margin-left:.02rem}
+
+/* the desktop column width was appended after the phone rule and beat it (a media query adds no weight), so
+   a phone still had a 6.6rem gutter column and the lines started a third of the way across the card */
+@media (max-width:44rem){
+  ul.feed>li{grid-template-columns:minmax(0,1fr);gap:.35rem}
+  ul.feed>li>.feedbody{grid-column:1/-1}
+  ul.feed>li>.gutter{display:flex;gap:.5rem;align-items:baseline}
+}

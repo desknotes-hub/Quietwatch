@@ -414,6 +414,7 @@ def lines_html(lines, r, cls=""):
     links = event_links(r)
     out = []
     for line in lines:
+        line = html.unescape(line)     # rows written before the sweeper decoded entities
         href = href_for(links, line)
         rule = r["keep_rule"] if "keep_rule" in r.keys() and cls != "gone" else ""
         shown = mark_terms(line, rule)
@@ -863,8 +864,9 @@ def view_events(con, u, qs, msg="", err=""):
 <input type="hidden" name="show" value="{esc(show)}">
 <div class="searchwrap"><input name=q value="{esc(q)}" placeholder="search the lines, the page, or the reason"
  autocomplete=off><button>Search</button></div>
-<div class="dates"><label>from <input type=date name=from value="{esc(date_from)}"></label>
-<label>to <input type=date name=to value="{esc(date_to)}"></label>
+<div class="dates"><label><span class="dl">from</span><input type=date name=from value="{esc(date_from)}"
+ aria-label="from date"></label>
+<label><span class="dl">to</span><input type=date name=to value="{esc(date_to)}" aria-label="to date"></label>
 {(f'<span class="tag">showing {esc(date_from or "the start")} to {esc(date_to or "today")}</span>'
   '<a class="clear" href="' + url_for(**{"from": "", "to": ""}) + '">clear dates</a>') if (date_from or date_to) else ''}
 </div>
@@ -1211,7 +1213,7 @@ def _lines_from_html(raw):
     text = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", text)
     text = re.sub(r"(?s)<[^>]+>", "\n", text)
     text = re.sub(r"&[a-z]+;", " ", text)
-    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    lines = [html.unescape(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
     return [l for l in lines if len(l) > 2]
 
 

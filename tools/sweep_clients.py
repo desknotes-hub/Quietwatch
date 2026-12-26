@@ -25,6 +25,7 @@ Usage:
 import argparse
 import gzip
 import hashlib
+import html as _html
 import json
 import os
 import re
@@ -317,7 +318,8 @@ def fetch(url, kind="html", etag=None):
         text = re.sub(r"(?s)<!--.*?-->", " ", text)
         text = re.sub(r"(?s)<[^>]+>", "\n", text)
         text = re.sub(r"&[a-z]+;|&#\d+;", " ", text)
-    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    # numeric entities were surviving into the feed as "children&#39;s", which looks like a bug because it is
+    lines = [_html.unescape(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
     return [l for l in lines if len(l) > 2][:MAX_LINES], links, new_etag
 
 

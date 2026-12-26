@@ -1017,3 +1017,26 @@ shortcut around that. A reasonable next probe for common products would be the h
     (retrying in 12h)` instead of inventing a change.
 
     Lesson recorded for the fourth time in this file: a 200 is not evidence that what came back is the page.
+
+47. **One grid, top to bottom (2026-12-26, design pass three).** The second screenshot still had four faults, and
+    three of them were the same fault in different places: nothing shared an edge.
+    * Nav and page started at different gutters: the bar used `padding:1.1rem 2rem`, the content sat at the
+      centred column's edge (77px at 1414). The bar now uses the same gutter as `main`, computed from the
+      column width (`max(1.6rem,calc((100% - 74rem)/2 + 1.6rem))`, and 82rem above 86rem). Percentage, not
+      `100vw`, so a scrollbar cannot shift it. Logo, `h1`, toolbar and side panel now all start at the same x,
+      at every width.
+    * The toolbar sat 15px below the side panel because it carried `margin:.9rem 0 0` of its own. Both columns
+      now start at the same top.
+    * The day label ("TODAY 1") sat left of the card text it names. `.dayrow` padding is now the card's.
+    * The phone still had a 6.6rem gutter column: the `grid-template-columns:6.6rem` fix for the desktop
+      timestamp was appended *after* the phone rule, and a media query carries no extra weight, so it won.
+      Re-stated inside `@media (max-width:44rem)` with the body spanning `1/-1`. Lines now start at the card's
+      padding edge instead of a third of the way across.
+    * Material: verified rather than assumed. Event cards and side panels both compute
+      `rgba(9,14,20,.9)` with `1px rgba(190,207,224,.17)` hairlines, so the "different colour" is gone.
+    * No scrollbar was added anywhere: chips scroll on a phone with `scrollbar-width:none` and the page is a
+      normal page scroll. `scrollWidth - clientWidth` is 0 at 420, 900 and 1414; the only element wider than
+      the viewport is `div.city`, the decorative background.
+
+    Verified with Playwright geometry (not just screenshots): logo/h1/filters/side all at x=77 on desktop, 14
+    on a phone; both columns at top=237; `./tools/selftest.sh` all checks passed.
