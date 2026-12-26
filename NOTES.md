@@ -1107,3 +1107,19 @@ shortcut around that. A reasonable next probe for common products would be the h
       appears, plus two POSTs proving a foreign watch cannot be paused or have its rules rewritten. All passed
       on the first honest run, which is the result to hope for and not the result to trust: the earlier
       `paused` column guess in this same test failed, which is how you know the checks are really running.
+
+52. **Adding a client without a shell (2026-12-27).** Every client so far was created by running `seed.py` on the
+    server, which is the whole reason a sale costs an evening. `/admin/client/new` (operator only) now takes a
+    client id, name, contact, first sign-in name and monthly rate, creates the client, an owner account and a
+    feed token, and lands on that client's own page with the passphrase shown once. The second step already
+    existed: the same page has the add-a-watch form and the note box, so the wizard is two pages and one of them
+    is not new.
+    * The passphrase is rendered on the POST response, never in a redirect, so it cannot end up in a URL, a log
+      or a shell history.
+    * Validations reuse the rules the other forms already use: client id, sign-in name, duplicates in both
+      tables. One 400 lists every problem at once instead of one per round trip.
+    * Ten checks, including a client POSTing the form and getting 403, and the new owner signing in with the
+      passphrase the page showed.
+    * Two traps paid for here: a `s.replace` of a block that appears twice in `app.py` put the passphrase block
+      into `view_requests` and broke that page with a `created` NameError, which the suite caught as five
+      unrelated 500s. When inserting into a 2,000-line function set, anchor on the function, not on the text.

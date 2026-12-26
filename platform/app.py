@@ -1625,7 +1625,7 @@ def view_admin_client(con, u, cid, msg="", err="", created=None):
     now_s = now()
     body = f"""<section class="hero"><div>
 <p class="eyebrow">{esc(c["slug"])}</p><h1>{esc(c["name"])}</h1>
-<p class="sub">{esc(c["contact"])} · ${c["monthly_usd"]:.0f}/mo · quiet {esc(c["quiet_from"])}–{esc(c["quiet_to"])}</p>
+<p class="sub">{esc(c["contact"]) + " · " if c["contact"] else ""}${c["monthly_usd"]:.0f}/mo · quiet {esc(c["quiet_from"])}–{esc(c["quiet_to"])}</p>
 </div><div class="badges"><span class="pill">{esc(c["status"])}</span>
 <a class="chip" href="/admin/view?client={cid}">see their page</a></div></section>"""
     if created:

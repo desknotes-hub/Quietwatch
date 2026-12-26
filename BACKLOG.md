@@ -31,8 +31,13 @@ defect that gets shipped again.
 - [ ] **2026-12-27 · Two brief pages.** `/brief` (live) and `/digest?day=` (the 07:30 text as sent) are both
       correct and now labelled, but they are two surfaces for one idea. Fix = decide whether the archive is a
       section of `/brief` or stays separate; if separate, link both from the nav area of the other. See NOTES §50.
-- [ ] **2026-12-27 · Nothing is self-serve.** Setting up a client needs an operator on the server. This is
-      item 7's neighbour and the reason a sale costs an evening: it should be the next feature built.
+- [x] **2026-12-27 · The first half of the setup wizard (done).** `/admin/client/new` creates the client, its
+      owner account, a feed token and the rate, and shows the passphrase once on the client's own page, which is
+      where the watches and the note are added. Nothing is sent by email. A client POSTing it gets 403.
+- [ ] **2026-12-27 · The rest of the setup wizard.** Still missing: the first watch suggested from the page
+      itself (today it is a form on the client page, which is two steps of thinking), the credentials sheet to
+      hand over, a `clients` webhook check, and a health line on the demo so a new client is visibly working
+      before the first sale conversation ends. Which of these matter depends on how the first real sale goes.
 
 ## 1. Price watching at CSV scale (raised 2026-12-22)
 
