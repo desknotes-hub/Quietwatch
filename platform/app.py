@@ -744,41 +744,6 @@ def view_brief(con, u, qs):
     # lead with the thing a person can act on. "Nothing was sent" is true and useless when twenty lines are
     # sitting in a quiet-hours queue: the same twenty lines are the first thing they should see.
     waiting = [r for r in held if "quiet" in (r["why"] or "").lower()]
-    if sent:
-        lead = (f"{len(sent)} change{'s' if len(sent) != 1 else ''} worth reading, "
-                f"{len(held)} held back.")
-    elif waiting:
-        lead = (f"{len(waiting)} change{'s' if len(waiting) != 1 else ''} waiting for quiet hours to end. "
-                f"Nothing was sent overnight.")
-    elif held:
-        lead = f"{len(held)} change{'s' if len(held) != 1 else ''} matched nothing in your filter."
-    else:
-        lead = "Nothing changed. Every watch was checked and found quiet."
-    body = f"""<section class="hero"><div><p class="eyebrow">brief</p><h1>The last {window}</h1>
-<p class="sub">{esc(lead)} {len(sources)} watch{'es' if len(sources) != 1 else ''} checked
-{len(checked)} time{'s' if len(checked) != 1 else ''}.</p>
-</div><div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if hours == h else ""} href="/brief?hours={h}">{label}</a>' for h, label in ((6, "6h"), (24, "day"), (72, "3 days"), (168, "week")))}</div></section>"""
-
-    if cid:
-        dg = con.execute("SELECT day FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1",
-                         (cid,)).fetchone()
-        if dg:
-            body += (f'<p class="hintline">The 07:30 brief for {esc(dg["day"])} was written and kept: '
-                     f'<a href="/digest?day={esc(dg["day"])}">read that one →</a>. This page is live, so it '
-                     f'can differ from what you were sent.</p>')
-
-    if sent:
-        body += '<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
-        body += '<ul class="feed grouped">'
-        for r in sent[:8]:
-            body += feed_item(r)
-        body += "</ul>"
-        if len(sent) > 8:
-            body += f'<p class="hint"><a href="/events?show=sent">all {len(sent)} sent changes →</a></p>'
-    elif not held:
-        body += ('<p class="empty">Nothing was sent in this window. That is the product working, not the '
-                 'product failing: the watches below were checked and had nothing worth your morning.</p>')
-
     dated = []
     for r in rows:
         try:
@@ -788,44 +753,99 @@ def view_brief(con, u, qs):
         for line, tag in fl.items():
             if tag == "deadline":
                 dated.append((r, line))
-    if dated:
-        body += ('<div class="sect"><h2>Has a date on it</h2><span class="tag">deadlines and cut-offs</span></div>'
-                 '<ul class="lines dated">')
-        for r, line in dated[:10]:
-            body += (f'<li><span class="linetext">{esc(line)}</span>'
-                     f'<a class="tag" href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")} · '
-                     f'{human_when(r["detected_at"])}</a></li>')
-        body += '</ul><p class="hint">Spotted by the words, not by reading: treat it as a prompt to check, '
-        body += 'not as a diary.</p>'
 
-    if held:
-        label = "Waiting for quiet hours" if waiting else "Held back, not sent"
-        body += (f'<div class="sect"><h2>{label}</h2><span class="tag">{len(held)} change'
-                 f'{"s" if len(held) != 1 else ""}</span></div>')
-        for r in held[:8]:
-            body += (f'<p class="heldline"><a href="/event?id={r["id"]}">{esc(r["source_sid"] or "watch")}</a> · '
-                     f'{human_when(r["detected_at"])} · {esc(r["why"] or "")}</p>')
-        body += ('<p class="hint">Nothing here was sent. It is listed so the filter stays yours to judge, and '
-                 'anything held only for the clock goes out on its own when quiet hours end.</p>')
+    # The page answered "here is a day" when the question is "is there anything I have to do". So the verdict
+    # is the headline, and the only things under it are the things that need a person: a watch that cannot be
+    # read (which means he is blind there, not quiet), and a line with a date on it.
+    needs = len(unreadable) + len(dated)
+    if needs:
+        verdict = f"{needs} thing{'s' if needs != 1 else ''} need{'s' if needs == 1 else ''} you today"
+    else:
+        verdict = "Nothing needs you today"
+    newest = (max((r["detected_at"] for r in rows), default="") or "").replace("T", " ")[:16]
+    facts = [f"{len(sources)} watch{'es' if len(sources) != 1 else ''}",
+             f"{len(checked)} check{'s' if len(checked) != 1 else ''} in the last {window}"]
+    if newest:
+        facts.append(f"newest {newest}")
+    sub = " · ".join(facts) + "."
+    sentline = (f"{len(sent)} sent, {len(held)} held back." if sent else
+                f"Nothing sent, {len(held)} held back." if held else "Nothing changed anywhere.")
+    body = f"""<section class="hero"><div><p class="eyebrow">brief</p><h1>{esc(verdict)}</h1>
+<p class="sub">{esc(sub)} {esc(sentline)}</p>
+</div><div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if hours == h else ""} href="/brief?hours={h}">{label}</a>' for h, label in ((6, "6h"), (24, "day"), (72, "3 days"), (168, "week")))}</div></section>"""
 
-    if quiet:
-        body += ('<div class="sect"><h2>Checked and quiet</h2><span class="tag">no change</span></div>'
-                 '<div class="cards2">')
-        for s2 in quiet:
-            last = (s2["last_sweep"] or "never").replace("T", " ")[:16]
-            flag = (f'<span class="pill held">{esc(s2["error_kind"])}</span>' if s2 in unreadable
-                    else '<span class="pill sent">ok</span>')
-            body += (f'<div class="card watch"><header><h2>{esc(s2["sid"])}</h2>{flag}'
-                     f'<span class="tag">{s2["interval_min"]} min</span></header>'
-                     f'<p class="kv"><span>Last checked</span><b>{esc(last)}</b></p></div>')
-        body += "</div>"
+    if cid:
+        dg = con.execute("SELECT day FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1",
+                         (cid,)).fetchone()
+        if dg:
+            body += (f'<p class="hintline">The 07:30 brief for {esc(dg["day"])} was written and kept: '
+                     f'<a href="/digest?day={esc(dg["day"])}">read that one</a>. This page is live and can '
+                     f'differ from what you were sent.</p>')
+
+    if needs:
+        body += '<div class="sect"><h2>Needs you</h2><span class="tag">the only urgent things here</span></div>'
+        body += '<ul class="needlist">'
+        for s2 in unreadable:
+            kind = s2["error_kind"] if "error_kind" in s2.keys() else "error"
+            body += (f'<li><a href="/sources">{esc(s2["sid"])}</a> cannot be read '
+                     f'({esc(kind)}): you are blind on that page until it clears or someone looks.</li>')
+        for r, line in dated[:8]:
+            body += (f'<li><a href="/event?id={r["id"]}">{esc(line[:110])}</a>'
+                     f'<span class="tag">{esc(r["source_sid"] or "watch")} · '
+                     f'{human_when(r["detected_at"])}</span></li>')
+        if len(dated) > 8:
+            body += f'<li><a href="/events?show=deadline">and {len(dated) - 8} more with a date on them</a></li>'
+        body += '</ul>'
+
+    if sent:
+        body += ('<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
+                 '<ul class="brieflist">')
+        for r in sent:
+            added = json.loads(r["added"] or "[]")
+            first = (added[0] if added else "") or r["why"] or "the page changed"
+            more = f" and {len(added) - 1} more new line{'s' if len(added) - 1 != 1 else ''}" if len(added) > 1 else ""
+            body += (f'<li><a href="/event?id={r["id"]}">{esc(first[:120])}</a>'
+                     f'<span class="tag">{esc(r["source_sid"] or "watch")} · '
+                     f'{human_when(r["detected_at"])}</span>'
+                     + (f'<span class="sub">{esc(more.strip())}</span>' if more else "") + '</li>')
+        body += '</ul>'
+    elif not held:
+        body += ('<p class="empty">Nothing was sent in this window, and nothing is waiting. That is the product '
+                 'working: the watches were checked and had nothing worth your morning.</p>')
+
+    if waiting:
+        n = len(waiting)
+        body += (f'<p class="hintline">{n} change{"s" if n != 1 else ""} matched your filters and landed '
+                 f'inside quiet hours. {"They go" if n != 1 else "It goes"} out on {"their" if n != 1 else "its"} '
+                 f'own at the end of them: <a href="/events">nothing to do</a>.</p>')
+    if held and not waiting:
+        body += (f'<p class="hintline">{len(held)} other change'
+                 f'{"s" if len(held) != 1 else ""} matched nothing in your filters, so nothing was sent. '
+                 f'<a href="/events?show=held">See what was held back</a>. Nothing to do.</p>')
+
+    quiet_n = len([s2 for s2 in quiet if s2 not in unreadable])
+    if quiet_n:
+        body += (f'<p class="hintline">{quiet_n} watch{"es" if quiet_n != 1 else ""} were checked and found '
+                 f'unchanged. <a href="/numbers">The numbers behind that</a>.</p>')
 
     # plain text, for the person who wants to paste it into an email or a group chat
-    lines = [f"Quiet Watch: the last {window} for {who}", ""]
+    lines = [f"Quiet Watch: {verdict.lower()} for {who}", "", sub, sentline, ""]
+    if needs:
+        lines.append("Needs you:")
+        for s2 in unreadable:
+            lines.append(f"  {s2['sid']} cannot be read ({(s2['error_kind'] if 'error_kind' in s2.keys() else 'error')})")
+        for r, line in dated[:8]:
+            lines.append(f"  {line[:110]}  [{r['source_sid'] or 'watch'}]")
+        lines.append("")
     if sent:
+        lines.append("Worth reading:")
         for r in sent[:20]:
             added = json.loads(r["added"] or "[]")
-            lines.append(f"{human_when(r['detected_at'])} · {r['source_sid']}: {(added[0] if added else r['why'] or 'changed')[:120]}")
+            lines.append(f"  {human_when(r['detected_at'])} · {r['source_sid']}: "
+                         f"{(added[0] if added else r['why'] or 'changed')[:120]}")
+    elif held:
+        lines.append(f"Nothing was sent. {len(held)} change{'s' if len(held) != 1 else ''} were held back, "
+                     f"none of them needing you.")
     else:
         lines.append("Nothing was sent. Every watch was checked and found unchanged.")
     lines.append("")

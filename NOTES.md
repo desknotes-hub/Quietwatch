@@ -1210,3 +1210,19 @@ shortcut around that. A reasonable next probe for common products would be the h
       the remaining half of item 4.
     * Eight checks (220 total), including the link opening in an opener with no cookie jar, and another client
       being refused when they try to share my change.
+
+59. **The brief answered the wrong question (2026-12-27, Jonas: "still completely useless").** It said "here is
+    your day" when the question is "is there anything I have to do". What it showed: a lead sentence about the
+    quiet-hours queue, then six full change cards with four lines each, then a card per quiet watch with an "ok"
+    badge, then a section headed "Checked and quiet". Almost every pixel was reassurance, and the one thing that
+    mattered (a watch that cannot be read at all) was the fourth of seven identical cards.
+    * The verdict is the h1 now: "Nothing needs you today" or "N things need you today".
+    * **Needs you** is the only section above the fold: watches that cannot be read (a challenge is not a quiet
+      day, it means you are blind there), and lines with a date on them. Everything else is below it, or gone.
+    * **Worth reading** is one line per sent change: the first new line, then the watch and time underneath, and
+      "and N more new lines". No cards, no repeated rules.
+    * Quiet-hours and held-back changes are two sentences with a count and "nothing to do". The seven "ok" watch
+      cards are one sentence: "5 watches were checked and found unchanged."
+    * The plain-text copy block says the same four things, so a paste into a group chat matches the page.
+    * Two CSS traps paid for in the same pass: a global rule gives every `li` a full hairline box, and `.tag` is
+      a pill everywhere else, so the new rows looked like input fields with badges until both were scoped.

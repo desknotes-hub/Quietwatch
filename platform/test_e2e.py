@@ -532,7 +532,8 @@ check("the deadline filter returns only those", s == 200 and "e2e deadline fixtu
 s, b, _ = req(op, "/events?show=sent")
 check("and a sent filter does not", "e2e deadline fixture" in b, "")
 s, b, _ = req(op, "/brief?hours=168")
-check("the brief has a section for dates", "Has a date on it" in b, "")
+check("the brief puts a dated line where it can be acted on", "Needs you" in b and
+      ("e2e deadline fixture" in b or "deadline" in b.lower()), str(b[:200]))
 
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
@@ -591,14 +592,14 @@ check("and the client sees it in their feed", "What this means" in b and "delive
 
 # ---- the brief, the unread count, and highlighted words
 s, b, _ = req(op, "/brief")
-check("/brief answers 200", s == 200 and "The last" in b, str(s))
+check("/brief answers 200", s == 200 and ("need you today" in b or "needs you today" in b), str(b[:200]))
 check("the brief says what was sent", ("Worth reading" in b) or ("Nothing was sent" in b), "")
 check("the brief says how many watches were checked", "checked" in b and "watch" in b, "")
 check("the brief can be copied as text", "Copy this brief as text" in b and "<textarea" in b, "")
 s, b, _ = req(op, "/brief?hours=6")
 check("a six hour brief works", s == 200 and "six hours" in b, str(s))
 s, b, _ = req(op, "/brief?hours=nonsense")
-check("a nonsense window falls back to a day", s == 200 and "The last day" in b, str(s))
+check("a nonsense window falls back to a day", s == 200 and "in the last day" in b, str(b[:300]))
 s, b, _ = req(op, "/manifest.webmanifest")
 check("the app manifest is served", s == 200 and json.loads(b)["short_name"] == "Quiet Watch", str(s))
 s, b, _ = req(op, "/assets/qw-icon.svg")
