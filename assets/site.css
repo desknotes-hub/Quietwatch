@@ -421,3 +421,39 @@ body[data-lamp="lit"] .lamplight::after{opacity:.17}
 
 .fine{margin:14px 0 0;font-family:var(--mono);font-size:9px;letter-spacing:.1em;
   text-transform:uppercase;color:var(--muted);line-height:1.6}
+
+/* ---------------------------------------------------------------- the boxy pass
+   2026-12-26. The room (demo.html) and the signed-in platform both use boxes: a hairline border, a 3px
+   corner, a panel background, a mono label, a number with a caption. The editorial pages used floating text
+   with dotted leaders instead, so the site and the product looked like two companies. These rules give the
+   structured blocks on the editorial pages the same box treatment without touching their markup or their
+   voice: the prose stays prose, the things that are data become panels. */
+:root{--panel:rgba(8,13,19,.72); --radius:3px}
+
+.catch{background:var(--panel);border:1px solid var(--hair);border-radius:var(--radius);
+  padding:16px 18px 15px;margin:30px 0 30px}
+.catch .ct{font-size:10px;letter-spacing:.16em}
+.catch .cf{font-size:10px;letter-spacing:.12em}
+.catch .cn{margin-top:10px;padding-top:10px;border-top:1px solid var(--hair)}
+
+.watchsheet{background:var(--panel);border:1px solid var(--hair);border-radius:var(--radius);padding:14px 16px}
+.watchsheet .wh{font-size:10px;letter-spacing:.16em}
+.watchsheet .wf{margin-top:10px;padding-top:9px;border-top:1px solid var(--hair)}
+
+.docket{border:1px solid var(--hair);border-radius:var(--radius);background:var(--panel);
+  padding:2px 16px;max-width:560px}
+.docket .dline:last-child{border-bottom:0}
+
+/* the three numbers become stat boxes, the way the platform shows counts */
+.claim{display:inline-block;vertical-align:top;width:calc(33.333% - 12px);margin:8px 6px 8px 0;
+  background:var(--panel);border:1px solid var(--hair);border-radius:var(--radius);padding:14px 16px}
+.claim .cn{font-family:var(--mono);font-size:1.5rem;line-height:1.1;color:var(--ember-soft);margin:0 0 6px}
+.claim .cl{margin:0;font-size:15px;line-height:1.45;color:var(--ink-2)}
+@media(max-width:820px){.claim{width:100%;margin:8px 0}}
+
+.rows{border:1px solid var(--hair);border-radius:var(--radius);background:var(--panel);padding:0 16px}
+.row{border-top:1px solid var(--hair)}
+.rows .row:first-child{border-top:0}
+
+/* tables and lists on the proof page sit in the same box */
+.proof, .logbox, .ledger{border:1px solid var(--hair);border-radius:var(--radius);background:var(--panel)}
