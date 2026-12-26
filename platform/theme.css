@@ -455,3 +455,66 @@ h1{font-size:clamp(1.75rem,1.1rem + 1.7vw,2.5rem);line-height:1.08;letter-spacin
 /* a feed row: more room, a quieter time gutter, the reason indented under the lines */
 ul.feed>li{padding:1.15rem 0}
 ul.feed>li:hover{background:rgba(255,255,255,.012)}
+
+/* ---------------------------------------------------------------- one control bar, not a pile of rows
+   The filters had grown into four stacked bands: a search pill, a row of dates with tiny labels, a row of
+   chips, and a saved-view row. All of it the same shape, none of it the same size, so the eye had nothing
+   to follow. This puts search and dates on one line as a single toolbar, tucks the chips under it as one
+   scrollable strip, and makes every control the same height with the same 2px corner as the demo. */
+form.filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:center;
+  margin:1.2rem 0 0;padding:.55rem;border:1px solid var(--hair);border-radius:var(--radius);
+  background:rgba(8,13,19,.6)}
+form.filters>.searchwrap{grid-column:1;display:flex;gap:0;align-items:stretch;max-width:none;
+  border:1px solid var(--hair);border-radius:var(--radius);background:rgba(4,7,11,.55);min-width:0}
+form.filters>.searchwrap input{border:0;border-radius:0;background:transparent;min-height:2.4rem;
+  padding:.45rem .8rem;font-size:.95rem}
+form.filters>.searchwrap input:focus{outline:none;box-shadow:none;background:rgba(4,7,11,.8)}
+form.filters>.searchwrap button{border:0;border-left:1px solid var(--hair);border-radius:0;
+  background:transparent;color:var(--ember-soft);font-family:var(--mono);font-size:.72rem;
+  letter-spacing:.08em;text-transform:uppercase;padding:0 .95rem;min-height:2.4rem}
+form.filters>.searchwrap button:hover{background:rgba(238,141,115,.12);color:#ffb198}
+form.filters>.dates{grid-column:2;margin:0;gap:.4rem;flex-wrap:nowrap;font-size:0}
+form.filters>.dates label{display:flex;align-items:center;gap:.4rem}
+form.filters>.dates label>input[type=date]{font-size:.84rem;font-family:var(--mono);min-height:2.4rem;
+  padding:.2rem .5rem;border-radius:var(--radius);border:1px solid var(--hair);
+  background:rgba(4,7,11,.55);color:var(--ink-2)}
+form.filters>.dates .tag,form.filters>.dates a.clear{font-size:.72rem}
+form.filters a.clear{align-self:center;font-size:.72rem;font-family:var(--mono);letter-spacing:.06em}
+form.filters>*:not(.searchwrap):not(.dates):not(.clear){grid-column:1/-1}
+
+/* the chips: one strip, same height, count in line */
+.col-main>.chips,ul.chips,.chiprow{display:flex;flex-wrap:nowrap;gap:.35rem;overflow-x:auto;
+  margin:.7rem 0 .2rem;padding-bottom:.15rem;scrollbar-width:none}
+.col-main>.chips::-webkit-scrollbar,.chiprow::-webkit-scrollbar{display:none}
+.chip{border-radius:var(--radius);padding:.34rem .6rem;font-size:.82rem;white-space:nowrap;
+  background:rgba(8,13,19,.5)}
+.chip b{font-size:.7rem;margin-left:.4rem;opacity:.8}
+.chip[aria-current]{background:rgba(238,141,115,.12)}
+
+/* the saved-view row reads as an afterthought because it sat under everything at full size */
+.viewbar{display:flex;gap:.4rem;align-items:center;margin:.3rem 0 0}
+.viewbar input{min-height:2.1rem;font-size:.85rem;border-radius:var(--radius);max-width:16rem}
+.viewbar button{min-height:2.1rem;font-size:.8rem;padding:.3rem .8rem}
+
+@media (max-width:44rem){
+  form.filters{grid-template-columns:1fr;padding:.45rem}
+  form.filters>.dates{grid-column:1;flex-wrap:wrap}
+  form.filters>.dates{font-size:0}
+  .chiprow,.col-main>.chips{flex-wrap:nowrap}
+}
+
+/* the real markup: div.chips holds the pills, div.chips.saved holds saved views and the save form */
+div.chips{display:flex;flex-wrap:nowrap;gap:.35rem;overflow-x:auto;margin:.7rem 0 0;padding-bottom:.15rem;
+  scrollbar-width:none;align-items:center}
+div.chips::-webkit-scrollbar{display:none}
+div.chips.saved{margin-top:.55rem;gap:.3rem}
+.chiplabel{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-right:.15rem}
+.chipgap{width:1px;height:1.4rem;background:var(--hair);margin:0 .35rem;flex:0 0 auto}
+form.saveview{display:flex;gap:.35rem;align-items:center;margin:0}
+form.saveview input{min-height:2.1rem;font-size:.84rem;border-radius:var(--radius);min-width:9rem}
+form.saveview button{min-height:2.1rem;font-size:.78rem;padding:.3rem .75rem}
+form.chipdel{display:inline-flex;margin:0 0 0 -.35rem}
+form.chipdel button{background:transparent;border:0;color:var(--muted);font-size:.9rem;padding:.1rem .3rem;
+  cursor:pointer}
+form.chipdel button:hover{color:var(--ember-soft)}

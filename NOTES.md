@@ -1000,3 +1000,20 @@ shortcut around that. A reasonable next probe for common products would be the h
       where the write failed) still has its lines; `/snapshot` says so in a sentence instead of a bare 404.
     * `QW_SNAPSHOT_DIR` points both the app and the suite at a scratch directory, so tests never touch the
       live archive. 155 checks.
+
+46. **A bot wall was being sent to a client as news (2026-12-26).** The change at the top of the feed read
+    "Title: Just a moment... / Warning: Target URL returned error 403: Forbidden / Performing security
+    verification" and was badged SENT. Dobbies answers Cloudflare with a wall, that watch is on the `reader`
+    path (it was switched there months ago after a previous wall), and the free reader answers **200 with its
+    own apology**, which the sweeper turned into lines like any other page. The badge said sent because the
+    wall replaced the page, so the sale links vanished, and vanishing lines that match the keep rule count as
+    sent. So: no lines matched on the page we got, and the client was told something happened.
+
+    Fixed in the sweeper, at three levels: `WALL_MARKERS` are checked against the top of every 200 body
+    (`_wall_in_body`), the reader's own apology is rejected by content (`looks_like_a_page` plus an explicit
+    "target url returned error" check), and the render path is checked too. A wall now raises
+    `challenge`, which means no event, `last_lines` is not moved forward, and the retry backoff applies. The
+    dobbies watch was re-baselined and now reports `challenge: the reader got the wall, not the page
+    (retrying in 12h)` instead of inventing a change.
+
+    Lesson recorded for the fourth time in this file: a 200 is not evidence that what came back is the page.

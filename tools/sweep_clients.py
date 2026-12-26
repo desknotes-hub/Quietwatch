@@ -110,7 +110,24 @@ class FetchError(Exception):
 
 # words a challenge page says and a real page does not
 CHALLENGE_SIGNS = ("just a moment", "attention required", "checking your browser", "enable javascript and cookies",
-                   "cf-chl", "captcha", "access denied", "request blocked", "are you a robot")
+                   "cf-chl", "captcha", "access denied", "request blocked", "are you a robot",
+                   "performing security verification", "verifying you are human", "unusual traffic",
+                   "verify you are human", "press and hold", "ray id", "target url returned error")
+
+# A wall does not always come with an error status, and the free reader answers 200 with its own apology.
+# These are checked against the top of the body, before anything is turned into lines: a wall recorded as a
+# change is worse than a wall recorded as a wall, because it is *sent* to a client as news.
+WALL_MARKERS = ("just a moment...", "performing security verification", "target url returned error",
+                "verifying you are human", "attention required", "checking your browser",
+                "enable javascript and cookies to continue", "unusual traffic from your computer")
+
+
+def _wall_in_body(text):
+    """True when the beginning of a 200 response is a bot wall rather than the page. The markers are phrased
+    the way the walls themselves are, and only the first 1500 characters count, so a page that merely
+    mentions bots somewhere is not thrown away."""
+    low = (text or "")[:1500].lower()
+    return sum(1 for m in WALL_MARKERS if m in low) >= 1
 
 
 def _looks_like_challenge(headers, body):
@@ -167,7 +184,9 @@ def read_with_jina(url):
 
 
 INTERSTITIAL_SIGNS = ("refresh this page", "troubleshooting documentation", "checking your browser",
-                      "just a moment", "enable javascript", "access denied")
+                      "just a moment", "enable javascript", "access denied",
+                      "performing security verification", "target url returned error", "verifying you are human",
+                      "unusual traffic", "warning: target url")
 
 
 def looks_like_a_page(lines):
@@ -226,9 +245,16 @@ def fetch(url, kind="html", etag=None):
     try:
         if kind == "render":
             page = render_with_browser(url)
+            if _wall_in_body(page):
+                raise FetchError("challenge", "the rendering service returned a bot wall", 6, False)
             return _lines_from_html(page, url)
         if kind == "reader":
-            return _lines_from_markdown(read_with_jina(url), url)
+            # the reader answers 200 with its own apology when the wall holds, so content decides, not the
+            # status: this is the path that put "Title: Just a moment..." into a client's feed
+            lines = _lines_from_markdown(read_with_jina(url), url)[0]
+            if _wall_in_body(" ".join(lines[:20])) or "target url returned error" in " ".join(lines[:5]).lower():
+                raise FetchError("challenge", "the reader got the wall, not the page", 6, False)
+            return lines
         with _opener.open(req, timeout=FETCH_TIMEOUT) as r:
             raw = r.read(4_000_000)
             ctype = r.headers.get("Content-Type", "")
@@ -266,6 +292,11 @@ def fetch(url, kind="html", etag=None):
     want, got = urllib.parse.urlsplit(url).netloc.lower(), urllib.parse.urlsplit(final).netloc.lower()
     if want.lstrip("www.") != got.lstrip("www."):
         raise FetchError("moved", f"redirected off-site to {got}", 168, True)
+
+    if kind in ("html", "render", "reader") and _wall_in_body(raw.decode("utf-8", "replace")):
+        # the watch stays where it was: last_lines is not moved forward, so the next good read is compared
+        # against the last real page instead of against a wall
+        raise FetchError("challenge", "the page answered with a bot wall instead of itself", 6, False)
 
     links = {}
     LAST_PAGE["raw"], LAST_PAGE["url"] = raw, final
