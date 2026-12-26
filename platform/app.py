@@ -27,7 +27,11 @@ import sqlite3
 import sys
 import time
 import traceback
+import ipaddress
+import socket
+import urllib.error
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -1100,6 +1104,85 @@ def explain_block(kind):
     }.get(kind, "We will keep retrying, and it will be looked at.")
 
 
+
+PROBE_TIMEOUT_S = 6
+PROBE_MAX_BYTES = 200_000
+PROBE_UA = "QuietWatch/0.2 (+adding a watch; contact techyyy000@gmail.com)"
+PROBE_FAKE = os.environ.get("QW_PROBE_FAKE", "")   # test hook: no live page in the suite
+
+
+class ProbeRefused(Exception):
+    def __init__(self, kind, why):
+        super().__init__(why)
+        self.kind = kind
+        self.why = why
+
+
+def _public_host(url):
+    """A URL typed by a client must not be able to make this box fetch itself or the house LAN. Resolve
+    the host and refuse private, loopback and link-local addresses. Refusing is the honest answer: a page
+    that is not on the public internet is not a page we can watch anyway."""
+    host = urllib.parse.urlsplit(url).hostname
+    if not host:
+        raise ProbeRefused("not_found", "that address has no host in it")
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        raise ProbeRefused("not_found", f"{host} does not resolve")
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            raise ProbeRefused("blocked", f"{host} is on a private network, which we will not fetch")
+    return host
+
+
+def _lines_from_html(raw):
+    """The same normalisation the sweeper uses, kept small on purpose: one page, no feed parsing."""
+    text = raw.decode("utf-8", "replace")
+    text = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", text)
+    text = re.sub(r"(?s)<[^>]+>", "\n", text)
+    text = re.sub(r"&[a-z]+;", " ", text)
+    lines = [re.sub(r"\s+", " ", l).strip() for l in text.split("\n")]
+    return [l for l in lines if len(l) > 2]
+
+
+def probe(url, kind="html"):
+    """Read a page once, at the moment a watch is added, so the client sees what we see instead of
+    waiting ten minutes to find out the address was wrong. Returns (lines, None) or raises ProbeRefused."""
+    if PROBE_FAKE:
+        if "/blocked" in url:
+            raise ProbeRefused("challenge", "the page answered with a bot wall")
+        return ["Consultation opened on 1 January 2027", "Closing date 14 February 2027",
+                "Guidance updated"], None
+    _public_host(url)
+    req = urllib.request.Request(url, headers={"User-Agent": PROBE_UA, "Accept": "*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=PROBE_TIMEOUT_S) as r:
+            raw = r.read(PROBE_MAX_BYTES + 1)
+            ctype = (r.headers.get("Content-Type") or "").lower()
+            final = r.geturl()
+    except urllib.error.HTTPError as e:
+        kind_ = "challenge" if e.code in (401, 403, 429, 503) else "not_found"
+        raise ProbeRefused(kind_, f"the page answered {e.code}")
+    except urllib.error.URLError as e:
+        raise ProbeRefused("tls" if "ssl" in str(e).lower() else "blocked", str(getattr(e, "reason", e))[:120])
+    except (socket.timeout, TimeoutError):
+        raise ProbeRefused("blocked", f"the page did not answer within {PROBE_TIMEOUT_S} seconds")
+    if final != url:
+        _public_host(final)
+    if "json" in ctype or kind == "feed":
+        try:
+            text = json.dumps(json.loads(raw.decode("utf-8", "replace")), indent=0)
+        except ValueError:
+            text = raw.decode("utf-8", "replace")
+        lines = [l.strip() for l in text.splitlines() if len(l.strip()) > 2]
+    else:
+        lines = _lines_from_html(raw)
+    if not lines:
+        raise ProbeRefused("not_found", "we read the page and found no text in it")
+    return lines[:4000], None
+
+
 def guess_kind(url):
     """A feed is a feed by its address. Everything else is read as HTML, which is the only kind of page
     this watcher can honestly claim to read, and the sweeper records the reason when it cannot."""
@@ -1216,8 +1299,9 @@ not a rebuild.</p></div><div class="badges">
 <input name=interval_min type=number min=10 max=1440 value=60>
 <label>Only tell me about lines containing <span class="mut">(optional, a pattern)</span></label>
 <input name=keep maxlength=200 placeholder="deadline|closing date|out of stock">
-<p class="hint">Leave the pattern empty and every change is reported. The sweeper reads the page on its
-next pass, about ten minutes, and if it cannot be read this page says so and why.</p>
+<p class="hint">Leave the pattern empty and every change is reported. We read the page as soon as you
+add it and show you what we found.</p>
+<label class="check"><input type=checkbox name=anyway value=1> Add it anyway if we cannot read it now</label>
 <p><button>Add watch</button></p>
 </form>"""
     return page("Watches", body, u)
@@ -1877,17 +1961,38 @@ class App(BaseHTTPRequestHandler):
                 if con.execute("SELECT 1 FROM sources WHERE client_id = ? AND sid = ?",
                                (cid, slug)).fetchone():
                     return self.send(400, view_sources(con, u, err=f"You already have a watch called {slug}."))
+                # Read it now, once, so the person adding it sees what we see. A refusal is not a wall:
+                # the box may simply be wrong about the page today, and the client can override.
+                kind = guess_kind(url)
+                sample, refused = None, None
+                try:
+                    sample, _ = probe(url, kind)
+                except ProbeRefused as e:
+                    refused = e
+                if refused and (f.get("anyway") or "") != "1":
+                    return self.send(400, view_sources(
+                        con, u, err=f"We could not read that page: {refused.why}. If it opens in your own "
+                                    "browser, tick \"add it anyway\" on the form and we will keep trying."))
                 con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule,
-                                                    note, active, kind, created)
-                               VALUES (?,?,?,?,?,'','',1,?,?)""",
-                            (cid, slug, url, interval, keep, guess_kind(url), now()))
+                                                    note, active, kind, created, last_sweep, last_lines, checks)
+                               VALUES (?,?,?,?,?,'','',1,?,?,?,?,?)""",
+                            (cid, slug, url, interval, keep, kind, now(),
+                             now() if sample else None,
+                             json.dumps(sample) if sample else None,
+                             1 if sample else 0))
                 if u["view_as"]:
                     con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
                                 (cid, now(), f'{slug} added by {u["username"]} (operator, testing as the client)'))
                 con.commit()
-                return self.send(200, view_sources(con, u, notice=f"Added {slug}. The first check runs on the "
-                                               "sweeper's next pass, within ten minutes. If the page cannot "
-                                               "be read, this page says so and why."))
+                if sample:
+                    shown = "; ".join(f"“{l[:90]}”" for l in sample[:2])
+                    more = f" and {len(sample) - 2} more" if len(sample) > 2 else ""
+                    notice = (f"Added {slug}. We read {len(sample)} lines just now: {shown}{more}. "
+                              f"The next check is in {interval} minutes.")
+                else:
+                    notice = (f"Added {slug}, but we could not read it yet ({refused.why}). The sweeper "
+                              "keeps trying and this page will say what happened.")
+                return self.send(200, view_sources(con, u, notice=notice))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):

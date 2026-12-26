@@ -121,6 +121,18 @@ check("and a pattern that compiles", s == 400 and "does not compile" in b, s)
 s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/whats-new", "name": "whats-new",
                                  "interval_min": "30", "keep": "deadline|closing date"})
 check("a valid watch is added", s == 200 and "Added whats-new" in b, s)
+check("and shows what it read before the watch exists", "We read" in b and "Closing date" in b, "")
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/blocked-page", "name": "walled",
+                                 "interval_min": "60"})
+check("a page behind a wall is not added silently", s == 400 and "could not read" in b and "add it anyway" in b, s)
+check("and leaves nothing behind",
+      con.execute("SELECT 1 FROM sources WHERE client_id=? AND sid='walled'", (_ph,)).fetchone() is None, "")
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/blocked-page", "name": "walled",
+                                 "interval_min": "60", "anyway": "1"})
+check("but the client can override a wall", s == 200 and "could not read it yet" in b, s)
+row = con.execute("SELECT last_sweep, checks FROM sources WHERE client_id=? AND sid='walled'", (_ph,)).fetchone()
+check("and the watch exists for the sweeper to keep trying", row is not None and row["last_sweep"] is None
+      and row["checks"] == 0, dict(row) if row else None)
 row = con.execute("SELECT * FROM sources WHERE client_id=? AND sid='whats-new'", (_ph,)).fetchone()
 check("and lands on the client's own account", row is not None and row["interval_min"] == 30
       and row["keep_rule"] == "deadline|closing date" and row["active"] == 1, dict(row) if row else None)
@@ -132,7 +144,7 @@ s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/other", 
 check("the same name twice is refused", s == 400 and "already have a watch" in b, s)
 s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "/feed.xml", "name": "feed-one", "interval_min": "60"})
 check("a relative address is refused too", s == 400, s)
-con.execute("DELETE FROM sources WHERE client_id=? AND sid='whats-new'", (_ph,))
+con.execute("DELETE FROM sources WHERE client_id=? AND sid IN ('whats-new','walled')", (_ph,))
 con.commit()
 s, b, _ = req(op, "/requests")
 check("/requests shows form", s == 200 and "Ask for something" in b)

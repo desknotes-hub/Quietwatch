@@ -25,7 +25,8 @@ if [ -z "$op_pw" ] || [ -z "$cl_pw" ]; then
   printf '%s\n' "$seed"; echo "selftest: could not read the seeded credentials"; exit 1
 fi
 
-QW_DB="$DB" QW_SECRET="$KEY" python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
+# QW_PROBE_FAKE keeps the suite off the network: adding a watch normally fetches the page once
+QW_DB="$DB" QW_SECRET="$KEY" QW_PROBE_FAKE=1 python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
 SRV=$!
 for _ in $(seq 1 40); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health" 2>/dev/null)

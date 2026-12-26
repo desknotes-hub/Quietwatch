@@ -933,3 +933,20 @@ shortcut around that. A reasonable next probe for common products would be the h
     line, fetches that watch's own feed, and puts the rule back), `?src=` takes the watch's `sid` and not
     its numeric id, and the suite needed the passphrase of the client it logs in as, which is not the
     first client alphabetically. `tools/selftest.sh` now does all of that in one command: 133 checks.
+
+42. **The watch is read once at the moment it is added (2026-12-26).** A client pasting a URL now sees the
+    proof before the watch exists: "We read 587 lines just now: “Policy papers and consultations - GOV.UK”,
+    “Cookies on GOV.UK” and 585 more". That is a real fetch from the platform process, so it is fenced:
+    6-second timeout, 200 KB cap, http(s) only, and the host is resolved and refused if it is private,
+    loopback, link-local, reserved or multicast, with a redirect to anywhere checked the same way. This is
+    the one place a string from a client reaches the network, so the fence is the price of it.
+
+    A refusal does not block the client. The error names the reason (HTTP status, no DNS, a bot wall, no
+    text on the page) and the form has "Add it anyway if we cannot read it now", which creates the watch
+    with `last_sweep` NULL so the sweeper keeps trying. `QW_PROBE_FAKE=1` makes `tools/selftest.sh` run
+    without a live page: a canned page, and any URL containing "/blocked" raises a bot wall so the override
+    path is tested too. 138 checks.
+
+    Live proof, real network: added `gov-consultations` to the bramble demo account through the form and it
+    read gov.uk on the first try. Kept, because a garden centre that cannot stock peat or water a display
+    genuinely needs the consultation list.
