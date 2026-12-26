@@ -138,10 +138,12 @@ One screen: blocked or failing watches awaiting a decision, new requests to clas
 write, clients whose brief has gone unread for days. The pieces exist as separate admin pages; this is the
 morning screen.
 
-## 8. Passphrase self-service (small)
+## 8. Passphrase self-service (shipped 2026-12-27)
 
-A client changes their own passphrase; an owner resets a team member's. Today both go through the operator on
-the command line (`seed.py --reset-user`), which is fine for two demos and not for ten clients.
+**Done:** every signed-in user has `/account` (the name in the bar is the link) with "change your passphrase":
+current passphrase required, twelve characters minimum, typed twice, and every other device signed out as you
+when it changes. Owners still reset a member's from Team, and `seed.py --reset-user` still exists for the
+operator's own account. What is left of this item is nothing.
 
 ## 9. A #clients Discord channel (small; Jonas 2026-12-26)
 

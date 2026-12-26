@@ -38,10 +38,18 @@ if [ "${code:-000}" != "200" ]; then
   echo "selftest: the scratch server never answered on port $PORT"; cat "$LOG"; exit 1
 fi
 
-QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
-QW_SNAPSHOT_DIR="$SNAP" \
-QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
-  python3 platform/test_e2e.py
-rc=$?
+# twice on the same database on purpose: the second run is the only thing that proves the suite cleans up
+# after itself (passphrases put back, test clients deleted, rules restored). A suite that only passes on a
+# fresh database has hidden state, and hidden state is how the live checks start failing on a Tuesday.
+rc=0
+for run in 1 2; do
+  QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
+  QW_SNAPSHOT_DIR="$SNAP" \
+  QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
+    python3 platform/test_e2e.py > "/tmp/qw-suite-$run.log" 2>&1
+  this=$?
+  echo "selftest: run $run exit $this"
+  [ "$this" -ne 0 ] && { rc=$this; grep -E "^FAIL|Traceback" -A3 "/tmp/qw-suite-$run.log" | head -20; }
+done
 echo "selftest: suite exit $rc on a scratch database (live service untouched)"
 exit $rc

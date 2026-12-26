@@ -285,7 +285,9 @@ ISO_GETS = (("/digest?day=2026-12-22", "second-co private morning brief"),
             ("/events.csv", "only second-co should see"),
             ("/sources", "isolation-watch"),
             ("/requests", "second-co private request"),
-            ("/docs", "tok2"))
+            ("/docs", "tok2"),
+            # your own account page names the signed-in user, so it must never name the other client
+            ("/account", "second-co"))
 for route, expect in ISO_GETS:
     _s, _b, _ = req(op, route)
     check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
@@ -701,6 +703,32 @@ s, b, _ = req(op, "/events")
 check("the changes page links to it", 'href="/search"' in b, "")
 check("and the bar searches from anywhere", 'action="/search" class="barfind"' in b, "")
 
+# ---- your own account: the one thing a client can change without asking
+s, b, _ = req(op, "/account")
+check("a client can open their own account", s == 200 and "Change your passphrase" in b, str(s))
+_acc = csrf(b)
+s, b, _ = req(op, "/account/passphrase", {"csrf": _acc, "current": "wrong-one", "new": "x" * 14,
+                                          "again": "x" * 14})
+check("a wrong current passphrase is refused", s == 400 and "not the passphrase you signed in with" in b, str(s))
+s, b, _ = req(op, "/account/passphrase", {"csrf": _acc, "current": client_pw, "new": "short", "again": "short"})
+check("a short one is refused", s == 400 and "Twelve characters" in b, str(s))
+s, b, _ = req(op, "/account/passphrase", {"csrf": _acc, "current": client_pw, "new": "a" * 14, "again": "b" * 14})
+check("two different new ones are refused", s == 400 and "not the same" in b, str(s))
+s, b, _ = req(op, "/account/passphrase", {"csrf": _acc, "current": client_pw, "new": client_pw, "again": client_pw})
+check("changing it to the same one is refused", s == 400 and "already have" in b, str(s))
+s, b, _ = req(op, "/account/passphrase", {"csrf": _acc, "current": client_pw, "new": "e2e-changed-passphrase-1",
+                                          "again": "e2e-changed-passphrase-1"})
+check("a real change is accepted", s == 200 and "Passphrase changed" in b, str(s))
+_aop, _s2, _b2, _ = login("phantom-accountant", "e2e-changed-passphrase-1")
+check("and the new passphrase signs in", _s2 == 200 and "Phantom Accountant" in _b2, str(_s2))
+# put it back: the suite has to pass twice against the same database
+_c3 = csrf(req(_aop, "/account")[1])
+_s4, _b4, _ = req(_aop, "/account/passphrase", {"csrf": _c3, "current": "e2e-changed-passphrase-1",
+                                              "new": client_pw, "again": client_pw})
+check("and it can be put back", _s4 == 200, (_s4, _b4[:120]))
+_bop, _s5, _b5, _ = login("phantom-accountant", client_pw)
+check("the fixture passphrase works again", _s5 == 200, str(_s5))
+
 check("logout ends the session", s == 200 and s2 == 200 and "Sign in" in b2, (s, s2))
 
 
@@ -722,11 +750,13 @@ ROUTE_SCOPE = {
     "/": "client", "/brief": "client", "/digest": "client", "/docs": "client", "/events": "client",
     "/events.csv": "client", "/numbers": "client", "/requests": "client", "/search": "client",
     "/sources": "client", "/event": "client", "/event/note": "client", "/snapshot": "client",
-    "/rule": "client", "/watch/keep": "client", "/watch/new": "client", "/watch/pause": "client",
+    "/rule": "client", "/account": "client", "/account/passphrase": "client",
+    "/watch/keep": "client", "/watch/new": "client", "/watch/pause": "client",
     "/views/save": "client", "/views/delete": "client",
 }
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
+                      "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))
 check("every route in the dispatcher is classified here", not _unclassified, _unclassified)

@@ -1166,3 +1166,19 @@ shortcut around that. A reasonable next probe for common products would be the h
     * A process note worth keeping: `pkill -f "app.py --port 8094"` also matches the shell that is running the
       command, so it kills the session mid-command and silently drops everything after it. Use a bracket
       pattern (`app.py --port 809[4]`) or kill by pid.
+
+56. **Your own passphrase, without a support ticket (2026-12-27).** Every page here says the passphrase can be
+    rotated on request, and every rotation until now meant the operator running `seed.py --reset-user` on the
+    server. `/account` is reachable by clicking your name in the bar and changes it yourself: current passphrase
+    required, twelve characters minimum, typed twice, not the same as the old one, and every *other* session of
+    that user is deleted when it changes. The session you are holding stays, so you are not signed out of the
+    page you just used.
+    * Deliberately not editable there: username, role, client. Those are an owner's decision, and a page that
+      lets a client rename themselves is a page that breaks the audit trail in `requests.asked_by`.
+    * The sub-line says "last read" rather than "last sign in", because `seen_at` is set when someone opens
+      Brief or Changes. Calling that a sign-in would be a small lie that gets repeated in a support call.
+    * Ten checks, including the change working, the new passphrase signing in, and the suite putting the
+      fixture passphrase back, which is what makes a second run possible.
+    * `tools/selftest.sh` now runs the suite **twice** against the same scratch database, because "passes on a
+      used database" was a rule in AGENTS.md enforced by memory. Run two is what caught nothing this time; the
+      point is that next time it will.

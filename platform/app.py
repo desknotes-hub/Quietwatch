@@ -187,7 +187,8 @@ def page(title, body, user=None, nav=True, here=None):
                   '<button class="onlysr">Search</button></form>')
     right = ""
     if user:
-        right = (f'<span class="who">{html.escape(user["username"])}</span>'
+        right = (f'<a class="who" href="/account" title="your account and passphrase">'
+                 f'{html.escape(user["username"])}</a>'
                  f'<form method="post" action="/logout" class="inline">'
                  f'<input type="hidden" name="csrf" value="{user["csrf"]}">'
                  f'<button class="quiet">Sign out</button></form>')
@@ -1627,6 +1628,38 @@ def sweep_one_now(con, slug, sid):
             "error": back["last_error"] or "", "kind": back["kind"] or "", "at": back["last_sweep"] or ""}
 
 
+def view_account(con, u, msg="", err=""):
+    """Your own account: who you are, and the one thing you can change yourself.
+
+    Everything else about an account goes through the owner or the operator, but needing someone else to change
+    your own passphrase is a support ticket waiting to happen, and every other page here says the passphrase can
+    be rotated on request. This is that request, without a person in the middle."""
+    row = con.execute("SELECT * FROM users WHERE id = ?", (u["id"],)).fetchone()
+    c = con.execute("SELECT * FROM clients WHERE id = ?", (row["client_id"],)).fetchone()
+    body = f"""<section class="hero"><div><p class="eyebrow">account</p><h1>{esc(row["username"])}</h1>
+<p class="sub">{esc(c["name"]) if c else "the platform"} · {esc(row["role"])} · last read
+{esc((row["seen_at"] or "nothing yet")[:16].replace("T", " "))}</p></div></section>"""
+    if msg:
+        body += f'<p class="ok">{esc(msg)}</p>'
+    if err:
+        body += f'<p class="problem"><b>Not changed.</b> {esc(err)}</p>'
+    body += f"""<div class="card panel" style="margin-top:1rem">
+<header><h2>Change your passphrase</h2><span class="tag">only you can</span></header>
+<form method=post action=/account/passphrase class="stack">
+<input type=hidden name=csrf value="{u["csrf"]}">
+<label for=p-cur>Current passphrase</label>
+<input id=p-cur name=current type=password autocomplete=current-password required>
+<label for=p-new>New passphrase</label>
+<input id=p-new name=new type=password autocomplete=new-password required minlength=12>
+<p class=hint>Twelve characters or more. Four words and two digits is the shape we generate, and it is a good
+one: it is the only thing standing between the internet and your changes.</p>
+<label for=p-two>Again</label>
+<input id=p-two name=again type=password autocomplete=new-password required>
+<button>Change it</button>
+</form></div>"""
+    return page("Your account", body, u, here="/account")
+
+
 def view_admin_new(con, u, form=None, err=""):
     """Create a client and its first owner account from the operator page.
 
@@ -2017,6 +2050,8 @@ class App(BaseHTTPRequestHandler):
                 return self.send(200, view_sources(con, u))
             if path == "/requests":
                 return self.send(200, view_requests(con, u))
+            if path == "/account":
+                return self.send(200, view_account(con, u))
             if path == "/team":
                 if u["is_operator"]:
                     want = (qs.get("client") or [""])[0]
@@ -2312,6 +2347,26 @@ class App(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send(200, view_sources(con, u, notice=f"{sid} now only reports lines containing "
                                                f"“{word}”."))
+            if path == "/account/passphrase":
+                row = con.execute("SELECT * FROM users WHERE id = ?", (u["id"],)).fetchone()
+                cur, new, again = f.get("current", ""), f.get("new", ""), f.get("again", "")
+                problem = ""
+                if not row or not check_pw(cur, row["pw_salt"], row["pw_hash"]):
+                    problem = "That is not the passphrase you signed in with."
+                elif len(new) < 12:
+                    problem = "Twelve characters or more: this is the only lock on the account."
+                elif new != again:
+                    problem = "The two new passphrases are not the same."
+                elif new == cur:
+                    problem = "That is the passphrase you already have."
+                if problem:
+                    return self.send(400, view_account(con, u, err=problem))
+                salt, h = hash_pw(new)
+                con.execute("UPDATE users SET pw_salt = ?, pw_hash = ? WHERE id = ?", (salt, h, row["id"]))
+                con.execute("DELETE FROM sessions WHERE user_id = ? AND sid != ?", (row["id"], u["sid"]))
+                con.commit()
+                return self.send(200, view_account(con, u, msg="Passphrase changed. Any other device signed "
+                                                                "in as you has been signed out."))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):
