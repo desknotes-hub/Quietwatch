@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-26T10:10:01Z",
- "sweeps": 742,
- "changes": 1069,
+ "generated": "2026-12-26T11:10:01Z",
+ "sweeps": 748,
+ "changes": 1075,
  "pages": 6,
- "last": "11:10",
+ "last": "12:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "11:10",
-   "text": "66 held back",
+   "at": "12:10",
+   "text": "1 sent, 75 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4402,
- "sent": 2464,
- "armed": "nothing sent since 06:10",
+ "checks": 4438,
+ "sent": 2465,
+ "armed": "nothing sent since 12:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "06:10",
-  "line": "Show HN: Rogue \u2013 Edit open-weight language models without using a refusal vector",
+  "at": "12:10",
+  "line": "Show HN: Touch screens for Home Assistant \u2013 esphome &#x2F; lvgl",
   "sent": true,
-  "note": "69 lines came and went that hour. one matched the filter."
+  "note": "76 lines came and went that hour. one matched the filter."
  }
 }
