@@ -122,6 +122,25 @@ s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/whats-ne
                                  "interval_min": "30", "keep": "deadline|closing date"})
 check("a valid watch is added", s == 200 and "Added whats-new" in b, s)
 check("and shows what it read before the watch exists", "We read" in b and "Closing date" in b, "")
+check("and no suggestions when a pattern was given",
+      "Words that kept appearing" not in b, "")
+# a watch added with no pattern gets the word list, and nothing is applied until one is pressed
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/suggest-me", "name": "suggest-me",
+                                 "interval_min": "60"})
+check("a watch with no pattern is offered words", s == 200 and "Words that kept appearing" in b
+      and "action=/watch/keep" in b, s)
+check("and none of them is applied yet",
+      con.execute("SELECT keep_rule FROM sources WHERE client_id=? AND sid='suggest-me'",
+                  (_ph,)).fetchone()["keep_rule"] == "", "")
+s, b, _ = req(op, "/watch/keep", {"csrf": c, "sid": "suggest-me", "word": "consultation"})
+check("pressing one widens that watch's pattern", s == 200 and "containing" in b, s)
+check("and the rule now names it",
+      con.execute("SELECT keep_rule FROM sources WHERE client_id=? AND sid='suggest-me'",
+                  (_ph,)).fetchone()["keep_rule"] == "consultation", "")
+s, b, _ = req(op, "/watch/keep", {"csrf": c, "sid": "suggest-me", "word": "<script>"})
+check("and refuses a word that is not a word", s == 400 and "not a word" in b, s)
+s, b, _ = req(op, "/watch/keep", {"csrf": c, "sid": "not-ours", "word": "sale"})
+check("and a watch that is not theirs", s == 404, s)
 s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/blocked-page", "name": "walled",
                                  "interval_min": "60"})
 check("a page behind a wall is not added silently", s == 400 and "could not read" in b and "add it anyway" in b, s)
@@ -135,7 +154,8 @@ check("and the watch exists for the sweeper to keep trying", row is not None and
       and row["checks"] == 0, dict(row) if row else None)
 row = con.execute("SELECT * FROM sources WHERE client_id=? AND sid='whats-new'", (_ph,)).fetchone()
 check("and lands on the client's own account", row is not None and row["interval_min"] == 30
-      and row["keep_rule"] == "deadline|closing date" and row["active"] == 1, dict(row) if row else None)
+      and row["keep_rule"] == "deadline|closing date" and row["active"] == 1,
+      dict(row) if row else None)
 check("and is read as a page, not a feed", row["kind"] == "html", row["kind"] if row else "")
 s, b, _ = req(op, "/sources")
 check("and appears in the list", "whats-new" in b, "")
@@ -144,7 +164,7 @@ s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/other", 
 check("the same name twice is refused", s == 400 and "already have a watch" in b, s)
 s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "/feed.xml", "name": "feed-one", "interval_min": "60"})
 check("a relative address is refused too", s == 400, s)
-con.execute("DELETE FROM sources WHERE client_id=? AND sid IN ('whats-new','walled')", (_ph,))
+con.execute("DELETE FROM sources WHERE client_id=? AND sid IN ('whats-new','walled','suggest-me')", (_ph,))
 con.commit()
 s, b, _ = req(op, "/requests")
 check("/requests shows form", s == 200 and "Ask for something" in b)

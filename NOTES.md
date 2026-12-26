@@ -950,3 +950,12 @@ shortcut around that. A reasonable next probe for common products would be the h
     Live proof, real network: added `gov-consultations` to the bramble demo account through the form and it
     read gov.uk on the first try. Kept, because a garden centre that cannot stock peat or water a display
     genuinely needs the consultation list.
+
+43. **Suggested words at the moment of adding (2026-12-26).** A watch added without a pattern now comes back
+    with the words that kept appearing in what we just read, as buttons: "gardening, show, garden, plants,
+    advice, flower, grow, gardens" from 290 lines of the RHS advice page. Pressing one appends it to that
+    watch's keep rule (`POST /watch/keep`), records it in `client_notes`, and nothing is applied unpressed.
+    The frequency bar is 2 mentions on a page of 20+ lines and 1 on a shorter read: a short page otherwise
+    suggested nothing exactly when a suggestion was wanted. Stopwords and page furniture (cookie, accept,
+    privacy, menu, search, login) are filtered out. A watch added with a pattern gets no suggestions, because
+    the client has already said what they care about. 145 checks.

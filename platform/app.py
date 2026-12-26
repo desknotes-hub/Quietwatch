@@ -1182,6 +1182,32 @@ def probe(url, kind="html"):
         raise ProbeRefused("not_found", "we read the page and found no text in it")
     return lines[:4000], None
 
+STOPWORDS = {"the", "and", "for", "with", "from", "that", "this", "your", "you", "are", "was", "were",
+             "have", "has", "had", "not", "all", "can", "will", "our", "any", "may", "but", "they", "them",
+             "their", "there", "which", "when", "what", "who", "how", "its", "also", "into", "than", "then",
+             "cookie", "cookies", "accept", "reject", "privacy", "settings", "skip", "menu", "search",
+             "home", "contact", "about", "login", "sign", "javascript", "use", "using", "page", "site",
+             "website", "click", "here", "more", "read", "view", "back", "next", "previous", "share"}
+
+
+def suggest_words(lines, limit=8):
+    """The words that keep appearing in what we just read, so a client can point at one instead of writing
+    a pattern. Frequency only, no judgement: the list is offered, never applied."""
+    counts = {}
+    for line in lines:
+        seen = set()
+        for w in re.findall(r"[a-z]{4,}", line.lower()):
+            if w in STOPWORDS or w in seen:
+                continue
+            seen.add(w)
+            counts[w] = counts.get(w, 0) + 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    # a listing page repeats its signal words, a short page may not: on a short read, one mention is all
+    # there is, so the bar drops rather than returning nothing at the moment someone wants a suggestion
+    floor = 2 if len(lines) >= 20 else 1
+    return [w for w, n in ranked if n >= floor][:limit]
+
+
 
 def guess_kind(url):
     """A feed is a feed by its address. Everything else is read as HTML, which is the only kind of page
@@ -1207,7 +1233,7 @@ def client_max_sources(con, cid):
     return 25
 
 
-def view_sources(con, u, notice="", err=""):
+def view_sources(con, u, notice="", err="", suggest=None):
     cid = cid_of(u)
     rows = con.execute("SELECT * FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall()
     states = {r["id"]: watch_state(r) for r in rows}
@@ -1223,6 +1249,18 @@ not a rebuild.</p></div><div class="badges">
         body += f'<p class="ok">{esc(notice)}</p>'
     if err:
         body += f'<p class="problem"><b>Not added.</b> {esc(err)}</p>'
+    if suggest and suggest.get("words"):
+        chips = "".join(
+            f'<form method=post action=/watch/keep class="inline">'
+            f'<input type=hidden name=csrf value="{u["csrf"]}">'
+            f'<input type=hidden name=sid value="{esc(suggest["sid"])}">'
+            f'<input type=hidden name=word value="{esc(word)}"><button class="chip">{esc(word)} +</button>'
+            f'</form>' for word in suggest["words"])
+        body += ('<div class="sect"><h2>Words that kept appearing</h2>'
+                 f'<span class="tag">{esc(suggest["sid"])}</span></div>'
+                 '<p class="hint">Press one to add it to this watch\'s pattern. Only lines containing it are '
+                 'reported. Nothing is applied unless you press.</p>'
+                 f'<p class="chips">{chips}</p>')
 
     if rows:
         summary = ""
@@ -1805,7 +1843,7 @@ class App(BaseHTTPRequestHandler):
             # how the client's experience gets tested with real data. Anything that changes the account
             # itself (team, client settings, the feed token) stays with the operator's own pages, and every
             # action taken this way is recorded as the operator's, never as the client's own words.
-            CLIENT_ACTIONS = ("/watch/pause", "/watch/new", "/requests", "/rule", "/event/note")
+            CLIENT_ACTIONS = ("/watch/pause", "/watch/new", "/watch/keep", "/requests", "/rule", "/event/note")
             if u["view_as"] and path != "/logout" and path not in CLIENT_ACTIONS:
                 return self.send(403, page("Not while looking as a client", "<h1>Not here, not as them.</h1>"
                                            "<p class=mut>Pausing a watch and raising a request work while "
@@ -1989,10 +2027,41 @@ class App(BaseHTTPRequestHandler):
                     more = f" and {len(sample) - 2} more" if len(sample) > 2 else ""
                     notice = (f"Added {slug}. We read {len(sample)} lines just now: {shown}{more}. "
                               f"The next check is in {interval} minutes.")
+                    words = [] if keep else suggest_words(sample)
+                    if words:
+                        return self.send(200, view_sources(con, u, notice=notice,
+                                                           suggest={"sid": slug, "words": words}))
                 else:
                     notice = (f"Added {slug}, but we could not read it yet ({refused.why}). The sweeper "
                               "keeps trying and this page will say what happened.")
                 return self.send(200, view_sources(con, u, notice=notice))
+            if path == "/watch/keep":
+                cid = cid_of(u)
+                sid = (f.get("sid") or "").strip()
+                word = (f.get("word") or "").strip()[:40]
+                row = con.execute("SELECT id, keep_rule FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, sid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 '&-]{1,39}", word or ""):
+                    return self.send(400, view_sources(con, u, err="That is not a word we can match on."))
+                old = row["keep_rule"] or ""
+                new = f"{old}|{re.escape(word)}" if old else re.escape(word)
+                if len(new) > 800:
+                    return self.send(400, view_sources(con, u, err="This watch's pattern is long enough "
+                                                       "already. Ask us to tidy it up."))
+                try:
+                    re.compile(new)
+                except re.error:
+                    return self.send(400, view_sources(con, u, err="That would not compile, so nothing "
+                                                       "was changed."))
+                con.execute("UPDATE sources SET keep_rule = ? WHERE id = ?", (new, row["id"]))
+                who = u["username"] + (f' (operator, as {u["view_slug"]})' if u["view_as"] else "")
+                con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
+                            (cid, now(), f"{sid}: keep rule widened with “{word}” by {who}"))
+                con.commit()
+                return self.send(200, view_sources(con, u, notice=f"{sid} now only reports lines containing "
+                                               f"“{word}”."))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):
