@@ -31,6 +31,7 @@ import ipaddress
 import socket
 import urllib.error
 import urllib.parse
+from xml.sax.saxutils import escape
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1578,7 +1579,11 @@ def view_docs(con, u):
 <h2>3. Live feed</h2>
 <p class=mut>For your own tooling. Keep the token private; ask us to rotate it any time.</p>
 <pre>GET /api/feed.json?token={esc(token)}</pre>
-<p class=mut>Returns the newest 200 events as JSON, including the lines we held back.</p>"""
+<p class=mut>Returns the newest 200 events as JSON, including the lines we held back.</p>
+<h2>4. A reader (Atom)</h2>
+<p class=mut>The changes we sent you, newest first, for any RSS or Atom reader. Paste it where a reader asks for
+a feed address. Held-back lines are not in it: this is the reading list, not the record.</p>
+<pre>GET /api/feed.rss?token={esc(token)}</pre>"""
     return page("Your data", body, u)
 
 
@@ -1626,6 +1631,47 @@ def sweep_one_now(con, slug, sid):
         lines = []
     return {"sid": sid, "status": status, "lines": lines[:6], "read": len(lines),
             "error": back["last_error"] or "", "kind": back["kind"] or "", "at": back["last_sweep"] or ""}
+
+
+def atom_feed(client, events, host):
+    """The same changes as the JSON feed, as Atom, so a client can put them in a reader.
+
+    Every alert product eventually gets asked for this, and the answer "use our API" is the one that loses the
+    client to whatever sends them an email. Sent changes only: a reader is a place to read, not a place to
+    audit, and the held lines are on the platform and in the JSON feed.
+
+    Ids are URLs on purpose, and they are stable: Atom readers key on them, and a reader that thinks every
+    entry is new every hour is a reader the client turns off."""
+    base = f"http://{host}"
+    def x(v):
+        return escape(str(v or ""), {'"': "&quot;"})
+    updated = (events[0]["detected_at"] if events else now())
+    out = ['<?xml version="1.0" encoding="utf-8"?>',
+           '<feed xmlns="http://www.w3.org/2005/Atom">',
+           f"<title>{x(client['name'] or client['slug'])} · Quiet Watch</title>",
+           f"<id>{x(base)}/api/feed.rss?client={x(client['slug'])}</id>",
+           f"<link rel=\"alternate\" type=\"text/html\" href=\"{x(base)}/events\"/>",
+           f"<link rel=\"self\" type=\"application/atom+xml\" href=\"{x(base)}/api/feed.rss\"/>",
+           f"<updated>{x(updated)}</updated>",
+           f"<author><name>Quiet Watch</name></author>"]
+    for e in events:
+        added = []
+        try:
+            added = json.loads(e["added"] or "[]")
+        except Exception:
+            added = []
+        title = added[0][:110] if added else "A watched page changed"
+        body = "".join(f"<li>{x(l)}</li>" for l in added[:8])
+        out += ["<entry>",
+                f"<title>{x(title)}</title>",
+                f"<id>{x(base)}/api/feed.rss#e{x(e['detected_at'])}</id>",
+                f"<link rel=\"alternate\" type=\"text/html\" href=\"{x(e['url'] or base)}\"/>",
+                f"<updated>{x(e['detected_at'])}</updated>",
+                f"<summary>{x(e['why'] or 'sent to you')}</summary>",
+                f"<content type=\"html\">{x('<ul>' + body + '</ul>')}</content>",
+                "</entry>"]
+    out.append("</feed>")
+    return "\n".join(out)
 
 
 def view_account(con, u, msg="", err=""):
@@ -1971,6 +2017,17 @@ class App(BaseHTTPRequestHandler):
         try:
             if path == "/health":
                 return self.send(200, view_health(con), "text/plain; charset=utf-8")
+            if path == "/api/feed.rss":
+                token = (qs.get("token") or [""])[0]
+                row = con.execute("SELECT id, slug, name FROM clients WHERE api_token = ? AND api_token IS NOT NULL",
+                                  (token,)).fetchone() if token else None
+                if not row:
+                    return self.send(401, "bad token", "text/plain; charset=utf-8")
+                ev = con.execute("""SELECT detected_at, url, added, why FROM events
+                                    WHERE client_id = ? AND sent = 1 ORDER BY detected_at DESC LIMIT 50""",
+                                 (row["id"],)).fetchall()
+                return self.send(200, atom_feed(row, ev, self.headers.get("Host") or "localhost"),
+                                 "application/atom+xml; charset=utf-8")
             if path == "/api/feed.json":
                 token = (qs.get("token") or [""])[0]
                 row = con.execute("SELECT id, slug FROM clients WHERE api_token = ? AND api_token IS NOT NULL",

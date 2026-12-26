@@ -86,6 +86,26 @@ tok = con.execute("SELECT api_token FROM clients WHERE slug='phantom-accountant'
 s, b, _ = req(op, "/api/feed.json?token=" + tok)
 ok = s == 200 and json.loads(b)["client"] == "phantom-accountant" and len(json.loads(b)["events"]) == N_EVENTS
 check(f"feed returns that client's {N_EVENTS} events", ok, (s, b[:200]))
+# the same changes as Atom, because a client who uses a reader should not be told to write code
+N_SENT = con.execute("SELECT COUNT(*) c FROM events WHERE client_id=? AND sent=1", (_ph,)).fetchone()["c"]
+s, b, h = req(op, "/api/feed.rss?token=" + tok)
+check("/api/feed.rss is atom", s == 200 and "atom+xml" in (h.get("Content-Type") or ""), (s, h.get("Content-Type")))
+import xml.etree.ElementTree as _ET
+try:
+    _root = _ET.fromstring(b)
+    _entries = _root.findall("{http://www.w3.org/2005/Atom}entry")
+except Exception as e:
+    _root, _entries = None, []
+    check("and it parses as XML", False, e)
+check("and it parses as XML", _root is not None, b[:120])
+check(f"with one entry per sent change ({N_SENT})", len(_entries) == N_SENT, len(_entries))
+check("and a stable id per entry",
+      all(e.find("{http://www.w3.org/2005/Atom}id") is not None and e.find("{http://www.w3.org/2005/Atom}id").text
+          for e in _entries), "")
+check("held-back lines are not in the reading list",
+      "held back by your rules" not in b, b[:200])
+s, b, _ = req(op, "/api/feed.rss?token=nope")
+check("a bad token is refused there too", s == 401, s)
 
 # ---- client login
 client_pw = os.environ["QW_TEST_CLIENT_PW"]
@@ -741,7 +761,7 @@ _routes = set()
 for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
     _routes.update(re.findall(r'"([^"]+)"', _m.group(0)))
 ROUTE_SCOPE = {
-    "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)",
+    "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
     "/admin/note": "operator", "/admin/request": "operator", "/admin/view": "operator",

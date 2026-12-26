@@ -1182,3 +1182,16 @@ shortcut around that. A reasonable next probe for common products would be the h
     * `tools/selftest.sh` now runs the suite **twice** against the same scratch database, because "passes on a
       used database" was a rule in AGENTS.md enforced by memory. Run two is what caught nothing this time; the
       point is that next time it will.
+
+57. **Atom, on the token that already exists (2026-12-27).** Item 6 was "RSS per client, small", and it was
+    small for the reason it is worth doing: the events, the token and the ownership check were all there, so
+    the feed is one query and a template. `/api/feed.rss?token=` returns the **sent** changes as Atom, newest
+    first, fifty at most, and "Your data" now lists it as the fourth way to get the same records.
+    * Sent only, deliberately. A reader is a reading list, not the record: held lines are on the platform and
+      in the JSON feed, and a feed full of "held, not in your pattern" is a feed nobody keeps subscribed.
+    * Entry ids are URLs built from the change time and are stable across requests, because an Atom reader
+      decides what is new by id. A reader that re-announces everything every hour gets turned off.
+    * The trap: `rel=text/html` unquoted is not valid XML, because an unquoted attribute value must be a Name
+      and `text/html` contains a slash. The feed looked right in a browser and failed `ElementTree` at line 5,
+      which is why the test parses the document instead of matching strings.
+    * Six checks, including the entry count matching the sent changes exactly and a bad token getting 401.

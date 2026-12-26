@@ -127,10 +127,12 @@ The deadline heuristic already labels a line with a date. Extend the same idea t
 `new item`, `page moved`, so the brief can say "3 price changes, 1 new product, 1 deadline" instead of a flat
 list, and `/events?show=price` works. Feeds directly into the price work.
 
-## 6. RSS feed per client (small)
+## 6. RSS feed per client (shipped 2026-12-27)
 
-Atom/RSS of sent changes on the existing token, so a client can read changes in their reader without the
-platform. Half a day at most on top of the JSON feed.
+`/api/feed.rss?token=` returns the sent changes as Atom, newest first, on the token that already exists for the
+JSON feed, and "Your data" lists it as the fourth way to get the same records. Sent only: a reader is a reading
+list, not the record, and the held lines stay on the platform and in the JSON feed. Entry ids are URLs built
+from the change time, because a reader that thinks every entry is new is a reader the client turns off.
 
 ## 7. Operator "needs you today" page (half a session)
 
