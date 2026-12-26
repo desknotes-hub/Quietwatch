@@ -325,6 +325,24 @@ con.execute("UPDATE events SET links = ? WHERE id = ?",
 con.commit()
 s, b, _ = req(op2, f"/event?id={foreign}")
 check("and refuses a link that is not http", "javascript:" not in b, str(s))
+# the page must separate the three answers the rules give, instead of calling every new line a change and
+# everything else "held back": that is what made the feed read as random
+_src = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, note, "
+                  "active, kind, created) VALUES (?,?,?,60,'offer','','',1,'html','2026-12-22')",
+                  (_ph, "split-demo", "https://example.org/split"))
+con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why) "
+            "VALUES (?,?,'2026-12-22T09:00:00+00:00','https://example.org/split',?,'[]',?,1,'isolation probe')",
+            (_ph, _src.lastrowid, json.dumps(["offer on compost this week", "navigation reordered"]),
+             json.dumps(["cookie notice reworded"])))
+con.commit()   # the server reads on another connection: an uncommitted row is a 404
+_split_ev = con.execute("SELECT id FROM events WHERE client_id=? ORDER BY id DESC LIMIT 1", (_ph,)).fetchone()["id"]
+_s, _b, _ = req(op, f"/event?id={_split_ev}")
+check("a change page separates what was reported from what merely changed",
+      "Reported to you" in _b and "Also changed, not reported" in _b, "")
+check("and says why a held line was held", "Held back, not in the pattern" in _b, "")
+con.execute("DELETE FROM events WHERE id = ?", (_split_ev,))
+con.execute("DELETE FROM sources WHERE id = ?", (_src.lastrowid,))
+con.commit()
 con.execute("UPDATE events SET links = '{}' WHERE id = ?", (foreign,))
 con.commit()
 

@@ -87,8 +87,9 @@ CREATE TABLE IF NOT EXISTS sources (
   UNIQUE (client_id, sid)
 );
 
--- One row per detected change. held[] and sent[] are JSON arrays of lines, because the product's claim is
--- that it can show what it held back as well as what it sent.
+-- One row per detected change. added/removed/held are JSON arrays of lines, because the product's claim is
+-- that it can show what it held back as well as what it sent. `sent` is a flag (1 = it went out now), not a
+-- list: which of the added lines were the ones sent is decided at render time from the watch's keep rule.
 CREATE TABLE IF NOT EXISTS events (
   id            INTEGER PRIMARY KEY,
   client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,

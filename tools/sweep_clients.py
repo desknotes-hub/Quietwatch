@@ -568,7 +568,24 @@ def sweep_one(con, r, dry=False):
     elif sent:
         why = f"matched the keep rule: {r['keep_rule'] or '.'}"
     elif added or removed:
-        why = "page changed but every line matched the drop rule"
+        # say which of the two it was: "every line matched the drop rule" was printed even when nothing had
+        # matched any rule at all, which made the feed look arbitrary
+        changed = added + removed
+        dropped = 0
+        if r["drop_rule"]:
+            try:
+                rx = re.compile(r["drop_rule"], re.I)
+                dropped = sum(1 for l in changed if rx.search(l))
+            except re.error:
+                dropped = 0
+        rest = len(changed) - dropped
+        if dropped and not rest:
+            why = "page changed but every line matched the drop rule"
+        elif dropped:
+            why = (f"page changed; {dropped} line(s) matched the drop rule, "
+                   f"{rest} matched nothing in this watch's pattern")
+        else:
+            why = "page changed; nothing in it matched this watch's pattern"
     else:
         why = "page changed"
     log(f'{sid}: changed, +{len(added)} -{len(removed)} lines, {len(sent)} to send, '

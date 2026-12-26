@@ -363,6 +363,37 @@ def href_for(links, line):
     href = links.get(line, "")
     return href if href.startswith(("http://", "https://")) else ""
 
+def judge(line, keep_rule, drop_rule):
+    """Which of the three answers the rules give to one line: sent, dropped on purpose, or not in the pattern.
+
+    The page used to call every line in `added` a change sent to the client and every unmatched line in
+    `held` a line "the rules kept out", which read as randomness: on the live data 550 of 584 held lines
+    had simply never matched anything the client asked for.
+    """
+    for rule in (drop_rule,):
+        if rule:
+            try:
+                if re.search(rule, line, re.I):
+                    return "dropped"
+            except re.error:
+                pass
+    if keep_rule:
+        try:
+            return "sent" if re.search(keep_rule, line, re.I) else "unmatched"
+        except re.error:
+            pass
+    return "sent"
+
+
+def split_lines(lines, r):
+    out = {"sent": [], "unmatched": [], "dropped": []}
+    keep_rule = r["keep_rule"] if "keep_rule" in r.keys() else ""
+    drop_rule = r["drop_rule"] if "drop_rule" in r.keys() else ""
+    for line in lines:
+        out[judge(line, keep_rule, drop_rule)].append(line)
+    return out
+
+
 
 def lines_html(lines, r, cls=""):
     """Render changed lines, following any link we captured for them."""
@@ -428,8 +459,10 @@ def feed_item(r):
     if removed:
         bits.append(lines_html(removed[:3], r, "gone"))
     if held:
+        hp = split_lines(held, r)
+        kind = "by your stop words" if hp["dropped"] and not hp["unmatched"] else "not in the pattern"
         more = f" (+{len(held) - 2} more)" if len(held) > 2 else ""
-        bits.append(f'<p class="heldline">held back: {esc("; ".join(held[:2]))}{more}</p>')
+        bits.append(f'<p class="heldline">held {kind}: {esc("; ".join(held[:2]))}{more}</p>')
     if r["why"]:
         bits.append(f'<p class="why">{esc(r["why"])}</p>')
     if "note" in r.keys() and r["note"]:
@@ -472,16 +505,36 @@ def view_event(con, u, eid, msg="", err=""):
         body += (f'<div class="card notecard"><div class="sect"><h2>What this means</h2>'
                  f'<span class="tag">{esc(r["note_by"] or "us")} · {human_when(r["note_at"] or "")}</span></div>'
                  f'<p>{esc(r["note"])}</p></div>')
+    sp = split_lines(added, r)
+    quiet = not r["sent"] and sp["sent"]
     if added:
-        body += (f'<div class="sect"><h2>New on the page</h2><span class="tag">{len(added)} lines</span></div>'
-                 + lines_with_tuning(added[:12], r, u, "drop"))
+        if sp["sent"]:
+            head = ("Reported to you" if r["sent"] else "Would have been reported")
+            note = ("Lines that matched this watch's pattern." if r["sent"] else
+                    "These matched the pattern but landed inside quiet hours, so they were held. They go out "
+                    "with the next digest, or immediately if you widen the window.")
+            body += (f'<div class="sect"><h2>{head}</h2><span class="tag">{len(sp["sent"])} lines</span></div>'
+                     f'<p class="hint">{note}</p>' + lines_with_tuning(sp["sent"][:12], r, u, "drop"))
+        if sp["unmatched"]:
+            body += (f'<div class="sect"><h2>Also changed, not reported</h2>'
+                     f'<span class="tag">{len(sp["unmatched"])} lines</span></div>'
+                     '<p class="hint">New lines that matched nothing in this watch\'s pattern. Reported here so '
+                     'you can see the pattern is not hiding a change you wanted.</p>'
+                     + lines_html(sp["unmatched"][:12], r))
     if removed:
         body += block("Gone from the page", removed, "gone")
-    if held:
-        body += (f'<div class="sect"><h2>Held back</h2><span class="tag">{len(held)} lines</span></div>'
-                 '<p class="hint">Lines the rules kept out of your alerts. They are here because the filter is '
-                 'yours to judge, not ours to hide. Any line you promote is sent from the next change onward.</p>'
-                 + lines_with_tuning(held[:12], r, u, "keep"))
+    hp = split_lines(held, r)
+    if hp["dropped"]:
+        body += (f'<div class="sect"><h2>Held back by your stop words</h2>'
+                 f'<span class="tag">{len(hp["dropped"])} lines</span></div>'
+                 '<p class="hint">These matched a word on the watch\'s drop list, which always wins over the '
+                 'pattern. Any line you promote is sent from the next change onward.</p>'
+                 + lines_with_tuning(hp["dropped"][:12], r, u, "keep"))
+    if hp["unmatched"]:
+        body += (f'<div class="sect"><h2>Held back, not in the pattern</h2>'
+                 f'<span class="tag">{len(hp["unmatched"])} lines</span></div>'
+                 '<p class="hint">Not a filter decision: these never matched the pattern, and one press adds '
+                 'the line to it.</p>' + lines_with_tuning(hp["unmatched"][:12], r, u, "keep"))
     if u["is_operator"]:
         body += (f'<div class="sect"><h2>Say what it means</h2><span class="tag">operator note</span></div>'
                  f'<form method=post action=/event/note class="card notebox">'

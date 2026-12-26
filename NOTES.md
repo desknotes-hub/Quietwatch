@@ -959,3 +959,25 @@ shortcut around that. A reasonable next probe for common products would be the h
     suggested nothing exactly when a suggestion was wanted. Stopwords and page furniture (cookie, accept,
     privacy, menu, search, login) are filtered out. A watch added with a pattern gets no suggestions, because
     the client has already said what they care about. 145 checks.
+
+44. **Why "sent" and "held back" looked random (2026-12-26).** Jonas: "it seems to send and hold back stuff
+    at random". The rules are deterministic; the page was conflating three different things and calling two
+    of them by one name.
+
+    What actually happens on a sweep: `added` = every line that is new on the page. Each changed line then
+    gets one of three verdicts, in this order: matches the **drop rule** → held; else matches the **keep
+    rule** → sent, unless it is inside the client's **quiet hours**, in which case it is held with a why
+    saying it will go out after; else → held. The `sent` column is a flag (it went out now), not a list.
+
+    Measured on the live database before the fix: 63 changes, 584 held lines, and of those 550 (94%) had
+    simply never matched anything the client asked for, 27 matched the drop rule, and 7 matched the keep
+    rule but landed in quiet hours. The page printed "Held back: lines the rules kept out of your alerts",
+    which described 27 of 584 lines, and printed every new line under "New on the page" whether or not it
+    was reported. That is the randomness.
+
+    Now the change page separates them: "Reported to you" (or "Would have been reported" inside quiet
+    hours, with the window named), "Also changed, not reported" (nothing matched, shown so you can see the
+    pattern is not hiding something), "Held back by your stop words", "Held back, not in the pattern". The
+    feed teaser says which kind of held. The sweeper's own why no longer claims "every line matched the
+    drop rule" when nothing matched any rule; it counts both. And the schema comment that called `sent` a
+    JSON array is corrected. 147 checks.
