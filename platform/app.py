@@ -105,6 +105,14 @@ def ensure_schema(con):
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    day TEXT NOT NULL, at TEXT NOT NULL, body TEXT NOT NULL, opened_at TEXT,
                    UNIQUE (client_id, day))""")
+    # a share link: a token that opens one change or one day's brief without an account, with an expiry.
+    # Separate table rather than a column on the token, because these are meant to leak: they get pasted into
+    # WhatsApp, and revoking one must not touch the feed the client's own tooling polls.
+    con.execute("""CREATE TABLE IF NOT EXISTS shares (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   kind TEXT NOT NULL, ref TEXT NOT NULL, token TEXT NOT NULL UNIQUE,
+                   created_by TEXT, created TEXT NOT NULL, expires_at TEXT NOT NULL,
+                   opened INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0)""")
     con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
@@ -531,6 +539,14 @@ def view_event(con, u, eid, msg="", err=""):
 </div>
 </section>"""
     body += f'<p class="kv"><span>Page</span><code>{esc(r["source_url"] or r["url"] or "")}</code></p>'
+    body += (f'<form method=post action=/share/new class="sharerow">'
+             f'<input type=hidden name=csrf value="{u["csrf"]}"><input type=hidden name=id value="{r["id"]}">'
+             f'<label for=sh-days>Send this to someone</label>'
+             f'<select id=sh-days name=days><option value=7>for a week</option>'
+             f'<option value=14 selected>for two weeks</option><option value=30>for a month</option></select>'
+             f'<button class=small>Make a read-only link</button>'
+             f'<span class=hint>No account needed, nothing to click that needs one, and it stops working '
+             f'on its own.</span></form>')
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
     if err:
@@ -1674,6 +1690,56 @@ def atom_feed(client, events, host):
     return "\n".join(out)
 
 
+def view_share(con, token):
+    """One change or one brief, for someone with no account.
+
+    This is the page a buyer gets from a phone: no nav, no sign-out, nothing to click that needs a session, and
+    a noindex header so it cannot end up in a search result. It stops working on its own after its expiry, which
+    is the whole reason it can be sent at all."""
+    row = con.execute("SELECT * FROM shares WHERE token = ?", (token,)).fetchone()
+    if not row or row["revoked"]:
+        return None, page("Link not found", "<h1>This link is not working.</h1>"
+                                             "<p class=mut>It may have been replaced or withdrawn. "
+                                             "Ask for a fresh one.</p>", None, nav=False)
+    if (row["expires_at"] or "") < now():
+        return None, page("Link expired", "<h1>This link has expired.</h1>"
+                                          "<p class=mut>Share links last a fortnight so that what is sent stays "
+                                          "sent. Ask for a new one if it is still useful.</p>", None, nav=False)
+    con.execute("UPDATE shares SET opened = opened + 1 WHERE id = ?", (row["id"],))
+    con.commit()
+    if row["kind"] == "event":
+        r = con.execute("""SELECT e.*, s.sid AS source_sid FROM events e
+                           LEFT JOIN sources s ON s.id = e.source_id WHERE e.id = ?""",
+                        (row["ref"],)).fetchone()
+        if not r or r["client_id"] != row["client_id"]:
+            return None, page("Link not found", "<h1>Nothing here any more.</h1>", None, nav=False)
+        added = json.loads(r["added"] or "[]")
+        held = json.loads(r["held"] or "[]")
+        body = (f'<section class="hero"><div><p class="eyebrow">{esc(r["source_sid"] or "a watched page")} · '
+                f'{human_when(r["detected_at"])}</p>'
+                f'<h1>What changed</h1><p class="sub">{esc(r["why"] or "")}</p></div></section>')
+        body += f'<p class="kv"><span>Page</span><code>{esc(r["url"] or "")}</code></p>'
+        if added:
+            body += '<div class="sect"><h2>New on the page</h2></div><ul class="lines">' + \
+                    "".join(f'<li>{esc(l)}</li>' for l in added[:20]) + "</ul>"
+        if held:
+            body += (f'<p class="hint">{len(held)} other line(s) changed and were judged not worth sending: '
+                     f'that is the filter doing its job, and it is the reason there is not a hundred of '
+                     f'these.</p>')
+        body += ('<p class="hintline">Shared read-only from Quiet Watch. This page needs no account and stops '
+                 'working on its own.</p>')
+        return row, page("What changed", body, None, nav=False)
+    d = con.execute("SELECT * FROM digests WHERE client_id = ? AND day = ?",
+                    (row["client_id"], row["ref"])).fetchone()
+    if not d:
+        return None, page("Link not found", "<h1>Nothing here any more.</h1>", None, nav=False)
+    body = (f'<section class="hero"><div><p class="eyebrow">brief · {esc(d["day"])}</p>'
+            f'<h1>{esc(d["day"])}</h1><p class="sub">Written that morning and kept as it was.</p></div></section>'
+            f'<pre class="digest">{esc(d["body"])}</pre>'
+            '<p class="hintline">Shared read-only from Quiet Watch.</p>')
+    return row, page("Brief", body, None, nav=False)
+
+
 def view_account(con, u, msg="", err=""):
     """Your own account: who you are, and the one thing you can change yourself.
 
@@ -2041,6 +2107,10 @@ class App(BaseHTTPRequestHandler):
                         "held": json.loads(e["held"] or "[]"), "why": e["why"]} for e in ev]
                 return self.send(200, json.dumps({"v": 1, "client": row["slug"], "events": out}, indent=1),
                                  "application/json")
+            if path.startswith("/s/"):
+                row, html_out = view_share(con, path[3:].strip("/"))
+                return self.send(200 if row else 404, html_out,
+                                 extra={"X-Robots-Tag": "noindex, nofollow"})
             u = current_user(self)
             if path == "/login":
                 return self.send(200, view_login())
@@ -2404,6 +2474,25 @@ class App(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send(200, view_sources(con, u, notice=f"{sid} now only reports lines containing "
                                                f"“{word}”."))
+            if path == "/share/new":
+                cid = cid_of(u)
+                eid = int(f.get("id") or 0)
+                ev = con.execute("SELECT * FROM events WHERE id = ?", (eid,)).fetchone()
+                if not ev or (cid and ev["client_id"] != cid):
+                    return self.send(404, page("Not found", "<h1>No such change</h1>", u))
+                try:
+                    days = max(1, min(60, int(f.get("days") or 14)))
+                except ValueError:
+                    days = 14
+                token = secrets.token_urlsafe(20)
+                until = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+                con.execute("""INSERT INTO shares (client_id, kind, ref, token, created_by, created, expires_at)
+                               VALUES (?, 'event', ?, ?, ?, ?, ?)""",
+                            (ev["client_id"], str(eid), token, u["username"], now(), until))
+                con.commit()
+                base = ("http://" + (self.headers.get("Host") or "localhost")).rstrip("/")
+                return self.send(200, view_event(con, u, eid, msg=(
+                    f'Read-only link, good for {days} days: {base}/s/{token}')))
             if path == "/account/passphrase":
                 row = con.execute("SELECT * FROM users WHERE id = ?", (u["id"],)).fetchone()
                 cur, new, again = f.get("current", ""), f.get("new", ""), f.get("again", "")

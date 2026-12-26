@@ -114,12 +114,13 @@ CSP so a stranger's HTML cannot run on our origin. See NOTES §45. Still open: s
 matching lines overlaid on the snapshot, and keeping a snapshot at baseline (the first read) as well as at
 each change, so "what did it say when we started watching" has an answer too.
 
-## 4. Read-only links (half a session)
+## 4. Read-only links (shipped 2026-12-27)
 
-A tokenised URL for one change or one brief that opens without an account, so a buyer or an accountant can be
-sent "here is what changed" from a phone. Also the closest thing to the market note's "a watched page and a
-mail, no login, no setup wizard" without email. The JSON feed token already exists; this needs a second token
-kind with an expiry, a read-only renderer, and a `noindex` header.
+`/share/new` on a change makes a token good for a week, a fortnight or a month, and `/s/<token>` opens that one
+change with no account: no nav, no sign-out, nothing clickable that needs a session, `X-Robots-Tag: noindex` and
+no referrer. It stops working on its own at the expiry, and a share is a separate table row so revoking one (or
+one leaking) never touches the client's own feed token. The brief side of this item is still open: `view_share`
+already renders a digest day, but nothing creates that link yet.
 
 ## 5. Change tags beyond deadlines (half a session)
 

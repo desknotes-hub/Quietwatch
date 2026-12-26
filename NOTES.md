@@ -1195,3 +1195,18 @@ shortcut around that. A reasonable next probe for common products would be the h
       and `text/html` contains a slash. The feed looked right in a browser and failed `ElementTree` at line 5,
       which is why the test parses the document instead of matching strings.
     * Six checks, including the entry count matching the sent changes exactly and a bad token getting 401.
+
+58. **Read-only links, or what you send a buyer from a phone (2026-12-27).** `/share/new` on a change mints a
+    token good for a week, a fortnight or a month, and `/s/<token>` opens that one change with no account: no
+    nav, no sign-out, nothing clickable that needs a session, `X-Robots-Tag: noindex, nofollow`, and the global
+    referrer policy rather than one of my own (a second `Referrer-Policy` header was being sent, which is
+    harmless and sloppy; the global `same-origin` is enough because the page links nowhere).
+    * Shares are their own table, not a column on the client's feed token. These are meant to leak: they get
+      pasted into WhatsApp, and revoking one must never touch the token the client's own tooling polls.
+    * The page counts opens and says it stops working on its own, because the expiry is the reason it can be
+      sent at all. Expired and made-up tokens both answer 404 with different sentences: "expired" and "not
+      working", because a buyer who gets nothing at all phones you.
+    * `view_share` already renders a digest day as well as a change; nothing creates a brief share yet, which is
+      the remaining half of item 4.
+    * Eight checks (220 total), including the link opening in an opener with no cookie jar, and another client
+      being refused when they try to share my change.

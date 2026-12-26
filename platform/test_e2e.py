@@ -396,6 +396,31 @@ check("and its line never appears", "only second-co should see" not in b)
 s, b, _ = req(op2, f"/event?id={foreign}")
 check("the operator can read any change", s == 200, str(s))
 
+# ---- read-only links: what you send a buyer from a phone
+_c = csrf(req(op, f"/event?id={own}")[1])
+s, b, _ = req(op, "/share/new", {"csrf": _c, "id": str(own), "days": "14"})
+check("a change can be shared read-only", s == 200 and "/s/" in b, (s, b[:150]))
+_share = re.search(r"/s/([A-Za-z0-9_-]+)", b)
+check("with a token in the link", bool(_share), "")
+_anon, _ = opener()
+_s, _b, _h = req(_anon, "/s/" + (_share.group(1) if _share else "x"))
+check("the link opens with no account at all", _s == 200 and "Sign out" not in _b and "Sign in" not in _b,
+      (_s, _b[:120]))
+check("and carries the lines that changed", "New on the page" in _b or "nothing worth sending" in _b, _b[:200])
+check("and asks not to be indexed", "noindex" in (_h.get("X-Robots-Tag") or ""), _h.get("X-Robots-Tag"))
+_s, _b, _ = req(_anon, "/s/nosuchtokenatall")
+check("a made-up token explains itself", _s == 404 and "not working" in _b, (_s, _b[:120]))
+_tok = _share.group(1) if _share else "x"
+con.execute("UPDATE shares SET expires_at = '2020-01-01T00:00:00+00:00' WHERE token = ?", (_tok,))
+con.commit()
+_s, _b, _ = req(_anon, "/s/" + _tok)
+check("an expired link says so plainly", _s == 404 and "expired" in _b, (_s, _b[:120]))
+con.execute("DELETE FROM shares WHERE token = ?", (_tok,))
+con.commit()
+_cs = csrf(req(op3, "/events")[1])
+_s, _b, _ = req(op3, "/share/new", {"csrf": _cs, "id": str(own), "days": "14"})
+check("another client cannot share my change", _s == 404, _s)
+
 # ---- the change page follows the links the sweep captured for the line
 con.execute("UPDATE events SET links = ? WHERE id = ?",
             (json.dumps({"a line only second-co should see": "https://example.org/landing"}), foreign))
@@ -770,12 +795,13 @@ ROUTE_SCOPE = {
     "/": "client", "/brief": "client", "/digest": "client", "/docs": "client", "/events": "client",
     "/events.csv": "client", "/numbers": "client", "/requests": "client", "/search": "client",
     "/sources": "client", "/event": "client", "/event/note": "client", "/snapshot": "client",
-    "/rule": "client", "/account": "client", "/account/passphrase": "client",
+    "/rule": "client", "/account": "client", "/account/passphrase": "client", "/share/new": "client",
     "/watch/keep": "client", "/watch/new": "client", "/watch/pause": "client",
     "/views/save": "client", "/views/delete": "client",
 }
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
+                      "/share/new",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))
