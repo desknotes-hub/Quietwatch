@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-26T11:10:01Z",
- "sweeps": 748,
- "changes": 1075,
+ "generated": "2026-12-26T12:10:02Z",
+ "sweeps": 754,
+ "changes": 1081,
  "pages": 6,
- "last": "12:10",
+ "last": "13:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "12:10",
-   "text": "1 sent, 75 held",
+   "at": "13:10",
+   "text": "1 sent, 82 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4438,
- "sent": 2465,
- "armed": "nothing sent since 12:10",
+ "checks": 4474,
+ "sent": 2466,
+ "armed": "nothing sent since 13:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "12:10",
-  "line": "Show HN: Touch screens for Home Assistant \u2013 esphome &#x2F; lvgl",
+  "at": "13:10",
+  "line": "9 Mothers (YC P26) Is Hiring in Austin, TX",
   "sent": true,
-  "note": "76 lines came and went that hour. one matched the filter."
+  "note": "83 lines came and went that hour. one matched the filter."
  }
 }
