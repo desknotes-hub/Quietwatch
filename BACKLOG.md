@@ -92,6 +92,14 @@ morning screen.
 A client changes their own passphrase; an owner resets a team member's. Today both go through the operator on
 the command line (`seed.py --reset-user`), which is fine for two demos and not for ten clients.
 
+## 9. A #clients Discord channel (small; Jonas 2026-12-26)
+
+Jonas asked for this to be written down: a channel where client-facing events land, separate from the
+personal trading alerts. Natural contents: a watch that started failing, a change sent to a client, a
+request waiting to be quoted, a brief that went out. Same mechanism as the paper desk uses: a
+`clients_webhook` in ~/.config/goose/notify.json and a channel name resolved in one send helper, so no
+URL is ever hard-coded in the repo. Build it when there is a second client; with one demo it is noise.
+
 ## Research, not code
 
 - **UK and GBP is decided** (2026-12-23, recorded in the market note). Not an open question. The only
