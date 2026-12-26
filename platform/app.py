@@ -1581,7 +1581,37 @@ def view_docs(con, u):
     return page("Your data", body, u)
 
 
-def view_admin_client(con, u, cid, msg="", err=""):
+def view_admin_new(con, u, form=None, err=""):
+    """Create a client and its first owner account from the operator page.
+
+    This is the step that used to need someone on the server running seed.py: a sale cost an evening. Step two
+    (watches, rules, the note) is the client page that `/admin/client` already is, so the wizard is two pages
+    and the second one already existed."""
+    f = form or {}
+    body = f"""<h1>Add a client</h1>
+<p class=mut>One page now, then their own page for watches and rules. The passphrase is generated here and
+shown once: nothing is sent by email.</p>
+{'<p class=problem><b>Not saved.</b> ' + esc(err) + '</p>' if err else ''}
+<form method=post action="/admin/client/new" class="stack">
+<input type=hidden name=csrf value="{u['csrf']}">
+<label for=n-slug>Client id</label>
+<input id=n-slug name=slug placeholder="bramble-garden-centre" required value="{esc(f.get('slug') or '')}">
+<p class=hint>Lowercase letters, digits and dashes. It is the name in the URL and in the database.</p>
+<label for=n-name>Their name</label>
+<input id=n-name name=name placeholder="Bramble Garden Centre" required value="{esc(f.get('name') or '')}">
+<label for=n-contact>Contact</label>
+<input id=n-contact name=contact placeholder="who to call" value="{esc(f.get('contact') or '')}">
+<label for=n-user>First sign-in</label>
+<input id=n-user name=user placeholder="leave empty for the client id" value="{esc(f.get('user') or '')}">
+<p class=hint>Owner of the account: can add people, reset passphrases and add watches.</p>
+<label for=n-fee>Monthly rate, dollars</label>
+<input id=n-fee name=monthly type=number min=0 step=1 value="{esc(str(f.get('monthly') or '0'))}">
+<button>Create client</button>
+</form>"""
+    return page("Add a client", body, u)
+
+
+def view_admin_client(con, u, cid, msg="", err="", created=None):
     c = con.execute("SELECT * FROM clients WHERE id = ?", (cid,)).fetchone()
     if not c:
         return page("Not found", "<h1>No such client</h1>", u)
@@ -1598,6 +1628,10 @@ def view_admin_client(con, u, cid, msg="", err=""):
 <p class="sub">{esc(c["contact"])} · ${c["monthly_usd"]:.0f}/mo · quiet {esc(c["quiet_from"])}–{esc(c["quiet_to"])}</p>
 </div><div class="badges"><span class="pill">{esc(c["status"])}</span>
 <a class="chip" href="/admin/view?client={cid}">see their page</a></div></section>"""
+    if created:
+        body += (f'<div class="sect"><h2>Sign in</h2><span class="tag">shown once</span></div>'
+                 f'<p>Account <b>{esc(created[0])}</b> is ready. This is the only time the passphrase is '
+                 f'shown: copy it before you leave this page.</p><pre>{esc(created[1])}</pre>')
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
     if err:
@@ -1682,7 +1716,8 @@ def view_admin(con, u):
         ("feed", "Feed", lambda r: "on" if r["api_token"] else "off"),
         ("look", "Look", lambda r: f'<a href="/admin/view?client={r["id"]}">see their page</a>'),
     ])
-    body += f"<h2>Request queue ({len(reqs)})</h2>"
+    body += (f'<p class="hintline"><a href="/admin/client/new">Add a client →</a></p>'
+             f"<h2>Request queue ({len(reqs)})</h2>")
     body += rows_to_html(reqs, [
         ("when", "Asked", lambda r: esc(r["asked_at"][:10])),
         ("who", "Client", lambda r: esc(r["slug"])),
@@ -1926,6 +1961,10 @@ class App(BaseHTTPRequestHandler):
                 if not row:
                     return self.send(404, page("Not found", "<h1>No such client</h1>", u))
                 return self.redirect("/", {"Set-Cookie": f"qw_view={row['id']}; Path=/; HttpOnly; SameSite=Lax"})
+            if path == "/admin/client/new":
+                if not u["is_operator"]:
+                    return self.send(403, page("Forbidden", "<h1>Not yours</h1>", u))
+                return self.send(200, view_admin_new(con, u))
             if path == "/admin":
                 if not u["is_operator"]:
                     return self.send(403, page("Forbidden", "<h1>Not yours</h1>", u))
@@ -2223,6 +2262,42 @@ class App(BaseHTTPRequestHandler):
                 con.execute("DELETE FROM users WHERE id = ?", (target["id"],))
                 con.commit()
                 return self.send(200, view_team(con, u, msg=f'Removed {target["username"]}.'))
+            if path == "/admin/client/new" and not u["is_operator"]:
+                return self.send(403, page("Forbidden", "<h1>Only the operator adds clients</h1>", u))
+            if path == "/admin/client/new":
+                slug = (f.get("slug") or "").strip().lower()
+                name = (f.get("name") or "").strip()
+                user = (f.get("user") or "").strip().lower() or slug
+                contact = (f.get("contact") or "").strip()
+                try:
+                    monthly = max(0.0, float(f.get("monthly") or 0))
+                except ValueError:
+                    monthly = 0.0
+                problems = []
+                if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", slug):
+                    problems.append("client id must be lowercase letters, digits and dashes")
+                if len(name) < 2:
+                    problems.append("their name is what the pages say, so it needs a word or two")
+                if not re.match(r"^[a-z0-9][a-z0-9._-]{2,30}$", user):
+                    problems.append("the sign-in name must be lowercase letters, digits, dot, dash or "
+                                    "underscore, 3 to 31 characters")
+                if con.execute("SELECT 1 FROM clients WHERE slug = ?", (slug,)).fetchone():
+                    problems.append(f"“{slug}” already exists")
+                if con.execute("SELECT 1 FROM users WHERE username = ?", (user,)).fetchone():
+                    problems.append(f"“{user}” is already a sign-in name")
+                if problems:
+                    return self.send(400, view_admin_new(con, u, form=f, err=" ".join(problems)))
+                cur = con.execute("""INSERT INTO clients (slug, name, contact, status, setup_usd, monthly_usd,
+                                     quiet_from, quiet_to, timezone, api_token, max_sources, max_alerts, created)
+                                     VALUES (?,?,?,'pilot',0,?,'18:00','07:00','Europe/London',?,25,10,?)""",
+                                  (slug, name, contact, monthly, secrets.token_urlsafe(16), now()))
+                cid = cur.lastrowid
+                pw = passphrase()
+                salt, h = hash_pw(pw)
+                con.execute("""INSERT INTO users (client_id, username, pw_salt, pw_hash, is_operator, role,
+                               created) VALUES (?,?,?,?,0,'owner',?)""", (cid, user, salt, h, now()))
+                con.commit()
+                return self.send(200, view_admin_client(con, u, cid, created=(user, pw)))
             if path in ("/admin/watch", "/admin/note") and u["is_operator"]:
                 cid = int(f.get("client") or 0)
                 if not con.execute("SELECT 1 FROM clients WHERE id = ?", (cid,)).fetchone():

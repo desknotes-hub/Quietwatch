@@ -4862,3 +4862,9 @@
 {"t": "2026-12-26T23:00:01Z", "src": "govann", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.47}
 {"t": "2026-12-26T23:00:01Z", "src": "consult", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.82}
 {"t": "2026-12-26T23:00:01Z", "src": "filings", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.78}
+{"t": "2026-12-26T23:10:01Z", "src": "hn", "result": "changed", "changed": 81, "sent": 0, "held": 81, "s": 1.18}
+{"t": "2026-12-26T23:10:01Z", "src": "govstats", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 1.45}
+{"t": "2026-12-26T23:10:01Z", "src": "remoteok", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 1.09}
+{"t": "2026-12-26T23:10:01Z", "src": "govann", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.43}
+{"t": "2026-12-26T23:10:01Z", "src": "consult", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.75}
+{"t": "2026-12-26T23:10:01Z", "src": "filings", "result": "no change", "changed": 0, "sent": 0, "held": 0, "s": 0.66}

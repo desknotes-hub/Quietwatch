@@ -711,3 +711,10 @@ form.barfind input:focus{width:12rem}
 /* the count that replaces the list of lines the card no longer repeats */
 .feedbody p.moreline{margin:.15rem 0 0;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;
   color:var(--muted)}
+
+/* the add-a-client form: one narrow column with the label above its field, because a form that fills a
+   desktop window is read at a glance and filled in wrongly */
+form.stack{display:flex;flex-direction:column;gap:.3rem;max-width:32rem;margin:1rem 0 0}
+form.stack label{margin:.7rem 0 0}
+form.stack .hint{margin:0 0 .4rem;max-width:32rem}
+form.stack button{align-self:flex-start;margin-top:.9rem}

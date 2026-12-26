@@ -573,6 +573,39 @@ s, b, _ = req(op2, "/admin")
 check("the request shows in the operator queue", s == 200 and "operator, as" in b, str(s))
 check("and is attributed to the operator, not the client", "raised while testing as the client" in b.lower(), "")
 
+# ---- the setup wizard: a client and its owner account without a shell
+s, b, _ = req(op2, "/admin/client/new")
+check("the operator can open the add-a-client form", s == 200 and 'action="/admin/client/new"' in b, str(s))
+onc = csrf(b)
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "BAD SLUG", "name": "X", "user": "not valid"})
+check("a bad client id is refused", s == 400 and "lowercase letters" in b, str(s))
+con.execute("DELETE FROM users WHERE username='wizard-co'")
+con.execute("DELETE FROM clients WHERE slug='wizard-co'")
+con.commit()
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "wizard-co", "name": "Wizard Co",
+                                         "contact": "wizard@example.com", "user": "wizard-co",
+                                         "monthly": "35"})
+check("a client is created from the form", s == 200 and "shown once" in b, (s, b[:120]))
+_wp = re.search(r"<pre>([^<]+)</pre>", b)
+check("and its passphrase is shown once, here", bool(_wp), "")
+_wid = con.execute("SELECT id FROM clients WHERE slug='wizard-co'").fetchone()
+check("the client row exists with the rate given", bool(_wid) and
+      con.execute("SELECT monthly_usd FROM clients WHERE id=?", (_wid["id"],)).fetchone()["monthly_usd"] == 35.0, "")
+check("and a feed token was issued", bool(con.execute("SELECT api_token FROM clients WHERE id=?",
+                                                      (_wid["id"],)).fetchone()["api_token"]), "")
+_wop, _ws, _wb, _ = login("wizard-co", _wp.group(1))
+check("the new owner can sign in with it", _ws == 200 and "Wizard Co" in _wb, str(_ws))
+check("and lands on an account with no watches", "No watches yet" in _wb or "0 watches" in _wb, _wb[:80])
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "wizard-co", "name": "Again", "user": "again"})
+check("the same client id cannot be created twice", s == 400 and "already exists" in b, str(s))
+s, b, _ = req(op, "/admin/client/new", {"csrf": csrf(req(op, "/events")[1]), "slug": "sneaky-co",
+                                        "name": "Sneaky", "user": "sneaky-co"})
+check("a client cannot create clients", s == 403, str(s))
+check("and no such client was created", not con.execute("SELECT 1 FROM clients WHERE slug='sneaky-co'").fetchone())
+con.execute("DELETE FROM users WHERE client_id=?", (_wid["id"],))
+con.execute("DELETE FROM clients WHERE id=?", (_wid["id"],))
+con.commit()
+
 # ---- search over everything this account has
 s, b, _ = req(op, "/search?q=" + quote(SAMPLE_LINE[:24]))
 check("search finds a line that was on a change", s == 200 and "Changes" in b, str(s))
