@@ -167,7 +167,8 @@ def page(title, body, user=None, nav=True, here=None):
     if here is None:
         guess = {"Search": "/search", "Brief": "/brief", "Changes": "/events", "Watches": "/sources", "Numbers": "/numbers",
                  "Requests": "/requests",
-                 "Your data": "/docs", "All clients": "/admin", "Not found": None}
+                 "Your data": "/docs", "All clients": "/admin", "Not found": None,
+                 "Brief archive": "/brief"}
         here = guess.get(title, "/")
     links = ""
     if user:
@@ -726,6 +727,14 @@ def view_brief(con, u, qs):
 {len(checked)} time{'s' if len(checked) != 1 else ''}.</p>
 </div><div class="badges">{''.join(f'<a class="chip"{" aria-current=true" if hours == h else ""} href="/brief?hours={h}">{label}</a>' for h, label in ((6, "6h"), (24, "day"), (72, "3 days"), (168, "week")))}</div></section>"""
 
+    if cid:
+        dg = con.execute("SELECT day FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1",
+                         (cid,)).fetchone()
+        if dg:
+            body += (f'<p class="hintline">The 07:30 brief for {esc(dg["day"])} was written and kept: '
+                     f'<a href="/digest?day={esc(dg["day"])}">read that one →</a>. This page is live, so it '
+                     f'can differ from what you were sent.</p>')
+
     if sent:
         body += '<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
         body += '<ul class="feed grouped">'
@@ -991,7 +1000,7 @@ def view_digest(con, u, qs):
            if want else
            con.execute("SELECT * FROM digests WHERE client_id = ? ORDER BY day DESC LIMIT 1", (cid,)).fetchone())
     if not row:
-        return page("Brief", '<section class="hero"><div><p class="eyebrow">brief</p><h1>No brief yet</h1>'
+        return page("Brief archive", '<section class="hero"><div><p class="eyebrow">brief archive</p><h1>No brief yet</h1>'
                              '<p class="sub">The morning brief is built at 07:30 in your own timezone. Until '
                              'then, the live view is on <a href="/brief">Brief</a>.</p></div></section>', u)
     if not row["opened_at"]:
@@ -1000,12 +1009,14 @@ def view_digest(con, u, qs):
     older = con.execute("SELECT day FROM digests WHERE client_id = ? AND day < ? ORDER BY day DESC LIMIT 5",
                         (cid, row["day"])).fetchall()
     body = (f'<section class="hero"><div><p class="eyebrow">brief · {esc(row["day"])}</p>'
-            f'<h1>{esc(row["day"])}</h1><p class="sub">Written at 07:30 that morning and kept as it was.</p>'
+            f'<h1>{esc(row["day"])}</h1><p class="sub">Written at 07:30 that morning and kept as it was, so it '
+            f'is the page you were sent, not a page that changed under you. The live view is on '
+            f'<a href="/brief">Brief</a>.</p>'
             f'</div></section><pre class="digest">{esc(row["body"])}</pre>')
     if older:
         body += '<p class="hintline">Earlier: ' + " · ".join(
             f'<a href="/digest?day={esc(o["day"])}">{esc(o["day"])}</a>' for o in older) + "</p>"
-    return page("Brief", body, u)
+    return page("Brief archive", body, u)
 
 
 def view_search(con, u, qs):

@@ -1085,3 +1085,12 @@ shortcut around that. A reasonable next probe for common products would be the h
     SENT. They were captured before the wall check existed (#46). They are what happened; the fix stops new
     ones, and deleting them would make the record lie. They read badly in a demo, so if a demo account is ever
     shown to a prospect, that is the one thing to explain rather than hide.
+
+50. **Two pages called Brief (2026-12-27).** There are two, and they are not the same thing: `/brief` is live
+    and recomputed every time, `/digest?day=` is the 07:30 text that was written that morning and kept exactly
+    as it was sent. Both were titled "Brief", neither said which one you were looking at, and the archive is
+    only reachable from a history link, so a client who follows one has no way back.
+    * `/digest` is "Brief archive" now, its subtitle says it is the page you were sent and not one that changed
+      under you, and it links to the live view. The nav still lights "Brief" for it.
+    * The live `/brief` says, at the top, that the 07:30 brief for that day exists and links to it, because
+      that is the page he actually reads. It also says the live page can differ from what was sent.
