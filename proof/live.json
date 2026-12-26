@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-26T14:10:01Z",
- "sweeps": 766,
- "changes": 1093,
+ "generated": "2026-12-26T15:10:01Z",
+ "sweeps": 772,
+ "changes": 1101,
  "pages": 6,
- "last": "15:10",
+ "last": "16:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "15:10",
-   "text": "90 held back",
+   "at": "16:10",
+   "text": "97 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "15:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "16:10",
+   "text": "4 sent, 14 held",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4546,
- "sent": 2466,
- "armed": "nothing sent since 13:10",
+ "checks": 4582,
+ "sent": 2471,
+ "armed": "nothing sent since 16:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "13:10",
-  "line": "9 Mothers (YC P26) Is Hiring in Austin, TX",
+  "src": "RemoteOK job feed",
+  "at": "16:10",
+  "line": "\"position\": \"Pega Developer (Remote Opportunity)\",",
   "sent": true,
-  "note": "83 lines came and went that hour. one matched the filter."
+  "note": "18 lines came and went that hour. one matched the filter."
  }
 }
