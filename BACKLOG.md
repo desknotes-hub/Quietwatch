@@ -52,10 +52,10 @@ is guessed from the address (`feed` for rss/atom/xml/json, `html` otherwise). Wo
 the operator looking as a client, and the operator's action is recorded in `client_notes`.
 
 **Not shipped, still wanted:** the fetch-and-show step from the original plan. Adding a watch does not
-read the page yet; the sweeper does that within the interval and the `blocked` state on `/sources` says
-what happened. That keeps the web process off the network (no SSRF, no 30-second request holding a
-request thread, no test that needs a live URL), at the cost of the client waiting up to an hour for the
-first look and getting no suggested keep/drop words. The honest next increment: a probe run by the
+read the page yet; the sweeper does that on its next pass (every 10 minutes) and the `blocked` state on
+`/sources` says what happened. That keeps the web process off the network (no SSRF, no 30-second request holding a
+request thread, no test that needs a live URL), at the cost of the client waiting for the next 10-minute sweep
+(cron `*/10`, and a row with `last_sweep` NULL is always due) and getting no suggested keep/drop words. The honest next increment: a probe run by the
 sweeper immediately for newly created rows (`created` within 5 minutes), plus showing the first lines it
 read on the watch card.
 

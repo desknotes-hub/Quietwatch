@@ -1216,8 +1216,8 @@ not a rebuild.</p></div><div class="badges">
 <input name=interval_min type=number min=10 max=1440 value=60>
 <label>Only tell me about lines containing <span class="mut">(optional, a pattern)</span></label>
 <input name=keep maxlength=200 placeholder="deadline|closing date|out of stock">
-<p class="hint">Leave the pattern empty and every change is reported. We read the page within the hour and
-say so here if it cannot be read.</p>
+<p class="hint">Leave the pattern empty and every change is reported. The sweeper reads the page on its
+next pass, about ten minutes, and if it cannot be read this page says so and why.</p>
 <p><button>Add watch</button></p>
 </form>"""
     return page("Watches", body, u)
@@ -1885,8 +1885,9 @@ class App(BaseHTTPRequestHandler):
                     con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
                                 (cid, now(), f'{slug} added by {u["username"]} (operator, testing as the client)'))
                 con.commit()
-                return self.send(200, view_sources(con, u, notice=f"Added {slug}. The first check happens "
-                                               "within the hour, and a page we cannot read says so here."))
+                return self.send(200, view_sources(con, u, notice=f"Added {slug}. The first check runs on the "
+                                               "sweeper's next pass, within ten minutes. If the page cannot "
+                                               "be read, this page says so and why."))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):
