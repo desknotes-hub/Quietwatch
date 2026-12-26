@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-25T23:10:01Z",
- "sweeps": 676,
- "changes": 992,
+ "generated": "2026-12-26T00:10:01Z",
+ "sweeps": 682,
+ "changes": 1001,
  "pages": 6,
- "last": "00:10",
+ "last": "01:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "00:10",
-   "text": "1 sent, 69 held",
+   "at": "01:10",
+   "text": "84 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "00:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "2 held back",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "00:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "20 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "00:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "4 sent, 7 held",
+   "state": "hot"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "00:10",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4006,
- "sent": 2421,
- "armed": "nothing sent since 00:10",
+ "checks": 4042,
+ "sent": 2448,
+ "armed": "nothing sent since 01:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "00:10",
-  "line": "Show HN: Zr \u2013 Ruby compiler written in Ruby",
+  "src": "GOV.UK consultations",
+  "at": "01:10",
+  "line": "Consultation on banning unlicensed gambling sponsorship",
   "sent": true,
-  "note": "70 lines came and went that hour. one matched the filter."
+  "note": "11 lines came and went that hour. one matched the filter."
  }
 }
