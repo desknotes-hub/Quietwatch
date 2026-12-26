@@ -1581,6 +1581,25 @@ def view_docs(con, u):
     return page("Your data", body, u)
 
 
+def watch_problems(sid, url, keep, drop, require_url=True):
+    """The rules a watch has to pass, in one place.
+
+    They used to live only in the client-page POST, so the wizard had to either duplicate them or trust a form.
+    A bad rule left in place is the mistake you live with for weeks, which is why this is not a one-liner."""
+    problems = []
+    if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", sid or ""):
+        problems.append("the watch id must be lowercase letters, digits and dashes")
+    if require_url and not (url or "").startswith(("https://", "http://127.0.0.1")):
+        problems.append("the page address must be an https URL")
+    for label, rule in (("keep", keep), ("drop", drop)):
+        if rule:
+            try:
+                re.compile(rule)
+            except re.error as e:
+                problems.append(f"the {label} rule is not a valid regex: {e}")
+    return problems
+
+
 def view_admin_new(con, u, form=None, err=""):
     """Create a client and its first owner account from the operator page.
 
@@ -1606,6 +1625,22 @@ shown once: nothing is sent by email.</p>
 <p class=hint>Owner of the account: can add people, reset passphrases and add watches.</p>
 <label for=n-fee>Monthly rate, dollars</label>
 <input id=n-fee name=monthly type=number min=0 step=1 value="{esc(str(f.get('monthly') or '0'))}">
+<fieldset class=firstwatch>
+<legend>First watch <span class=mut>(optional)</span></legend>
+<p class=hint>Leave this empty to set watches up afterwards on their own page. If you fill it in, the client
+has something to read on the day they first sign in.</p>
+<label for=n-watch>Watch id</label>
+<input id=n-watch name=watch placeholder="uk-consultations" value="{esc(f.get('watch') or '')}">
+<label for=n-url>Page address</label>
+<input id=n-url name=url type=url placeholder="https://www.gov.uk/government/consultations"
+ value="{esc(f.get('url') or '')}">
+<label for=n-keep>Keep rule (regex)</label>
+<input id=n-keep name=keep placeholder="consultation|call for evidence" value="{esc(f.get('keep') or '')}">
+<label for=n-drop>Drop rule (regex)</label>
+<input id=n-drop name=drop placeholder="cookie|accept|reject" value="{esc(f.get('drop') or '')}">
+<label for=n-every>Every, minutes</label>
+<input id=n-every name=every type=number min=10 max=1440 value="{esc(str(f.get('every') or '60'))}">
+</fieldset>
 <button>Create client</button>
 </form>"""
     return page("Add a client", body, u)
@@ -1629,9 +1664,17 @@ def view_admin_client(con, u, cid, msg="", err="", created=None):
 </div><div class="badges"><span class="pill">{esc(c["status"])}</span>
 <a class="chip" href="/admin/view?client={cid}">see their page</a></div></section>"""
     if created:
-        body += (f'<div class="sect"><h2>Sign in</h2><span class="tag">shown once</span></div>'
-                 f'<p>Account <b>{esc(created[0])}</b> is ready. This is the only time the passphrase is '
-                 f'shown: copy it before you leave this page.</p><pre>{esc(created[1])}</pre>')
+        sheet = (f"sign in     {created['base']}/login\n"
+                 f"account     {created['user']}\n"
+                 f"passphrase  {created['pw']}\n"
+                 f"feed        {created['base']}/api/feed.json?token={created['token']}\n"
+                 f"quiet hours {c['quiet_from']}–{c['quiet_to']} {c['timezone']}"
+                 + (f"\nfirst watch {created['watch']} (swept on the next run)"
+                    if created.get("watch") else ""))
+        body += (f'<div class="sect"><h2>Hand this over</h2><span class="tag">shown once</span></div>'
+                 f'<p>Everything the client needs is below. The passphrase is not stored anywhere readable and '
+                 f'is not sent by email: this page is the only copy.</p>'
+                 f'<pre>{esc(sheet)}</pre>')
     if msg:
         body += f'<p class="ok">{esc(msg)}</p>'
     if err:
@@ -2285,6 +2328,15 @@ class App(BaseHTTPRequestHandler):
                     problems.append(f"“{slug}” already exists")
                 if con.execute("SELECT 1 FROM users WHERE username = ?", (user,)).fetchone():
                     problems.append(f"“{user}” is already a sign-in name")
+                wsid = (f.get("watch") or "").strip().lower()
+                wurl = (f.get("url") or "").strip()
+                wkeep, wdrop = (f.get("keep") or "").strip(), (f.get("drop") or "").strip()
+                try:
+                    wevery = max(10, min(1440, int(f.get("every") or 60)))
+                except ValueError:
+                    wevery = 60
+                if wsid or wurl:
+                    problems.extend(watch_problems(wsid, wurl, wkeep, wdrop))
                 if problems:
                     return self.send(400, view_admin_new(con, u, form=f, err=" ".join(problems)))
                 cur = con.execute("""INSERT INTO clients (slug, name, contact, status, setup_usd, monthly_usd,
@@ -2296,8 +2348,17 @@ class App(BaseHTTPRequestHandler):
                 salt, h = hash_pw(pw)
                 con.execute("""INSERT INTO users (client_id, username, pw_salt, pw_hash, is_operator, role,
                                created) VALUES (?,?,?,?,0,'owner',?)""", (cid, user, salt, h, now()))
+                if wsid and wurl:
+                    con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule,
+                                   note, active, created) VALUES (?,?,?,?,?,?,'first watch',1,?)""",
+                                (cid, wsid, wurl, wevery, wkeep, wdrop, now()))
                 con.commit()
-                return self.send(200, view_admin_client(con, u, cid, created=(user, pw)))
+                base = "http://" + (self.headers.get("Host") or "localhost")
+                return self.send(200, view_admin_client(con, u, cid, created={
+                    "user": user, "pw": pw, "base": base.rstrip("/"),
+                    "token": con.execute("SELECT api_token FROM clients WHERE id=?",
+                                         (cid,)).fetchone()["api_token"],
+                    "watch": wsid if (wsid and wurl) else ""}))
             if path in ("/admin/watch", "/admin/note") and u["is_operator"]:
                 cid = int(f.get("client") or 0)
                 if not con.execute("SELECT 1 FROM clients WHERE id = ?", (cid,)).fetchone():
@@ -2321,17 +2382,7 @@ class App(BaseHTTPRequestHandler):
                 except ValueError:
                     interval = 60
                 keep, drop = (f.get("keep") or "").strip(), (f.get("drop") or "").strip()
-                problems = []
-                if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", sid):
-                    problems.append("id must be lowercase letters, digits and dashes")
-                if not url.startswith("https://") and not url.startswith("http://127.0.0.1"):
-                    problems.append("page must be an https URL")
-                for label, rule in (("keep", keep), ("drop", drop)):
-                    if rule:
-                        try:
-                            re.compile(rule)
-                        except re.error as e:
-                            problems.append(f"{label} rule is not a valid regex: {e}")
+                problems = watch_problems(sid, url, keep, drop)
                 if problems:
                     return self.send(400, page("Watch refused", "<h1>That watch was not saved.</h1>"
                                                "<ul>" + "".join(f"<li>{esc(p)}</li>" for p in problems)

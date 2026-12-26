@@ -36,10 +36,15 @@ defect that gets shipped again.
 - [x] **2026-12-27 · The first half of the setup wizard (done).** `/admin/client/new` creates the client, its
       owner account, a feed token and the rate, and shows the passphrase once on the client's own page, which is
       where the watches and the note are added. Nothing is sent by email. A client POSTing it gets 403.
-- [ ] **2026-12-27 · The rest of the setup wizard.** Still missing: the first watch suggested from the page
-      itself (today it is a form on the client page, which is two steps of thinking), the credentials sheet to
-      hand over, a `clients` webhook check, and a health line on the demo so a new client is visibly working
-      before the first sale conversation ends. Which of these matter depends on how the first real sale goes.
+- [x] **2026-12-27 · The rest of the setup wizard (done).** The create page optionally takes the first watch
+      (id, address, keep rule, drop rule, interval), validated by one shared `watch_problems()` so the wizard and
+      the client page cannot drift apart; a bad address or pattern refuses the whole thing, so no half-made
+      client is left behind. The result is a "hand this over" sheet with the sign-in address, account,
+      passphrase, feed URL with token, quiet hours and the first watch.
+- [ ] **2026-12-27 · The last mile of onboarding.** Nothing tells you the new client actually works: no
+      first-sweep smoke test, no `clients` webhook ping, no "seen at least once" line. Fix = after a first
+      watch is added, a button that sweeps it once and shows what it read, which is the same proof the
+      self-serve add-a-watch already gives a client.
 
 ## 1. Price watching at CSV scale (raised 2026-12-22)
 

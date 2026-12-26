@@ -1135,3 +1135,17 @@ shortcut around that. A reasonable next probe for common products would be the h
       (`isolation-watch`, `second-co private request`, the other client's feed token).
     * Also added: a note cannot be written on another client's change, another client's watch words cannot be
       set, and their saved view cannot be deleted. 183 checks.
+
+54. **One page to a working client (2026-12-27).** The create page now takes the first watch too: id, page
+    address, keep rule, drop rule, interval. Validation moved into one `watch_problems()` used by both the
+    wizard and the client's own add-a-watch form, because two copies of "a keep rule must compile" is two places
+    to forget. A bad address or pattern refuses the whole form, so there is never a client with a broken watch
+    nobody noticed.
+    * The POST result is a handover sheet: sign-in address, account name, passphrase, feed URL with its token,
+      quiet hours and the first watch. It says the passphrase exists on that page only, which is true: only the
+      scrypt hash is stored.
+    * The sheet's address comes from the request's `Host` header, not a constant, so the copy works from
+      whatever name the platform is reached under.
+    * Five more checks (188 total), including a refused first watch leaving no client behind. The passphrase is
+      read out of the sheet with two spaces of context, because "the passphrase is not stored" earlier on the
+      same page is a sentence the naive regex happily matched.

@@ -718,3 +718,11 @@ form.stack{display:flex;flex-direction:column;gap:.3rem;max-width:32rem;margin:1
 form.stack label{margin:.7rem 0 0}
 form.stack .hint{margin:0 0 .4rem;max-width:32rem}
 form.stack button{align-self:flex-start;margin-top:.9rem}
+
+/* the optional first watch: a group with its own hairline, so the required fields above it stay obviously the
+   required ones */
+form.stack fieldset.firstwatch{border:1px solid var(--hair);border-radius:var(--radius);margin:1.2rem 0 0;
+  padding:.2rem .9rem .9rem}
+form.stack fieldset.firstwatch legend{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-2);padding:0 .4rem}
+form.stack fieldset.firstwatch legend .mut{color:var(--muted);text-transform:none;letter-spacing:0}

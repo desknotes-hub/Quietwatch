@@ -612,8 +612,10 @@ con.commit()
 s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "wizard-co", "name": "Wizard Co",
                                          "contact": "wizard@example.com", "user": "wizard-co",
                                          "monthly": "35"})
-check("a client is created from the form", s == 200 and "shown once" in b, (s, b[:120]))
-_wp = re.search(r"<pre>([^<]+)</pre>", b)
+check("a client is created from the form", s == 200 and "Hand this over" in b, (s, b[:120]))
+check("and the sheet carries the address, the account and the token",
+      "/login" in b and "feed" in b and "token=" in b, b[:200])
+_wp = re.search(r"passphrase  (\S+)", b)   # two spaces: the prose says "the passphrase is not stored"
 check("and its passphrase is shown once, here", bool(_wp), "")
 _wid = con.execute("SELECT id FROM clients WHERE slug='wizard-co'").fetchone()
 check("the client row exists with the rate given", bool(_wid) and
@@ -623,6 +625,28 @@ check("and a feed token was issued", bool(con.execute("SELECT api_token FROM cli
 _wop, _ws, _wb, _ = login("wizard-co", _wp.group(1))
 check("the new owner can sign in with it", _ws == 200 and "Wizard Co" in _wb, str(_ws))
 check("and lands on an account with no watches", "No watches yet" in _wb or "0 watches" in _wb, _wb[:80])
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "wizard-bad", "name": "Bad Watch",
+                                         "watch": "bad-watch", "url": "javascript:alert(1)", "keep": "(unclosed"})
+check("a first watch with a bad address is refused", s == 400 and "https URL" in b and "regex" in b, str(s))
+check("and no half-made client is left behind",
+      not con.execute("SELECT 1 FROM clients WHERE slug='wizard-bad'").fetchone(), "")
+con.execute("DELETE FROM sources WHERE sid='wizard-watch'")
+con.execute("DELETE FROM users WHERE username='watch-co'")
+con.execute("DELETE FROM clients WHERE slug='watch-co'")
+con.commit()
+s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "watch-co", "name": "Watch Co",
+                                         "user": "watch-co", "watch": "wizard-watch",
+                                         "url": "https://example.org/notices", "keep": "deadline", "every": "90"})
+check("a client with a first watch is created in one pass", s == 200 and "first watch" in b, (s, b[:150]))
+_wsrc = con.execute("SELECT * FROM sources WHERE sid='wizard-watch'").fetchone()
+check("and the watch is real, with its rule and its clock",
+      bool(_wsrc) and _wsrc["keep_rule"] == "deadline" and _wsrc["interval_min"] == 90 and _wsrc["active"] == 1,
+      dict(_wsrc) if _wsrc else None)
+_wcid = con.execute("SELECT id FROM clients WHERE slug='watch-co'").fetchone()["id"]
+con.execute("DELETE FROM sources WHERE client_id=?", (_wcid,))
+con.execute("DELETE FROM users WHERE client_id=?", (_wcid,))
+con.execute("DELETE FROM clients WHERE id=?", (_wcid,))
+con.commit()
 s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "wizard-co", "name": "Again", "user": "again"})
 check("the same client id cannot be created twice", s == 400 and "already exists" in b, str(s))
 s, b, _ = req(op, "/admin/client/new", {"csrf": csrf(req(op, "/events")[1]), "slug": "sneaky-co",
