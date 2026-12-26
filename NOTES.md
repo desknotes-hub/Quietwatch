@@ -913,3 +913,23 @@ So for common products it is the same picture as garden centres: several of the 
 even for robots.txt, and the ones that are open are open through sitemaps, not feeds. Google is not the
 shortcut around that. A reasonable next probe for common products would be the handful of open retailers
 (John Lewis, Screwfix, B&Q) rather than the closed ones or Google.
+
+41. **A client can add a watch (2026-12-26).** `/sources` grew a form and `POST /watch/new` behind it, so
+    onboarding a page is no longer a config edit by the operator. All the refusals are server-side and in
+    words: not `http(s)`, name shorter than three characters, a name already on the account, an interval
+    under ten minutes or over a day, a pattern that does not compile, and the account's own
+    `limits.max_sources` (read from `clients/<slug>/config.json`, 25 if unreadable). The kind is guessed
+    from the address. It is in `CLIENT_ACTIONS`, so the operator can do it while looking as a client, and
+    that action is written into `client_notes`.
+
+    Deliberately left out: the platform does not fetch the page on submit. Doing that would put an
+    arbitrary URL in the web process, hold a request thread for up to 30 seconds, and make the suite need
+    a live page. The sweeper proves the watch within its interval, and `/sources` already says "blocked,
+    here is why" when it cannot be read. The cost is the first look can take an hour; the next increment
+    is a sweep of just-created rows.
+
+    Three traps paid for on the way: the suite's `matched words are highlighted` check only passed on a
+    database that already had a matching row on page 1 (it now sets a keep rule that matches a stored
+    line, fetches that watch's own feed, and puts the rule back), `?src=` takes the watch's `sid` and not
+    its numeric id, and the suite needed the passphrase of the client it logs in as, which is not the
+    first client alphabetically. `tools/selftest.sh` now does all of that in one command: 133 checks.

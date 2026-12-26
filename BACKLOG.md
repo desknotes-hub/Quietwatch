@@ -42,19 +42,25 @@ for Shopping only serves a merchant's own account. A paid SERP API is the only w
 search. Big UK retailers measured the same day: Argos and Currys 403; John Lewis, Screwfix and B&Q publish
 sitemaps. Details in NOTES.md §40.
 
-## 2. Self-serve "add a watch" (next few days; start here)
+## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 
-Today a client asks us to watch a page and it becomes a config edit. Instead: the client pastes a URL, the
-platform fetches it, shows what it sees (lines, links, the page's title), suggests keep/drop words from the
-page, and the client confirms. The watch goes live, flagged for operator review if it looks wrong.
+**Shipped:** the client pastes a URL on `/sources` and the watch exists. Validation is server-side and
+answers in words: address must be `http(s)`, name is slugged and must be 3-40 characters and unique on
+that account, interval 10-1440 minutes, the optional pattern must compile, and the account cannot exceed
+its own `limits.max_sources` from `clients/<slug>/config.json` (25 if the file cannot be read). The kind
+is guessed from the address (`feed` for rss/atom/xml/json, `html` otherwise). Works for a client and for
+the operator looking as a client, and the operator's action is recorded in `client_notes`.
 
-Why first: it is the gap between a demo account and a signup, it removes the L1 work from our week, and it is
-the first thing a prospective client tries when handed a login. Everything needed exists: `sweep_clients.fetch`,
-the baseline path, keep/drop rules, the tuning widget, pause/resume.
+**Not shipped, still wanted:** the fetch-and-show step from the original plan. Adding a watch does not
+read the page yet; the sweeper does that within the interval and the `blocked` state on `/sources` says
+what happened. That keeps the web process off the network (no SSRF, no 30-second request holding a
+request thread, no test that needs a live URL), at the cost of the client waiting up to an hour for the
+first look and getting no suggested keep/drop words. The honest next increment: a probe run by the
+sweeper immediately for newly created rows (`created` within 5 minutes), plus showing the first lines it
+read on the watch card.
 
-Open questions for the build: whether a client-added watch starts paused until we have looked at it; what
-happens when the URL is bot-walled at the first fetch (offer the reader, say so honestly, or refuse); whether
-adding a watch is an owner-only action like Team.
+Open questions unchanged: whether a client-added watch starts paused until we have looked at it (today it
+does not), and what to do when the first fetch meets a bot wall (today: the state says blocked and why).
 
 ## 3. A snapshot of the page at each change (half a session)
 

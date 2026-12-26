@@ -1100,7 +1100,31 @@ def explain_block(kind):
     }.get(kind, "We will keep retrying, and it will be looked at.")
 
 
-def view_sources(con, u):
+def guess_kind(url):
+    """A feed is a feed by its address. Everything else is read as HTML, which is the only kind of page
+    this watcher can honestly claim to read, and the sweeper records the reason when it cannot."""
+    low = (url or "").lower().split("?")[0]
+    if low.endswith((".rss", ".xml", ".atom", "/feed", "/rss")) or "/feed/" in low or low.endswith(".json"):
+        return "feed"
+    return "html"
+
+
+def client_max_sources(con, cid):
+    """The client's own plan limit, from clients/<slug>/config.json, which is what a human edits. Falls
+    back to the template default rather than to no limit: a limit that silently disappears is worse than
+    a wrong one, because the bill stops following the data."""
+    row = con.execute("SELECT slug FROM clients WHERE id = ?", (cid,)).fetchone() if cid else None
+    if row:
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "clients", row["slug"], "config.json")
+        try:
+            return int((json.load(open(path)).get("limits") or {}).get("max_sources") or 25)
+        except (OSError, ValueError, TypeError):
+            return 25
+    return 25
+
+
+def view_sources(con, u, notice="", err=""):
     cid = cid_of(u)
     rows = con.execute("SELECT * FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall()
     states = {r["id"]: watch_state(r) for r in rows}
@@ -1112,6 +1136,10 @@ def view_sources(con, u):
 not a rebuild.</p></div><div class="badges">
 {'<span class="pill held">' + str(len(bad)) + ' need attention</span>' if bad else '<span class="tag live">all current</span>'}
 </div></section>"""
+    if notice:
+        body += f'<p class="ok">{esc(notice)}</p>'
+    if err:
+        body += f'<p class="problem"><b>Not added.</b> {esc(err)}</p>'
 
     if rows:
         summary = ""
@@ -1174,7 +1202,24 @@ not a rebuild.</p></div><div class="badges">
         body += '<div class="sect"><h2>Watching</h2><span class="tag">on schedule</span></div>'
         body += '<div class="cards2">' + cards(good) + "</div>"
     if not rows:
-        body += '<p class="empty">No watches yet. Send a request and we add the first one.</p>'
+        body += '<p class="empty">No watches yet. Add one below, or send a request and we add it for you.</p>'
+    if cid:
+        limit = client_max_sources(con, cid)
+        body += f"""<div class="sect"><h2>Add a watch</h2><span class="tag">{len(rows)} of {limit}</span></div>
+<form method=post action=/watch/new class="card">
+<input type=hidden name=csrf value="{u['csrf']}">
+<label>Page address</label>
+<input name=url required maxlength=400 placeholder="https://example.com/whats-new">
+<label>Name for it <span class="mut">(lowercase, dashes)</span></label>
+<input name=name maxlength=40 placeholder="whats-new" pattern="[A-Za-z0-9 -]{{3,40}}">
+<label>Check it every <span class="mut">(minutes, 10 or more)</span></label>
+<input name=interval_min type=number min=10 max=1440 value=60>
+<label>Only tell me about lines containing <span class="mut">(optional, a pattern)</span></label>
+<input name=keep maxlength=200 placeholder="deadline|closing date|out of stock">
+<p class="hint">Leave the pattern empty and every change is reported. We read the page within the hour and
+say so here if it cannot be read.</p>
+<p><button>Add watch</button></p>
+</form>"""
     return page("Watches", body, u)
 
 
@@ -1676,7 +1721,7 @@ class App(BaseHTTPRequestHandler):
             # how the client's experience gets tested with real data. Anything that changes the account
             # itself (team, client settings, the feed token) stays with the operator's own pages, and every
             # action taken this way is recorded as the operator's, never as the client's own words.
-            CLIENT_ACTIONS = ("/watch/pause", "/requests", "/rule", "/event/note")
+            CLIENT_ACTIONS = ("/watch/pause", "/watch/new", "/requests", "/rule", "/event/note")
             if u["view_as"] and path != "/logout" and path not in CLIENT_ACTIONS:
                 return self.send(403, page("Not while looking as a client", "<h1>Not here, not as them.</h1>"
                                            "<p class=mut>Pausing a watch and raising a request work while "
@@ -1794,6 +1839,54 @@ class App(BaseHTTPRequestHandler):
                                 (cid, now(), f'{sid} {act} by {u["username"]} (operator, testing as the client)'))
                 con.commit()
                 return self.send(200, view_sources(con, u))
+            if path == "/watch/new":
+                cid = cid_of(u)
+                if not cid:
+                    return self.send(403, page("Forbidden", "<h1>Not yours.</h1>", u))
+                url = (f.get("url") or "").strip()
+                raw_name = (f.get("name") or "").strip()
+                keep = (f.get("keep") or "").strip()[:200]
+                try:
+                    interval = int(f.get("interval_min") or 60)
+                except ValueError:
+                    interval = 0
+                if not url.startswith(("http://", "https://")) or len(url) < 12 or "." not in url.split("//")[1][:60]:
+                    return self.send(400, view_sources(con, u, err="A watch needs a full address starting "
+                                                       "http:// or https://."))
+                slug = re.sub(r"[^a-z0-9-]+", "-", raw_name.lower()).strip("-")
+                if not slug:
+                    slug = (urllib.parse.urlsplit(url).hostname or "").lower()
+                    slug = re.sub(r"[^a-z0-9-]+", "-", slug).strip("-")[:40]
+                if not 3 <= len(slug) <= 40:
+                    return self.send(400, view_sources(con, u, err="Give the watch a name of 3 to 40 "
+                                                       "letters, digits or dashes."))
+                if interval < 10 or interval > 1440:
+                    return self.send(400, view_sources(con, u, err="Check it every 10 minutes at the "
+                                                       "most often, once a day at the least."))
+                if keep:
+                    try:
+                        re.compile(keep)
+                    except re.error as e:
+                        return self.send(400, view_sources(con, u, err=f"That pattern does not compile: {e}."))
+                have = con.execute("SELECT COUNT(*) c FROM sources WHERE client_id = ?", (cid,)).fetchone()["c"]
+                limit = client_max_sources(con, cid)
+                if have >= limit:
+                    return self.send(400, view_sources(con, u, err=f"This account watches {limit} pages, "
+                                                       "which is its plan limit. Send a request and we can "
+                                                       "raise it."))
+                if con.execute("SELECT 1 FROM sources WHERE client_id = ? AND sid = ?",
+                               (cid, slug)).fetchone():
+                    return self.send(400, view_sources(con, u, err=f"You already have a watch called {slug}."))
+                con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule,
+                                                    note, active, kind, created)
+                               VALUES (?,?,?,?,?,'','',1,?,?)""",
+                            (cid, slug, url, interval, keep, guess_kind(url), now()))
+                if u["view_as"]:
+                    con.execute("INSERT INTO client_notes (client_id, at, body) VALUES (?,?,?)",
+                                (cid, now(), f'{slug} added by {u["username"]} (operator, testing as the client)'))
+                con.commit()
+                return self.send(200, view_sources(con, u, notice=f"Added {slug}. The first check happens "
+                                               "within the hour, and a page we cannot read says so here."))
             if path in ("/team/add", "/team/reset", "/team/remove"):
                 cid = cid_of(u)
                 if not cid or not (u["is_operator"] or u.get("role") == "owner"):

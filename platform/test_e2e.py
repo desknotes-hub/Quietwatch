@@ -104,6 +104,36 @@ s, b, h = req(op, "/events.csv")
 check("/events.csv is csv", s == 200 and b.startswith("detected_at,sent,url") and "attachment" in h.get("Content-Disposition", ""), (s, h.get("Content-Disposition")))
 s, b, _ = req(op, "/sources")
 check("/sources lists 3 watches", s == 200 and "uk-consultations" in b and "companies-house-filings" in b, s)
+check("and offers to add one", 'action=/watch/new' in b and "Add watch" in b, "")
+
+# ---- adding a watch from the platform, the step that makes it a product instead of a config edit
+c = csrf(b)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "javascript:alert(1)", "name": "bad", "interval_min": "60"})
+check("a watch needs an http address", s == 400 and "full address" in b, s)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/new", "name": "x", "interval_min": "60"})
+check("and a name long enough to read", s == 400 and "3 to 40" in b, s)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/new", "name": "too-often",
+                                 "interval_min": "5"})
+check("and an interval of ten minutes or more", s == 400 and "10 minutes" in b, s)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/new", "name": "bad pattern",
+                                 "interval_min": "60", "keep": "(unclosed"})
+check("and a pattern that compiles", s == 400 and "does not compile" in b, s)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/whats-new", "name": "whats-new",
+                                 "interval_min": "30", "keep": "deadline|closing date"})
+check("a valid watch is added", s == 200 and "Added whats-new" in b, s)
+row = con.execute("SELECT * FROM sources WHERE client_id=? AND sid='whats-new'", (_ph,)).fetchone()
+check("and lands on the client's own account", row is not None and row["interval_min"] == 30
+      and row["keep_rule"] == "deadline|closing date" and row["active"] == 1, dict(row) if row else None)
+check("and is read as a page, not a feed", row["kind"] == "html", row["kind"] if row else "")
+s, b, _ = req(op, "/sources")
+check("and appears in the list", "whats-new" in b, "")
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "https://example.org/other", "name": "whats-new",
+                                 "interval_min": "60"})
+check("the same name twice is refused", s == 400 and "already have a watch" in b, s)
+s, b, _ = req(op, "/watch/new", {"csrf": c, "url": "/feed.xml", "name": "feed-one", "interval_min": "60"})
+check("a relative address is refused too", s == 400, s)
+con.execute("DELETE FROM sources WHERE client_id=? AND sid='whats-new'", (_ph,))
+con.commit()
 s, b, _ = req(op, "/requests")
 check("/requests shows form", s == 200 and "Ask for something" in b)
 s, b, _ = req(op, "/docs")
