@@ -1792,6 +1792,80 @@ one: it is the only thing standing between the internet and your changes.</p>
     return page("Your account", body, u, here="/account")
 
 
+def view_admin_today(con, u):
+    """The operator's morning: the four things that will not fix themselves.
+
+    Everything here already existed on a different page, which is the problem: a blocked watch was on one
+    client's page, a request waiting to be quoted was on another, and nobody opens eleven pages to find out
+    whether anything needs them. This is one screen, ordered by what costs money if it waits."""
+    now_dt = datetime.now(timezone.utc)
+    srcs = con.execute("""SELECT s.*, c.slug AS client_slug FROM sources s
+                          JOIN clients c ON c.id = s.client_id WHERE s.active = 1 ORDER BY c.slug, s.sid""").fetchall()
+    broken, stale = [], []
+    for r in srcs:
+        if "error_kind" in r.keys() and r["error_kind"]:
+            broken.append(r)
+            continue
+        if not r["last_sweep"]:
+            stale.append(r)
+            continue
+        try:
+            age = (now_dt - datetime.fromisoformat(r["last_sweep"])).total_seconds() / 60
+        except Exception:
+            continue
+        if age > max(45, 3 * int(r["interval_min"] or 60)):
+            stale.append(r)
+    reqs = con.execute("""SELECT r.*, c.slug FROM requests r JOIN clients c ON c.id = r.client_id
+                          WHERE r.status = 'new' ORDER BY r.asked_at""").fetchall()
+    unread = con.execute("""SELECT d.day, c.slug, c.name FROM digests d JOIN clients c ON c.id = d.client_id
+                            WHERE d.opened_at IS NULL AND d.day <= date('now', '-2 day')
+                            ORDER BY d.day""").fetchall()
+    total = len(broken) + len(stale) + len(reqs) + len(unread)
+    verdict = (f"{total} thing{'s' if total != 1 else ''} need{'s' if total == 1 else ''} you today"
+               if total else "Nothing needs you today")
+    body = (f'<section class="hero"><div><p class="eyebrow">operator · today</p><h1>{esc(verdict)}</h1>'
+            f'<p class="sub">{len(srcs)} watches across {len({r["client_slug"] for r in srcs})} clients, '
+            f'checked by cron. This page is only what those checks cannot fix themselves.</p></div></section>')
+
+    if broken:
+        body += ('<div class="sect"><h2>Cannot be read</h2><span class="tag">the client is blind here</span></div>'
+                 '<ul class="needlist">')
+        for r in broken:
+            body += (f'<li><a href="/admin/client?id={r["client_id"]}">{esc(r["client_slug"])} · '
+                     f'{esc(r["sid"])}</a> {esc(r["error_kind"])}: {esc((r["last_error"] or "")[:110])}'
+                     f'<span class="tag">{r["error_count"] or 0} in a row · every {r["interval_min"]} min</span></li>')
+        body += '</ul>'
+    if stale:
+        body += ('<div class="sect"><h2>Not swept on schedule</h2><span class="tag">cron or clock</span></div>'
+                 '<ul class="needlist">')
+        for r in stale:
+            last = (r["last_sweep"] or "never").replace("T", " ")[:16]
+            body += (f'<li><a href="/admin/client?id={r["client_id"]}">{esc(r["client_slug"])} · '
+                     f'{esc(r["sid"])}</a> last looked {esc(last)}'
+                     f'<span class="tag">every {r["interval_min"]} min</span></li>')
+        body += '</ul>'
+    if reqs:
+        body += ('<div class="sect"><h2>Requests to classify</h2><span class="tag">nothing moves until quoted</span></div>'
+                 '<ul class="needlist">')
+        for r in reqs:
+            body += (f'<li><a href="/admin">{esc(r["body"][:120])}</a>'
+                     f'<span class="tag">{esc(r["slug"])} · {esc(r["asked_by"] or "client")} · '
+                     f'{esc(r["asked_at"][:10])}</span></li>')
+        body += '</ul>'
+    if unread:
+        body += ('<div class="sect"><h2>Briefs nobody opened</h2><span class="tag">two days or older</span></div>'
+                 '<ul class="needlist">')
+        for r in unread:
+            body += (f'<li><a href="/admin">'
+                     f'{esc(r["slug"])}</a> has not opened the brief for {esc(r["day"])}'
+                     f'<span class="tag">a brief nobody reads is a signal about the product, not the client</span></li>')
+        body += '</ul>'
+    if not total:
+        body += ('<p class="empty">Every watch was read, every request is answered, and every brief was '
+                 'opened. Nothing to do.</p>')
+    return page("Today", body, u, here="/admin")
+
+
 def view_admin_new(con, u, form=None, err=""):
     """Create a client and its first owner account from the operator page.
 
@@ -1969,7 +2043,8 @@ def view_admin(con, u):
         ("feed", "Feed", lambda r: "on" if r["api_token"] else "off"),
         ("look", "Look", lambda r: f'<a href="/admin/view?client={r["id"]}">see their page</a>'),
     ])
-    body += (f'<p class="hintline"><a href="/admin/client/new">Add a client →</a></p>'
+    body += (f'<p class="hintline"><a href="/admin/today">What needs you today →</a> · '
+             f'<a href="/admin/client/new">Add a client →</a></p>'
              f"<h2>Request queue ({len(reqs)})</h2>")
     body += rows_to_html(reqs, [
         ("when", "Asked", lambda r: esc(r["asked_at"][:10])),
@@ -2231,6 +2306,10 @@ class App(BaseHTTPRequestHandler):
                 if not row:
                     return self.send(404, page("Not found", "<h1>No such client</h1>", u))
                 return self.redirect("/", {"Set-Cookie": f"qw_view={row['id']}; Path=/; HttpOnly; SameSite=Lax"})
+            if path == "/admin/today":
+                if not u["is_operator"]:
+                    return self.send(403, page("Forbidden", "<h1>Not yours</h1>", u))
+                return self.send(200, view_admin_today(con, u))
             if path == "/admin/client/new":
                 if not u["is_operator"]:
                     return self.send(403, page("Forbidden", "<h1>Not yours</h1>", u))

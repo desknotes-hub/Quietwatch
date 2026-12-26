@@ -135,11 +135,13 @@ JSON feed, and "Your data" lists it as the fourth way to get the same records. S
 list, not the record, and the held lines stay on the platform and in the JSON feed. Entry ids are URLs built
 from the change time, because a reader that thinks every entry is new is a reader the client turns off.
 
-## 7. Operator "needs you today" page (half a session)
+## 7. Operator "needs you today" page (shipped 2026-12-27)
 
-One screen: blocked or failing watches awaiting a decision, new requests to classify and quote, notes to
-write, clients whose brief has gone unread for days. The pieces exist as separate admin pages; this is the
-morning screen.
+`/admin/today` (linked from All clients) is one screen with a verdict in the h1 and four lists under it: watches
+that cannot be read (with the error kind and how many times in a row), watches not swept on schedule, requests
+waiting to be classified, and briefs nobody has opened for two days or more. Working notes are the only thing
+still missing from the original description; everything else here already existed on eleven different pages,
+which was the problem.
 
 ## 8. Passphrase self-service (shipped 2026-12-27)
 

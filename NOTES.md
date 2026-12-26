@@ -1249,3 +1249,17 @@ shortcut around that. A reasonable next probe for common products would be the h
     * `QW_DIGEST_DAY=YYYY-MM-DD` rebuilds a day that was already written, which is how the demo's 26 December
       brief was corrected. That is rewriting a record, so it is an explicit flag, not a default.
     * Six checks including `is_wall()` both ways and a full `build()` against the suite's own database.
+
+61. **One screen for the operator (2026-12-27).** Item 7 was "the leadership dashboard that nobody reads". The
+    version built is `/admin/today`, linked from All clients, and it answers one question in its h1: N things
+    need you today. Under it, four lists and nothing else: watches that cannot be read (error kind, how many
+    times in a row, the interval), watches not swept on schedule, requests waiting to be classified, and briefs
+    nobody has opened for two days or more.
+    * Staleness is computed the same way the client pages compute it (age > max(45 minutes, 3 intervals)), so
+      the two screens never disagree about whether a watch is late.
+    * "A brief nobody opened" is deliberately on the operator's screen and nowhere else: it is a signal about
+      the product, not an accusation at the client, and the page says so.
+    * Three checks, and the route guard needed a classification for `/admin/today` before the suite would pass,
+      which is the guard doing its job for the fourth time today.
+    * Also fixed while here: `outlook.py` printed `funding -0%/yr` when the annualised rate rounded to zero.
+      It says `0%` now, because `-0%` looks like a bug in a message that is otherwise all numbers.

@@ -676,6 +676,11 @@ check("and is attributed to the operator, not the client", "raised while testing
 # ---- the setup wizard: a client and its owner account without a shell
 s, b, _ = req(op2, "/admin/client/new")
 check("the operator can open the add-a-client form", s == 200 and 'action="/admin/client/new"' in b, str(s))
+s, btod, _ = req(op2, "/admin/today")
+check("the operator has a today screen", s == 200 and "need you today" in btod, str(btod[:200]))
+check("and it says what it is looking at", "checked by cron" in btod, btod[:200])
+s, _b, _ = req(op, "/admin/today")
+check("a client cannot open the operator's today screen", s == 403, str(s))
 onc = csrf(b)
 s, b, _ = req(op2, "/admin/client/new", {"csrf": onc, "slug": "BAD SLUG", "name": "X", "user": "not valid"})
 check("a bad client id is refused", s == 400 and "lowercase letters" in b, str(s))
@@ -816,7 +821,7 @@ ROUTE_SCOPE = {
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
     "/admin/note": "operator", "/admin/request": "operator", "/admin/view": "operator",
-    "/admin/watch": "operator", "/admin/sweep": "operator",
+    "/admin/watch": "operator", "/admin/sweep": "operator", "/admin/today": "operator",
     "/team": "owner", "/team/add": "owner", "/team/reset": "owner", "/team/remove": "owner",
     "/": "client", "/brief": "client", "/digest": "client", "/docs": "client", "/events": "client",
     "/events.csv": "client", "/numbers": "client", "/requests": "client", "/search": "client",
