@@ -16,9 +16,11 @@ defect that gets shipped again.
       `/rule` POST filter on `client_id` server-side. Nine checks now walk the id-taking and day-taking routes
       as the wrong client (`/digest?day=`, `/search`, `/brief`, `/`, `/numbers`, `/events`, `/events.csv`,
       `/watch/pause`, `/rule`) and one asserts a foreign watch is refused with 404. 164 checks in total.
-- [ ] **2026-12-27 · The isolation guard only covers the routes that existed today.** Any new client-facing
-      route needs a line in that block. Nothing reminds you. Fix = a test that enumerates the routes the
-      dispatcher knows and fails when one has no isolation case.
+- [x] **2026-12-27 · The guard for the guard (done).** The suite now reads the dispatcher's own source, lists
+      every route it compares against, and fails unless each one is classified as public / operator / owner /
+      client and every client route has an isolation case. Proved by adding a throwaway route: the suite failed
+      naming it, and passed again once removed. Three routes were missing a case when it first ran
+      (`/sources`, `/requests`, `/docs`), which is exactly the drift it exists to catch.
 - [ ] **2026-12-27 · The demo account is full of our own history.** Dobbies bot walls ("Just a moment...")
       still sit in the newest changes, badged SENT, captured before the wall check existed; older rows also
       lost their apostrophes to the entity bug fixed in NOTES §49. Fix = a clean demo account seeded from real

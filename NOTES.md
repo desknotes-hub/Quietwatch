@@ -1123,3 +1123,15 @@ shortcut around that. A reasonable next probe for common products would be the h
     * Two traps paid for here: a `s.replace` of a block that appears twice in `app.py` put the passphrase block
       into `view_requests` and broke that page with a `created` NameError, which the suite caught as five
       unrelated 500s. When inserting into a 2,000-line function set, anchor on the function, not on the text.
+
+53. **A test that reads the dispatcher (2026-12-27).** The isolation walk in #51 only protected the routes that
+    existed the day it was written, and nothing would remind anyone about the next one. The suite now parses
+    `app.py` for every literal the dispatcher compares `path` against, requires each to be classified in
+    `ROUTE_SCOPE` (public / operator / owner / client), and requires every client route to have an isolation
+    case. Proved the way a guard should be proved: a throwaway route added to the dispatcher made the suite
+    fail with `['/a-new-route-someone-forgot']`, and removing it made the suite pass again.
+    * It found three real gaps on its first run: `/sources`, `/requests` and `/docs` had no isolation case. All
+      three now walk as the wrong client, with needles that cannot be confused with the query echo
+      (`isolation-watch`, `second-co private request`, the other client's feed token).
+    * Also added: a note cannot be written on another client's change, another client's watch words cannot be
+      set, and their saved view cannot be deleted. 183 checks.

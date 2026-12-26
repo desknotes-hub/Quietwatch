@@ -268,30 +268,57 @@ con.execute("DELETE FROM digests WHERE client_id=?", (cid2,))
 con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?, '2026-12-22', '2026-12-22T07:30:00+00:00',
                'second-co private morning brief')""", (cid2,))
 con.commit()
-for route, expect in (("/digest?day=2026-12-22", "second-co private morning brief"),
-                      # the query is echoed in the heading, so the needle has to be the stored line, not the words
-                      ("/search?q=" + quote("second-co should see"), "a line only second-co should see"),
-                      ("/brief", "only second-co should see"),
-                      ("/", "only second-co should see"),
-                      ("/numbers", "only second-co should see"),
-                      ("/events", "only second-co should see"),
-                      ("/events.csv", "only second-co should see")):
-    _s, _b, _ = req(op, route)
-    check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
-# a POST that names a watch must not accept one belonging to someone else
 _src2 = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
                     "VALUES (?, 'isolation-watch', 'https://example.invalid/y', 60, 'x', '', "
                     "'2026-12-22T00:00:00+00:00')",
                     (cid2,)).lastrowid
+con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body, status)
+               VALUES (?, '2026-12-22T09:00:00+00:00', 'client', 'second-co private request', 'new')""", (cid2,))
 con.commit()
+ISO_GETS = (("/digest?day=2026-12-22", "second-co private morning brief"),
+            # the query is echoed in the heading, so the needle has to be the stored line, not the words
+            ("/search?q=" + quote("second-co should see"), "a line only second-co should see"),
+            ("/brief", "only second-co should see"),
+            ("/", "only second-co should see"),
+            ("/numbers", "only second-co should see"),
+            ("/events", "only second-co should see"),
+            ("/events.csv", "only second-co should see"),
+            ("/sources", "isolation-watch"),
+            ("/requests", "second-co private request"),
+            ("/docs", "tok2"))
+for route, expect in ISO_GETS:
+    _s, _b, _ = req(op, route)
+    check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
+# a POST that names a watch must not accept one belonging to someone else
 _c = csrf(req(op, "/events")[1])
 _s, _b, _ = req(op, "/watch/pause", {"csrf": _c, "sid": "isolation-watch", "days": "7"})
 check("isolation: a watch cannot be paused by another client", _s == 404 and
       con.execute("SELECT paused_until FROM sources WHERE id=?", (_src2,)).fetchone()["paused_until"] is None, _s)
+_foreign_ev = con.execute("""INSERT INTO events (client_id, detected_at, url, added, held, sent, why)
+                           VALUES (?, '2026-12-22T10:00:00+00:00', 'https://example.invalid/z',
+                                   '[\"a line only second-co should see\"]', '[]', 1, 'isolation probe')""",
+                          (cid2,)).lastrowid
+con.commit()
+_s, _b, _ = req(op, "/event/note", {"csrf": _c, "id": str(_foreign_ev), "note": "planted"})
+check("isolation: a note cannot be written on another client's change", _s in (403, 404) and
+      "planted" not in (con.execute("SELECT note FROM events WHERE id=?",
+                                    (_foreign_ev,)).fetchone()["note"] or ""), _s)
+_s, _b, _ = req(op, "/watch/keep", {"csrf": _c, "sid": "isolation-watch", "words": "hijacked"})
+check("isolation: another client's watch words cannot be set", _s == 404 and
+      (con.execute("SELECT keep_rule FROM sources WHERE id=?", (_src2,)).fetchone()["keep_rule"]) == "x", _s)
+_v = con.execute("INSERT INTO views (client_id, name, qs, created) VALUES (?,?,?,?)",
+                 (cid2, "their-view", "show=sent", "2026-12-22T00:00:00+00:00")).lastrowid
+con.commit()
+_s, _b, _ = req(op, "/views/delete", {"csrf": _c, "id": str(_v)})
+check("isolation: another client's saved view cannot be deleted", _s in (403, 404) and
+      bool(con.execute("SELECT 1 FROM views WHERE id=?", (_v,)).fetchone()), _s)
+con.execute("DELETE FROM views WHERE id=?", (_v,))
+con.commit()
 _s, _b, _ = req(op, "/rule", {"csrf": _c, "sid": "isolation-watch", "keep": "hijacked"})
 check("isolation: a watch's rules cannot be rewritten by another client",
       (con.execute("SELECT keep_rule FROM sources WHERE id=?", (_src2,)).fetchone()["keep_rule"]) == "x", _s)
 con.execute("DELETE FROM sources WHERE id=?", (_src2,))
+con.execute("DELETE FROM requests WHERE client_id=?", (cid2,))
 con.execute("DELETE FROM digests WHERE client_id=?", (cid2,))
 con.commit()
 
@@ -620,6 +647,36 @@ check("the changes page links to it", 'href="/search"' in b, "")
 check("and the bar searches from anywhere", 'action="/search" class="barfind"' in b, "")
 
 check("logout ends the session", s == 200 and s2 == 200 and "Sign in" in b2, (s, s2))
+
+
+# ---- the guard for the guard: a new route cannot arrive unclassified.
+# The isolation walk above only protects routes that existed when it was written. This reads the dispatcher's
+# own source, so a route added tomorrow fails here until someone says what it is scoped to and covers it.
+import pathlib
+_app = pathlib.Path(__file__).with_name("app.py").read_text()
+_routes = set()
+for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
+    _routes.update(re.findall(r'"([^"]+)"', _m.group(0)))
+ROUTE_SCOPE = {
+    "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)",
+    "/theme.css": "public", "/manifest.webmanifest": "public",
+    "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
+    "/admin/note": "operator", "/admin/request": "operator", "/admin/view": "operator",
+    "/admin/watch": "operator",
+    "/team": "owner", "/team/add": "owner", "/team/reset": "owner", "/team/remove": "owner",
+    "/": "client", "/brief": "client", "/digest": "client", "/docs": "client", "/events": "client",
+    "/events.csv": "client", "/numbers": "client", "/requests": "client", "/search": "client",
+    "/sources": "client", "/event": "client", "/event/note": "client", "/snapshot": "client",
+    "/rule": "client", "/watch/keep": "client", "/watch/new": "client", "/watch/pause": "client",
+    "/views/save": "client", "/views/delete": "client",
+}
+ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
+                   | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
+                      "/event", "/snapshot", "/watch/new", "/views/save"})
+_unclassified = sorted(_routes - set(ROUTE_SCOPE))
+check("every route in the dispatcher is classified here", not _unclassified, _unclassified)
+_unguarded = sorted(r for r, scope in ROUTE_SCOPE.items() if scope == "client" and r not in ISOLATION_CASES)
+check("and every client route has an isolation case", not _unguarded, _unguarded)
 
 print()
 print(f"{len(fails)} failed" if fails else "all checks passed")
