@@ -23,6 +23,7 @@ Usage:
   python3 tools/sweep_clients.py --dry            # fetch and print, write nothing
 """
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -41,6 +42,9 @@ PRODUCT = os.path.dirname(HERE)
 DB = os.environ.get("QW_DB") or os.path.join(PRODUCT, "platform", "data", "quietwatch.db")
 LOG = os.environ.get("QW_SWEEP_LOG") or os.path.join(PRODUCT, "platform", "data", "sweep.log")
 UA = "QuietWatch/0.2 (+client watcher; contact techyyy000@gmail.com)"
+SNAPSHOTS = os.environ.get("QW_SNAPSHOT_DIR") or os.path.join(HERE, "..", "platform", "data", "snapshots")
+SNAPSHOT_MAX_BYTES = 1_000_000     # one page, not a mirror
+KEEP_PER_WATCH = 50                # snapshots kept per watch, newest first
 HOST_SPACING_S = 5
 MAX_LINES = 4000          # what we remember per watch: enough for a listing page, small enough for a row
 FETCH_TIMEOUT = 30
@@ -209,7 +213,11 @@ _opener = urllib.request.build_opener(SameSiteRedirects,
                                      urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
 
+LAST_PAGE = {"raw": None, "url": None}   # set by fetch(); read right after, never relied on across calls
+
+
 def fetch(url, kind="html", etag=None):
+    LAST_PAGE["raw"] = None
     ctx = ssl.create_default_context()
     headers = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "en-GB,en;q=0.9"}
     if etag:
@@ -260,7 +268,7 @@ def fetch(url, kind="html", etag=None):
         raise FetchError("moved", f"redirected off-site to {got}", 168, True)
 
     links = {}
-    links = {}
+    LAST_PAGE["raw"], LAST_PAGE["url"] = raw, final
     if "json" in ctype or url.rstrip("/").endswith("/api"):
         text = json.dumps(json.loads(raw.decode("utf-8", "replace")), indent=0)
     else:
@@ -397,6 +405,36 @@ def classify(lines, keep_rule, drop_rule):
         else:
             held.append(line)   # did not match keep: not noise, but not what they asked for either
     return sent, held
+
+
+
+def save_snapshot(event_id, raw, url):
+    """File the page that produced a change, so a client asking "are you sure that is what it said" gets the
+    page, not our word for it. On disk as gzip, not in the database: a page is not a row and must not slow
+    the queries that are."""
+    if not raw:
+        return None
+    os.makedirs(SNAPSHOTS, exist_ok=True)
+    path = os.path.join(SNAPSHOTS, f"{int(event_id)}.html.gz")
+    with gzip.open(path, "wb") as f:
+        f.write(raw[:SNAPSHOT_MAX_BYTES])
+    return path
+
+
+def prune_snapshots(con, source_id, keep=KEEP_PER_WATCH):
+    """Keep the newest `keep` pages for one watch and delete the files of the rest. Events are untouched: a
+    change without its snapshot still says what changed, it just cannot show the page."""
+    ids = [r["id"] for r in con.execute(
+        "SELECT id FROM events WHERE source_id = ? ORDER BY detected_at DESC, id DESC", (source_id,))]
+    gone = 0
+    for eid in ids[keep:]:
+        path = os.path.join(SNAPSHOTS, f"{int(eid)}.html.gz")
+        try:
+            os.unlink(path)
+            gone += 1
+        except OSError:
+            pass
+    return gone
 
 
 def in_quiet_hours(client):
@@ -595,12 +633,17 @@ def sweep_one(con, r, dry=False):
             log(f"   would send: {line[:110]}")
         return "changed"
 
-    con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
+    _cur = con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
                    why, links, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), r["url"],
                  json.dumps(added[:60]), json.dumps(removed[:60]), json.dumps(held[:60]),
                  1 if sent_now else 0, why, json.dumps(links_for(added, link_map)),
                  json.dumps(tags_for(added + held))))
+    try:
+        save_snapshot(_cur.lastrowid, LAST_PAGE.get("raw"), LAST_PAGE.get("url") or r["url"])
+        prune_snapshots(con, r["id"])
+    except OSError as e:
+        log(f'{sid}: snapshot not written ({e})')   # the change is recorded either way
     con.execute("UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?, "
                 "last_error = NULL, error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?",
                 (now().isoformat(timespec="seconds"), h, json.dumps(lines),

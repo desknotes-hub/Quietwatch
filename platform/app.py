@@ -350,6 +350,20 @@ def mark_terms(text, rule):
     return "".join(out)
 
 
+SNAP_DIR = os.environ.get("QW_SNAPSHOT_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                            "data", "snapshots")
+# A snapshot is a remote page kept word for word, so it is served under a CSP sandbox: no scripts, no
+# forms, an opaque origin. The client can read what the page said; the page cannot run anything here.
+
+
+def snapshot_path(eid):
+    return os.path.join(SNAP_DIR, f"{int(eid)}.html.gz")
+
+
+def has_snapshot(eid):
+    return os.path.exists(snapshot_path(eid))
+
+
 def event_links(r):
     """The label -> URL map captured when the page was fetched, or an empty map."""
     try:
@@ -494,7 +508,9 @@ def view_event(con, u, eid, msg="", err=""):
 <p class="eyebrow">{esc(r["source_sid"] or "watch")} · {human_when(r["detected_at"])}</p>
 <h1>{"Sent" if r["sent"] else "Held back"}</h1>
 <p class="sub">{esc(r["why"] or "")}</p></div>
-<div class="badges"><span class="pill {'sent' if r["sent"] else 'held'}">{'sent' if r["sent"] else 'held'}</span></div>
+<div class="badges"><span class="pill {'sent' if r["sent"] else 'held'}">{'sent' if r["sent"] else 'held'}</span>
+{f'<a class="chip" href="/snapshot?id={r["id"]}">see the page as it was</a>' if has_snapshot(r["id"]) else ""}
+</div>
 </section>"""
     body += f'<p class="kv"><span>Page</span><code>{esc(r["source_url"] or r["url"] or "")}</code></p>'
     if msg:
@@ -1796,6 +1812,31 @@ class App(BaseHTTPRequestHandler):
                 return self.send(200, view_digest(con, u, qs))
             if path == "/numbers":
                 return self.send(200, view_numbers(con, u, qs))
+            if path == "/snapshot":
+                try:
+                    eid = int((qs.get("id") or ["0"])[0])
+                except ValueError:
+                    eid = 0
+                cid = cid_of(u)
+                row = con.execute("SELECT id, client_id, url FROM events WHERE id = ?", (eid,)).fetchone()
+                if not row or (cid and row["client_id"] != cid):
+                    return self.send(404, page("Not found", "<h1>No such page.</h1>", u))
+                if not has_snapshot(eid):
+                    return self.send(404, page("No snapshot", "<h1>No page was kept for this change.</h1>"
+                                               "<p class=mut>Snapshots began on 2026-12-26. The lines that "
+                                               "changed are still on the change itself.</p>", u))
+                import gzip as _gz
+                with _gz.open(snapshot_path(eid), "rb") as f:
+                    raw = f.read().decode("utf-8", "replace")
+                base = f'<base href="{esc(row["url"] or "")}">'
+                if re.search(r"(?i)<head[^>]*>", raw):
+                    raw = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base, raw, count=1)
+                else:
+                    raw = base + raw
+                return self.send(200, raw, "text/html; charset=utf-8", extra={
+                    "Content-Security-Policy": "sandbox; default-src 'none'; img-src https: data:; "
+                                               "style-src 'unsafe-inline' https:",
+                    "Content-Disposition": f'inline; filename="page-{eid}.html"'})
             if path == "/brief":
                 con.execute("UPDATE users SET seen_at = ? WHERE id = ?", (now(), u["id"]))
                 con.commit()

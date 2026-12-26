@@ -981,3 +981,22 @@ shortcut around that. A reasonable next probe for common products would be the h
     feed teaser says which kind of held. The sweeper's own why no longer claims "every line matched the
     drop rule" when nothing matched any rule; it counts both. And the schema comment that called `sent` a
     JSON array is corrected. 147 checks.
+
+45. **Every change keeps the page it came from (2026-12-26).** Backlog item 3. When the sweeper detects a
+    change it files the page it read as `platform/data/snapshots/<event id>.html.gz` (1 MB cap, 50 kept per
+    watch, oldest pruned), and the change page grows "see the page as it was" (`/snapshot?id=<event>`).
+    Live proof: `gov-consultations`, 788 KB of gov.uk served back, `<base href>` pointing at the original so
+    relative links still resolve.
+
+    Decisions:
+    * On disk, not in the database. A page is not a row. `sent`, `held` and the counts stay queryable.
+    * Served under `Content-Security-Policy: sandbox; default-src 'none'; img-src https: data:; style-src
+      'unsafe-inline' https:` plus `nosniff`. The snapshot is a stranger's HTML on our origin: sandbox gives
+      it an opaque origin, kills scripts and forms, allows images so the page still looks like itself.
+    * Ownership is checked in the database before a file is opened, and the id is cast to int, so a snapshot
+      can never be a path.
+    * The raw body rides out of `fetch()` in a module-level `LAST_PAGE` rather than changing its signature,
+      because three call sites treat it as a 3-tuple. A change without a snapshot (anything older, or a run
+      where the write failed) still has its lines; `/snapshot` says so in a sentence instead of a bare 404.
+    * `QW_SNAPSHOT_DIR` points both the app and the suite at a scratch directory, so tests never touch the
+      live archive. 155 checks.

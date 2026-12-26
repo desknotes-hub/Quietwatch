@@ -340,6 +340,33 @@ _s, _b, _ = req(op, f"/event?id={_split_ev}")
 check("a change page separates what was reported from what merely changed",
       "Reported to you" in _b and "Also changed, not reported" in _b, "")
 check("and says why a held line was held", "Held back, not in the pattern" in _b, "")
+
+# ---- the snapshot of the page at the moment of the change
+import gzip
+snap_dir = os.environ["QW_SNAPSHOT_DIR"]
+os.makedirs(snap_dir, exist_ok=True)
+with gzip.open(os.path.join(snap_dir, f"{_split_ev}.html.gz"), "wb") as f:
+    f.write(b"<html><head><title>t</title><script>alert(1)</script></head>"
+            b"<body><h1>offer on compost this week</h1></body></html>")
+_s, _b, _h = req(op, f"/event?id={_split_ev}")
+check("a change with a kept page links to it", f"/snapshot?id={_split_ev}" in _b, "")
+_s, _b, _h = req(op, f"/snapshot?id={_split_ev}")
+check("the kept page is served", _s == 200 and "offer on compost this week" in _b, _s)
+check("with a sandbox, so it cannot run anything here",
+      "sandbox" in (_h.get("Content-Security-Policy") or "") and "nosniff" in (_h.get("X-Content-Type-Options") or ""),
+      _h.get("Content-Security-Policy"))
+check("and a base so its relative links point at the original page",
+      '<base href="https://example.org/split">' in _b, "")
+_s, _b, _h = req(op3, f"/snapshot?id={_split_ev}")
+check("another client cannot read the kept page", _s == 404, _s)
+_no_snap = con.execute("SELECT id FROM events WHERE client_id=? AND id != ? LIMIT 1",
+                       (_ph, _split_ev)).fetchone()["id"]
+_s, _b, _h = req(op, f"/snapshot?id={_no_snap}")
+check("a change with no kept page says so plainly", _s == 404 and "No page was kept" in _b, _s)
+_s, _b, _h = req(op, "/snapshot?id=999999")
+check("and a change that does not exist is not found", _s == 404, _s)
+_s, _b, _h = req(op, "/snapshot?id=notanumber")
+check("and a junk id is not a file path", _s == 404, _s)
 con.execute("DELETE FROM events WHERE id = ?", (_split_ev,))
 con.execute("DELETE FROM sources WHERE id = ?", (_src.lastrowid,))
 con.commit()

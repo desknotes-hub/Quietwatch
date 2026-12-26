@@ -11,10 +11,11 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 DB=$(mktemp -u /tmp/qw-selftest-XXXXXX.db)
+SNAP=$(mktemp -d /tmp/qw-selftest-snap-XXXXXX)
 KEY=$(mktemp -u /tmp/qw-selftest-XXXXXX.key)
 PORT=${QW_TEST_PORT:-8098}
 LOG=$(mktemp /tmp/qw-selftest-log-XXXXXX)
-trap 'kill "${SRV:-0}" 2>/dev/null; rm -f "$DB" "$KEY"' EXIT
+trap 'kill "${SRV:-0}" 2>/dev/null; rm -f "$DB" "$KEY"; rm -rf "$SNAP"' EXIT
 
 seed=$(python3 platform/seed.py --db "$DB" --demo 2>&1) || { echo "$seed"; exit 1; }
 client_user=${QW_TEST_CLIENT_USER:-phantom-accountant}
@@ -26,7 +27,7 @@ if [ -z "$op_pw" ] || [ -z "$cl_pw" ]; then
 fi
 
 # QW_PROBE_FAKE keeps the suite off the network: adding a watch normally fetches the page once
-QW_DB="$DB" QW_SECRET="$KEY" QW_PROBE_FAKE=1 python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
+QW_DB="$DB" QW_SECRET="$KEY" QW_PROBE_FAKE=1 QW_SNAPSHOT_DIR="$SNAP" python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
 SRV=$!
 for _ in $(seq 1 40); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health" 2>/dev/null)
@@ -38,6 +39,7 @@ if [ "${code:-000}" != "200" ]; then
 fi
 
 QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
+QW_SNAPSHOT_DIR="$SNAP" \
 QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
   python3 platform/test_e2e.py
 rc=$?
