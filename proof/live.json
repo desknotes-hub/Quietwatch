@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-26T04:10:01Z",
- "sweeps": 706,
- "changes": 1033,
+ "generated": "2026-12-26T05:10:02Z",
+ "sweeps": 712,
+ "changes": 1039,
  "pages": 6,
- "last": "05:10",
+ "last": "06:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "05:10",
-   "text": "56 held back",
+   "at": "06:10",
+   "text": "1 sent, 68 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "05:10",
-   "text": "3 held back",
-   "state": "hot"
+   "at": "06:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4186,
- "sent": 2463,
- "armed": "nothing sent since 04:30",
+ "checks": 4222,
+ "sent": 2464,
+ "armed": "nothing sent since 06:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "04:30",
-  "line": "Show HN: Rejigged - New Designs from Technic sets you already own",
+  "at": "06:10",
+  "line": "Show HN: Rogue \u2013 Edit open-weight language models without using a refusal vector",
   "sent": true,
-  "note": "68 lines came and went that hour. one matched the filter."
+  "note": "69 lines came and went that hour. one matched the filter."
  }
 }
