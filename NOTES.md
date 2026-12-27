@@ -1479,3 +1479,24 @@ shortcut around that. A reasonable next probe for common products would be the h
       tag pages from British Garden Centres were candidates.
     * score of the sample: 13 suggested, 13 correct; 2 genuinely absent, both not found. The search
       route is what would cover crocus and British Garden Centres.
+
+77. **The scraper reads the page's own product data (2026-12-27).** Jonas: the suggestions are right but
+    no prices were coming through. The reason was the price reader: `extract_price` worked on the text
+    lines and, with no `price_rule`, only accepted a page with one distinct amount. A rival product page
+    never has one amount: Perrywood's Melcourt Bark Nuggets page had £13.99, £10.99, £12.99, £8.99,
+    £0.00 and a delivery figure. So nothing was recorded.
+    * `tagging.structured_price(raw_html)`: JSON-LD `offers` (`price`, `lowPrice`, `highPrice`,
+      `priceSpecification.price`, through `@graph` / `mainEntity` / `itemListElement`), plus meta tags
+      (`og:price:amount`, `product:price:amount`, `name/property/itemprop="price"`) and `itemprop="price"`
+      elements with content. One distinct value is the price; several (a variant range or a list and a
+      sale price) gives the lowest, labelled "from £X (lowest of N …)". Zero is ignored, as in the text
+      path.
+    * the sweeper's `record_price(con, r, lines, raw=None)` order: a watch's `price_rule` always wins;
+      else the structured price from the raw HTML (`LAST_PAGE["raw"]`, available after a direct
+      fetch; not after the reader, which returns markdown); else the unambiguous-text default.
+    * verified against a live fetch of perrywood.co.uk/products/melcourt-bark-nuggets-60l:
+      `structured_price` gives (13.99, "£13.99 from the page's own product data"). Perrywood answers
+      429 to the sweeper's fetch intermittently (curl with the same UA got 200 a minute later), which
+      the sweeper already treats as a retryable `http` error.
+    * found while checking: Squires' plant_finder URLs redirect to the homepage now; recorded in
+      BACKLOG section 0 (discovery should verify a candidate URL exists before suggesting it).

@@ -125,3 +125,102 @@ def extract_price(lines, rule=None):
     if len(values) == 1 and found:
         return found[0]
     return None
+
+
+# ---- structured prices: what a product page says about itself --------------------------------
+# Most product pages print several amounts (delivery, related products, a struck-through old price), so
+# the text default in extract_price finds the page ambiguous. The same pages carry the price in JSON-LD
+# (`"offers": {"price": ...}`) or a meta tag; that number is the shop's own statement of the product's
+# price and beats anything guessed from the visible lines. A watch's own `price_rule` still wins over
+# this, because it is the one thing a person chose deliberately.
+
+_LDJSON = re.compile(r'(?is)<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>')
+_META_TAG = re.compile(r"(?is)<meta\b[^>]*>")
+_ITEMPROP_TAG = re.compile(r"(?is)<[^>]+itemprop\s*=\s*[\"']price[\"'][^>]*>")
+_CONTENT_ATTR = re.compile(r"""(?is)\bcontent\s*=\s*["']([^"']+)["']""")
+
+
+def _price_float(v):
+    if isinstance(v, (int, float)):
+        f = float(v)
+    elif isinstance(v, str):
+        s = re.sub(r"[^\d.,]", "", v).replace(",", "")
+        if not s or not re.search(r"\d", s):
+            return None
+        try:
+            f = float(s)
+        except ValueError:
+            return None
+    else:
+        return None
+    return f if f > 0 else None
+
+
+def _offer_prices(obj, out):
+    """Collect the prices out of every `offers` block in a JSON-LD document."""
+    if isinstance(obj, list):
+        for x in obj:
+            _offer_prices(x, out)
+        return
+    if not isinstance(obj, dict):
+        return
+    offers = obj.get("offers")
+    if offers is not None:
+        for off in (offers if isinstance(offers, list) else [offers]):
+            if not isinstance(off, dict):
+                continue
+            for key in ("price", "lowPrice", "highPrice"):
+                f = _price_float(off.get(key))
+                if f:
+                    out.append(f)
+            spec = off.get("priceSpecification")
+            for sp in (spec if isinstance(spec, list) else [spec]):
+                if isinstance(sp, dict):
+                    f = _price_float(sp.get("price"))
+                    if f:
+                        out.append(f)
+    for key in ("@graph", "mainEntity", "itemListElement"):
+        if key in obj:
+            _offer_prices(obj[key], out)
+
+
+def structured_price(raw_html):
+    """(value, line) from the page's own product data (JSON-LD offers, meta tags), or None.
+
+    One distinct price is the product's price. Several (a variant range, or a list and a sale price)
+    gives the lowest, labelled "from": the page has not told us which one is the product in the CSV.
+    """
+    if not raw_html:
+        return None
+    if isinstance(raw_html, bytes):
+        raw_html = raw_html.decode("utf-8", "replace")
+    vals = []
+    for m in _LDJSON.finditer(raw_html):
+        body = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
+        if not body:
+            continue
+        try:
+            data = __import__("json").loads(body)
+        except ValueError:
+            continue
+        _offer_prices(data, vals)
+    for tag in _META_TAG.findall(raw_html):
+        low = tag.lower()
+        if ("product:price:amount" in low or "og:price:amount" in low or
+                re.search(r"""(?:name|property|itemprop)\s*=\s*["']price["']""", low)):
+            cm = _CONTENT_ATTR.search(tag)
+            f = _price_float(cm.group(1)) if cm else None
+            if f:
+                vals.append(f)
+    for tag in _ITEMPROP_TAG.findall(raw_html):
+        cm = _CONTENT_ATTR.search(tag)
+        f = _price_float(cm.group(1)) if cm else None
+        if f:
+            vals.append(f)
+    distinct = sorted({round(v, 2) for v in vals if v and v > 0})
+    if not distinct:
+        return None
+    if len(distinct) == 1:
+        return distinct[0], f"£{distinct[0]:.2f} from the page's own product data"
+    return distinct[0], (f"from £{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
+                         f"for the product)")

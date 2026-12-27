@@ -9,6 +9,14 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [ ] **2026-12-27 · Discovery can suggest a URL that no longer exists.** Squires Garden Centres'
+      sitemap still lists `plant_finder/<plant>/` pages, but every one fetched today redirects (301) to
+      the homepage; accepting one would create a watch that watches the homepage and never finds a
+      price. Found while checking why the Squires suggestions had no prices. Fix = verify the
+      candidate once when discovery runs or when the suggestion is accepted (a plain fetch, status 200
+      on the same path, not a redirect to the root), and record the pair as not found if it is gone.
+      What "fixed" means: a suggestion on `/grid` answers 200 at its own URL, or is not offered.
+
 - [x] **2026-12-27 · Tenant isolation audit (done) and its guard.** Every client-facing query must remember
       `client_id`, and nothing in the code stops a new route from forgetting. Audited: `view_event`,
       `view_dashboard`, `view_brief`, `view_events`, `view_digest`, `view_search`, `view_numbers`,
@@ -150,6 +158,13 @@ pulled from (`matches.via`), and the product paste takes spreadsheet cells, CSV 
 (NOTES.md §75). Measured on 18 demo products across five sites: 13 suggested and all 13 correct, the
 two products nobody sells both not found, three sites have no product catalogue at all (sitemap filter:
 product-ish paths only). NOTES.md §76.
+
+**Structured price scraping shipped 2026-12-27.** Product pages print many amounts (delivery, related
+items, old price), so the unambiguous-text default found nothing. The sweeper now reads the page's own
+product data first: JSON-LD `offers` (price, lowPrice, priceSpecification; several values give the
+lowest, labelled "from") and price meta tags (`og:price:amount`, `product:price:amount`,
+`itemprop="price"`). A watch's own `price_rule` still wins; the text default is the last resort.
+Verified on a live Perrywood product page: £13.99. NOTES.md §77.
 
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 

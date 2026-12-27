@@ -871,6 +871,45 @@ check("navigation furniture is dropped from a page's lines",
       "Half Price Christmas Sale" in _lines and "Search" not in _lines and
       "Skip to main content" not in _lines, _lines)
 
+# ---- price scraping across cases: the page's own product data, before guessing from lines
+_ld = ('<html><head><meta property="og:price:amount" content="13.99">'
+       '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product",'
+       '"name":"Bark Nuggets","offers":{"@type":"Offer","price":"13.99","priceCurrency":"GBP"}}'
+       '</script></head><body><p>Was £15.99</p><p>Delivery £4.95</p></body></html>')
+check("a product's own JSON-LD/meta price is read", _tg3.structured_price(_ld)[0] == 13.99, _tg3.structured_price(_ld))
+_agg = ('<script type="application/ld+json">{"@type":"Product","name":"x","offers":'
+        '{"@type":"AggregateOffer","lowPrice":"8.99","highPrice":"14.99"}}</script>')
+_v, _ln = _tg3.structured_price(_agg)
+check("a variant range gives the lowest, labelled from", _v == 8.99 and _ln.startswith("from "), _ln)
+check("a page with no product data has no structured price",
+      _tg3.structured_price("<html><body>£9.99</body></html>") is None, "")
+check("a zero offer price is ignored", _tg3.structured_price(
+    '<script type="application/ld+json">{"offers":{"price":"0.00"}}</script>') is None, "")
+_psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                    "VALUES (?, 'price-structured-probe', 'https://example.org/p', 60, '', '', "
+                    "'2026-12-22T00:00:00+00:00')", (_ph,)).lastrowid
+con.commit()
+_prow = con.execute("SELECT * FROM sources WHERE id=?", (_psid,)).fetchone()
+_sw.record_price(con, _prow, ["Was £15.99", "Delivery £4.95", "Something £9.00"], raw=_ld)
+_pv = con.execute("SELECT value, line FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
+check("the sweep records the structured price on a page with many amounts",
+      _pv and _pv["value"] == 13.99, dict(_pv) if _pv else None)
+con.execute("UPDATE sources SET price_rule='Delivery £([\\d.]+)' WHERE id=?", (_psid,))
+con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
+con.commit()
+_prow2 = con.execute("SELECT * FROM sources WHERE id=?", (_psid,)).fetchone()
+_sw.record_price(con, _prow2, ["Was £15.99", "Delivery £4.95"], raw=_ld)
+_pv2 = con.execute("SELECT value FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
+check("a watch's own price pattern still beats the structured price", _pv2 and _pv2["value"] == 4.95,
+      dict(_pv2) if _pv2 else None)
+_sw.record_price(con, _prow, ["One clear price £12.50"], raw=None)
+_pv3 = con.execute("SELECT value FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
+check("with no structured data the unambiguous-text default still works", _pv3 and _pv3["value"] == 12.50,
+      dict(_pv3) if _pv3 else None)
+con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
+con.execute("DELETE FROM sources WHERE id=?", (_psid,))
+con.commit()
+
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
 check("/numbers answers 200", s == 200 and "What the watches are doing" in b, str(s))

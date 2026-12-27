@@ -432,23 +432,34 @@ def links_for(lines, links):
 # the labeller lives in platform/tagging.py, shared with the platform and the brief: one definition of
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
-from tagging import flags_for as tags_for, extract_price  # noqa: E402
+from tagging import flags_for as tags_for, extract_price, structured_price  # noqa: E402
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 
 
-def record_price(con, r, lines):
-    """One row per price MOVEMENT, from the lines just read (item 1, first slice).
+def record_price(con, r, lines, raw=None):
+    """One row per price MOVEMENT, from the page just read.
 
     It gets a row only when the number differs from the last
     one stored, so the table holds a history of moves rather than a row every ten minutes. The first
     reading is stored too, so "we have a price" and "it changed" are both answerable.
-    """
+
+    Which number, in order: the watch's own `price_rule` (a person chose it, so it always wins); the
+    page's own structured product data (JSON-LD offers or a price meta tag, which is what a shop says
+    the product costs and what makes a product page with a dozen amounts readable); and only then the
+    unambiguous-text default (one distinct amount, no scale word, so a gov.uk line about "£4.4 million"
+    or a listing with fifteen prices is still left alone rather than guessed at)."""
     rule = (r["price_rule"] if "price_rule" in r.keys() else None) or ""
-    # A rule always wins. With no rule, only an unambiguous page is recorded: exactly one distinct
-    # amount and no scale word, because "the first currency amount" read "£4.4 million government
-    # funding" on a gov.uk announcement as a price of 4.40. A listing with fifteen prices is left
-    # alone rather than guessed at.
-    found = extract_price(lines, rule or None)
+    found = None
+    if rule:
+        found = extract_price(lines, rule)
+    else:
+        if raw:
+            try:
+                found = structured_price(raw)
+            except Exception:
+                found = None
+        if not found:
+            found = extract_price(lines, None)
     if not found:
         return
     value, line = found
@@ -651,7 +662,7 @@ def sweep_one(con, r, dry=False):
 
     if not dry:
         try:
-            record_price(con, r, lines)
+            record_price(con, r, lines, raw=LAST_PAGE.get("raw"))
         except Exception as e:
             log(f'{sid}: price not recorded ({e})')   # a price is a bonus, never the reason a sweep fails
 
