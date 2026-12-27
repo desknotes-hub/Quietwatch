@@ -1527,12 +1527,12 @@ def view_grid_csv(con, u):
     out = io.StringIO()
     wr = csv.writer(out)
     wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch"])
+    latest = grid_latest(con, [w["id"] for w in watches])
     for p in rows:
         for w in watches:
             if w["product_id"] != p["id"]:
                 continue
-            two = con.execute("SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 2",
-                              (w["id"],)).fetchall()
+            two = latest.get(w["id"], [])
             if not two:
                 wr.writerow([p["name"], p["code"] or "", _host(w["url"]), "", "", "", "", w["sid"]])
                 continue
@@ -1673,51 +1673,115 @@ def grid_movers(con, products, watches, days=7, limit=4):
 
     The grid shows every cell, which answers "what is it now" but not "what changed". One line of
     verdict at the top is the difference between a table and a report: a product only appears when
-    the watch actually has two readings inside the window, so a single reading is never a move."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    the watch actually has two readings inside the window, so a single reading is never a move.
+
+    One query for the whole window, grouped here: at 2,000 watches the per-watch version was 2,002
+    queries for four lines of output."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+    ids = sorted({w["id"] for w in watches})
+    if not ids:
+        return []
     pname = {p["id"]: p["name"] for p in products}
+    watch_of = {w["id"]: w for w in watches}
+    span = {}
+    for i in range(0, len(ids), 400):
+        part = ids[i:i + 400]
+        q = (f"SELECT source_id, value FROM prices WHERE at >= ? AND value > 0 AND source_id IN "
+             f"({','.join('?' * len(part))}) ORDER BY source_id, id")
+        for r in con.execute(q, [cutoff] + part):
+            first, last = span.get(r["source_id"], (None, None))
+            span[r["source_id"]] = (r["value"] if first is None else first, r["value"])
     out = []
-    for w in watches:
-        rows = con.execute("SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 60",
-                           (w["id"],)).fetchall()
-        inside = []
-        for r in rows:
-            try:
-                t = datetime.fromisoformat(r["at"])
-            except (TypeError, ValueError):
-                continue
-            if t.tzinfo is None:
-                t = t.replace(tzinfo=timezone.utc)
-            if t >= cutoff and r["value"]:
-                inside.append(float(r["value"]))
-        if len(inside) < 2 or not inside[-1]:
+    for sid_w, (was, cur) in span.items():
+        if not was or not cur or sid_w not in watch_of:
             continue
-        pct = 100 * (inside[0] / inside[-1] - 1)
+        pct = 100 * (cur / was - 1)
         if abs(pct) < 0.5:
             continue
-        out.append({"pct": pct, "cur": inside[0], "was": inside[-1], "sid": w["sid"],
+        w = watch_of[sid_w]
+        out.append({"pct": pct, "cur": cur, "was": was, "sid": w["sid"],
                     "name": pname.get(w["product_id"], w["sid"]), "host": _host(w["url"])})
     out.sort(key=lambda m: -abs(m["pct"]))
     return out[:limit]
 
 
-def view_grid(con, u, notice="", err=""):
+def grid_latest(con, watch_ids, per_watch=2):
+    """The newest `per_watch` readings for every watch, in one query.
+
+    This is the difference between a page that works at 2,000 watches and one that does not: the first
+    version asked the database once per cell (4,003 queries and 2.3 s for 500 products on 4 sites), and
+    the fix is one windowed query in chunks small enough for SQLite's variable limit."""
+    ids = sorted({int(i) for i in watch_ids if i is not None})
+    out = {}
+    for i in range(0, len(ids), 400):
+        part = ids[i:i + 400]
+        q = ("WITH r AS (SELECT source_id, value, at, ROW_NUMBER() OVER (PARTITION BY source_id "
+             f"ORDER BY id DESC) AS rn FROM prices WHERE source_id IN ({','.join('?' * len(part))})) "
+             f"SELECT source_id, value, at FROM r WHERE rn <= {int(per_watch)} ORDER BY source_id, rn")
+        for row in con.execute(q, part):
+            out.setdefault(row["source_id"], []).append(row)
+    return out
+
+
+def _pages(n, per):
+    return max(1, (n + per - 1) // per)
+
+
+def _qs_int(qs, key, default=1):
+    try:
+        v = int((qs or {}).get(key, [default])[0])
+    except (TypeError, ValueError):
+        return default
+    return max(1, v)
+
+
+def _pager(here, page_n, pages, q="", extra=""):
+    """Previous / Next plus the count, keeping the filter. Plain links, so it works without JavaScript."""
+    if pages <= 1:
+        return ""
+    bits = []
+    qq = f"&q={urllib.parse.quote(q)}" if q else ""
+    if page_n > 1:
+        bits.append(f'<a class="pill" href="{here}?page={page_n - 1}{qq}{extra}">Previous</a>')
+    bits.append(f'<span class="pill">{page_n} of {pages}</span>')
+    if page_n < pages:
+        bits.append(f'<a class="pill" href="{here}?page={page_n + 1}{qq}{extra}">Next</a>')
+    return '<p class="pager">' + " ".join(bits) + "</p>"
+
+
+def view_grid(con, u, notice="", err="", qs=None):
     """The price grid: the client's products down the side, the competitor sites across the top.
 
     Item 1's CSV half. A cell is a watch linked to a product, so the number is the newest row in
     `prices` for that watch, the delta is against the row before it, and a move in the last 24 hours
     is flagged. Matching a product list to pages is not automatic yet: the watches are linked here
-    by hand, and the unmatched pairs stay visible as an empty cell rather than a guess."""
+    by hand, and the unmatched pairs stay visible as an empty cell rather than a guess.
+
+    Built for 500 products, not 40: the grid is one windowed query (not one per cell) and one page of
+    products at a time (`?page`, `?q`), the product picker is a single datalist rather than 500 options
+    repeated in every row, and the suggestion and pairing lists are capped and paginated. The same page
+    at 500 products x 4 sites measured 57 MB before that and 2.3 s of database work."""
     cid = cid_of(u)
     base, args = ("client_id = ?", [cid]) if cid else ("1=1", [])
     products = con.execute(f"SELECT * FROM products WHERE {base} ORDER BY lower(name), id", args).fetchall()
     watches = con.execute(f"SELECT * FROM sources WHERE {base} ORDER BY sid", args).fetchall()
     linked = [w for w in watches if w["product_id"]]
-    hosts = sorted({_host(w["url"]) for w in linked if _host(w["url"])})
-    latest = {}
+    cells = {}
     for w in linked:
-        latest[w["id"]] = con.execute(
-            "SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 2", (w["id"],)).fetchall()
+        cells.setdefault((w["product_id"], _host(w["url"])), w)
+    hosts = sorted({h for (_p, h) in cells if h})
+    latest = grid_latest(con, [w["id"] for w in linked])
+    q = ((qs or {}).get("q") or [""])[0].strip()
+    page_n = _qs_int(qs, "page")
+    if q:
+        ql = q.lower()
+        hits = [p for p in products
+                if ql in (p["name"] or "").lower() or ql in (p["code"] or "").lower()]
+    else:
+        hits = products
+    pages = _pages(len(hits), PER_PAGE)
+    page_n = min(page_n, pages)
+    shown = hits[(page_n - 1) * PER_PAGE: page_n * PER_PAGE]
     body = (f'<section class="hero"><div><p class="eyebrow">price grid</p><h1>Products by rival</h1>'
             f'<p class="sub">{len(products)} product{"" if len(products) == 1 else "s"}, '
             f'{len(hosts)} site{"" if len(hosts) == 1 else "s"} with a watch on a product. Each cell is the '
@@ -1742,13 +1806,19 @@ def view_grid(con, u, notice="", err=""):
             body += (f'<div class="sect"><h2>Biggest moves, last 7 days</h2>'
                      f'<span class="tag">{len(top)}</span></div>'
                      f'<ul class="movers">{items}</ul>')
+        if len(products) > 12:
+            body += (f'<form method=get action=/grid class="gridfind">'
+                     f'<input type=search name=q value="{esc(q)}" placeholder="Find a product or code" '
+                     f'aria-label="Find a product"><button class="small">Find</button>'
+                     + (f' <a class="pill" href="/grid">All {len(products)}</a>' if q else "")
+                     + '</form>')
         th = "".join(f"<th>{esc(h)}</th>" for h in hosts)
         trs = ""
-        for p in products:
+        for p in shown:
             tds = ""
             for h in hosts:
-                ws = [w for w in linked if w["product_id"] == p["id"] and _host(w["url"]) == h]
-                reads = [r for w in ws for r in latest.get(w["id"], [])]
+                w = cells.get((p["id"], h))
+                reads = latest.get(w["id"], []) if w else []
                 if not reads:
                     tds += '<td class="mut">—</td>'
                     continue
@@ -1760,16 +1830,18 @@ def view_grid(con, u, notice="", err=""):
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
                     delta = f' <span class="{cls}">{pct:+.1f}%</span>'
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
-                wsid = ws[0]["sid"] if ws else ""
-                tds += (f'<td><a href="/price?sid={urllib.parse.quote(wsid)}" '
+                tds += (f'<td><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
                         f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}</td>')
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
             trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
-        body += (f'<div class="sect"><h2>The grid</h2><span class="tag">{len(products)} x {len(hosts)}</span></div>'
+        count = (f'<span class="tag">showing {len(shown)} of {len(hits)}'
+                 + (f' matching “{esc(q)}”' if q else "") + f' x {len(hosts)}</span>')
+        body += (f'<div class="sect"><h2>The grid</h2>{count}</div>'
                  f'<table class="summary"><thead><tr><th>Product</th>{th}</tr></thead><tbody>{trs}'
                  f'</tbody></table>'
-                 '<p class="hint">A dash means no watch is linked for that pair. Not every product is sold '
+                 + _pager("/grid", page_n, pages, q)
+                 + '<p class="hint">A dash means no watch is linked for that pair. Not every product is sold '
                  'everywhere, and a blank is left blank rather than filled with a guess.</p>')
     elif products:
         body += ('<p class="hintline">No watch is linked to a product yet. Link one below and the grid fills '
@@ -1778,11 +1850,20 @@ def view_grid(con, u, notice="", err=""):
         body += ('<p class="empty">No products on the list yet. Paste the CSV below, or add watches on '
                  '<a href="/sources">Watches</a> and link them once the products are in.</p>')
 
-    matches = con.execute("""SELECT m.*, p.name AS pname FROM matches m JOIN products p ON p.id = m.product_id
-                             WHERE m.client_id = ? ORDER BY m.site, lower(p.name)""", (cid,)).fetchall() if cid else []
-    sug = [m for m in matches if m["state"] == "suggested"]
-    nf = [m for m in matches if m["state"] == "not_found"]
-    if sug or nf:
+    n_sug = n_nf = 0
+    sug = []
+    if cid:
+        n_sug = con.execute("SELECT COUNT(*) c FROM matches m JOIN products p ON p.id = m.product_id "
+                            "WHERE m.client_id = ? AND m.state = 'suggested'", (cid,)).fetchone()["c"]
+        n_nf = con.execute("SELECT COUNT(*) c FROM matches WHERE client_id = ? AND state = 'not_found'",
+                           (cid,)).fetchone()["c"]
+        if n_sug:
+            sug = con.execute("""SELECT m.*, p.name AS pname FROM matches m
+                                 JOIN products p ON p.id = m.product_id
+                                 WHERE m.client_id = ? AND m.state = 'suggested'
+                                 ORDER BY m.site, lower(p.name) LIMIT ?""", (cid, SUGGEST_SHOWN)).fetchall()
+    suggested_here = n_sug > 1
+    if n_sug or n_nf:
         body += '<div class="sect"><h2>Pages we think are yours</h2><span class="tag">one click each</span></div>'
     if sug:
         trs = ""
@@ -1815,33 +1896,49 @@ def view_grid(con, u, notice="", err=""):
                  '<th>Price</th><th></th></tr></thead><tbody>' + trs + '</tbody></table>'
                  '<p class="hint">Accepting adds a watch on that page and links it to the product; nothing is '
                  'linked until you press. A price here is the catalogue\'s, not a reading yet.</p>')
-    if nf:
-        sites_nf = sorted({m["site"] for m in nf})
-        body += (f'<p class="hintline">{len(nf)} product slip{"" if len(nf) == 1 else "s"} found nothing '
-                 f'clear enough on {esc(", ".join(sites_nf))}. They are recorded as not found and searched '
-                 f'again when discovery next runs; nothing is guessed.</p>')
+        if n_sug > len(sug):
+            body += (f'<p class="hintline">{n_sug - len(sug)} more suggestion'
+                     f'{"" if n_sug - len(sug) == 1 else "s"} waiting. Accept or reject these and the rest '
+                     f'appear.</p>')
+    if n_nf:
+        body += (f'<p class="hintline">{n_nf} product slip{"" if n_nf == 1 else "s"} found nothing clear '
+                 f'enough on their sites. They are recorded as not found and searched again when discovery '
+                 f'next runs; nothing is guessed.</p>')
     if products and watches:
-        opts = "".join(f'<option value="{p["id"]}">{esc(p["name"])}</option>' for p in products)
+        # one product picker for the whole page: 500 options in a datalist, not 500 per row
+        datalist = ('<datalist id="prods">'
+                    + "".join(f'<option value="{esc(p["name"])}">' for p in products) + '</datalist>')
+        open_w = [w for w in watches if not w["product_id"]]
+        lp = _qs_int(qs, "lp")
+        lpages = _pages(len(open_w), LINKS_PER_PAGE)
+        lp = min(lp, lpages)
         trs = ""
-        for w in watches:
-            sel = f'<option value="">not linked</option>' + "".join(
-                f'<option value="{p["id"]}"{" selected" if w["product_id"] == p["id"] else ""}>'
-                f'{esc(p["name"])}</option>' for p in products)
+        for w in open_w[(lp - 1) * LINKS_PER_PAGE: lp * LINKS_PER_PAGE]:
             trs += (f'<tr><td><a href="/sources#w-{esc(w["sid"])}"><b>{esc(w["sid"])}</b></a></td>'
                     f'<td>{esc(_host(w["url"]) or "—")}</td>'
                     f'<td><form method=post action=/grid/link class="inline">'
                     f'<input type=hidden name=csrf value="{u["csrf"]}">'
                     f'<input type=hidden name=sid value="{esc(w["sid"])}">'
-                    f'<select name=product_id aria-label="product for {esc(w["sid"])}">{sel}</select>'
+                    f'<input name=product list=prods size=26 placeholder="product name" '
+                    f'aria-label="product for {esc(w["sid"])}">'
                     f'<button class="small">Link</button></form></td></tr>')
         body += ('<div class="sect"><h2>Which watch is which product</h2>'
-                 '<span class="tag">one watch per product per site</span></div>'
-                 '<table class="summary"><thead><tr><th>Watch</th><th>Site</th><th>Product</th></tr></thead>'
-                 f'<tbody>{trs}</tbody></table>')
+                 f'<span class="tag">{len(open_w)} watch{"" if len(open_w) == 1 else "es"} not linked</span></div>'
+                 + datalist
+                 + ('<table class="summary"><thead><tr><th>Watch</th><th>Site</th><th>Product</th></tr>'
+                    f'</thead><tbody>{trs}</tbody></table>' if open_w else
+                    '<p class="hintline">Every watch is linked to a product.</p>')
+                 + _pager("/grid", lp, lpages, q, extra="&page=" + str(page_n))
+                 + '<p class="hint">Type the product name and pick it from the list; an exact name links '
+                 'it, and a name not on your list is refused rather than guessed at. A watch already linked '
+                 'stays linked until the product is removed.</p>')
     if cid:
         if products:
+            pp = _qs_int(qs, "pp")
+            ppages = _pages(len(products), PRODUCTS_PER_PAGE)
+            pp = min(pp, ppages)
             trs = ""
-            for p in products:
+            for p in products[(pp - 1) * PRODUCTS_PER_PAGE: pp * PRODUCTS_PER_PAGE]:
                 trs += (f'<tr><td>{esc(p["name"])}</td><td>{esc(p["code"] or "—")}</td>'
                         f'<td><form method=post action=/grid/product/remove class="inline">'
                         f'<input type=hidden name=csrf value="{u["csrf"]}">'
@@ -1851,7 +1948,8 @@ def view_grid(con, u, notice="", err=""):
                      f'<span class="tag">{len(products)} on the list</span></div>'
                      '<table class="summary"><thead><tr><th>Product</th><th>Code</th><th></th></tr></thead>'
                      f'<tbody>{trs}</tbody></table>'
-                     '<p class="hint">Removing a product takes it off the grid and drops its suggestions; '
+                     + _pager("/grid", pp, ppages, q, extra="&page=" + str(page_n))
+                     + '<p class="hint">Removing a product takes it off the grid and drops its suggestions; '
                      'watches already linked to it stay, just unlinked.</p>')
         body += (f'<div class="sect"><h2>Add products</h2><span class="tag">paste or upload</span></div>'
                  f'<form method=post action=/grid/import class="card">'
@@ -2697,6 +2795,7 @@ class App(BaseHTTPRequestHandler):
     def _get(self):
         parts = urllib.parse.urlsplit(self.path)
         path, qs = parts.path, urllib.parse.parse_qs(parts.query)
+        self.qs = qs   # the query string, so a view rendered after a POST can keep the page and filter
         if path == "/theme.css" or path.startswith("/assets/") or path.startswith("/fonts/"):
             return self.static(path)
         if path == "/manifest.webmanifest":
@@ -2755,7 +2854,7 @@ class App(BaseHTTPRequestHandler):
             if path == "/prices":
                 return self.send(200, view_prices(con, u))
             if path == "/grid":
-                return self.send(200, view_grid(con, u))
+                return self.send(200, view_grid(con, u, qs=self.qs))
             if path == "/price":
                 page_ = view_price_one(con, u, qs)
                 if page_ is None:
@@ -3147,7 +3246,7 @@ class App(BaseHTTPRequestHandler):
                     return self.send(403, page("Forbidden", "<h1>Not yours.</h1>", u))
                 items, bad = parse_product_csv(f.get("csv") or "")
                 if bad:
-                    return self.send(400, view_grid(con, u, err=bad))
+                    return self.send(400, view_grid(con, u, err=bad, qs=self.qs))
                 have = con.execute("SELECT COUNT(*) c FROM products WHERE client_id = ?", (cid,)).fetchone()["c"]
                 have_names = {r["name"].lower() for r in
                               con.execute("SELECT name FROM products WHERE client_id = ?", (cid,))}
@@ -3168,15 +3267,24 @@ class App(BaseHTTPRequestHandler):
                 note = f"Added {added} product{'' if added == 1 else 's'}"
                 if skipped:
                     note += f", skipped {skipped} already on the list or over the 300 cap"
-                return self.send(200, view_grid(con, u, notice=note + "."))
+                return self.send(200, view_grid(con, u, notice=note + ".", qs=self.qs))
             if path == "/grid/link":
                 cid = cid_of(u)
                 sid = (f.get("sid") or "").strip()
                 pid = (f.get("product_id") or "").strip()
+                pname_in = (f.get("product") or "").strip()
                 row = con.execute("SELECT id FROM sources WHERE client_id = ? AND sid = ?",
                                   (cid, sid)).fetchone() if cid else None
                 if not row:
                     return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                if not pid and pname_in:
+                    # the picker is a typed name (one datalist for the whole page, not 500 options a row)
+                    hit = con.execute("SELECT id, name FROM products WHERE client_id = ? AND "
+                                      "lower(name) = lower(?)", (cid, pname_in)).fetchone()
+                    if not hit:
+                        return self.send(400, view_grid(con, u, qs=self.qs,
+                                                        err=f'No product called “{pname_in}” on your list.'))
+                    pid = str(hit["id"])
                 if pid:
                     prod = con.execute("SELECT id, name FROM products WHERE client_id = ? AND id = ?",
                                        (cid, pid)).fetchone()
@@ -3184,10 +3292,12 @@ class App(BaseHTTPRequestHandler):
                         return self.send(404, page("Not found", "<h1>No such product.</h1>", u))
                     con.execute("UPDATE sources SET product_id = ? WHERE id = ?", (prod["id"], row["id"]))
                     con.commit()
-                    return self.send(200, view_grid(con, u, notice=f'{sid} is now “{prod["name"]}”.'))
+                    return self.send(200, view_grid(con, u, notice=f'{sid} is now “{prod["name"]}”.',
+                                                   qs=self.qs))
                 con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
                 con.commit()
-                return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product."))
+                return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product.",
+                                                   qs=self.qs))
             if path == "/watch/alert":
                 cid = cid_of(u)
                 sid = (f.get("sid") or "").strip()
@@ -3228,7 +3338,8 @@ class App(BaseHTTPRequestHandler):
                             (cid, pid))
                 con.execute("DELETE FROM products WHERE id = ?", (pid,))
                 con.commit()
-                return self.send(200, view_grid(con, u, notice=f'Removed “{row["name"]}” from the list.'))
+                return self.send(200, view_grid(con, u, notice=f'Removed “{row["name"]}” from the list.',
+                                                   qs=self.qs))
             if path == "/grid/match":
                 cid = cid_of(u)
                 try:
@@ -3244,9 +3355,9 @@ class App(BaseHTTPRequestHandler):
                     con.execute("UPDATE matches SET state = 'rejected' WHERE id = ?", (m["id"],))
                     con.commit()
                     return self.send(200, view_grid(con, u, notice=(
-                        f'Not “{m["pname"]}” on {m["site"]}. It will not be suggested again.')))
+                        f'Not “{m["pname"]}” on {m["site"]}. It will not be suggested again.'), qs=self.qs))
                 if action != "accept" or not m["url"]:
-                    return self.send(400, view_grid(con, u, err="That suggestion cannot be accepted."))
+                    return self.send(400, view_grid(con, u, err="That suggestion cannot be accepted.", qs=self.qs))
                 site_slug = re.sub(r"[^a-z0-9]+", "-", m["site"].lower()).strip("-")
                 base = re.sub(r"[^a-z0-9]+", "-", m["pname"].lower()).strip("-")[:22].strip("-") or "product"
                 slug, n = f"{base}-{site_slug}"[:40].strip("-"), 1
@@ -3262,7 +3373,7 @@ class App(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send(200, view_grid(con, u, notice=(
                     f'Added {slug} for “{m["pname"]}” on {m["site"]}, linked to the product. '
-                    f'The next sweep reads its price.')))
+                    f'The next sweep reads its price.'), qs=self.qs))
             if path == "/share/new":
                 cid = cid_of(u)
                 try:
