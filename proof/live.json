@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-27T02:10:01Z",
- "sweeps": 838,
- "changes": 1173,
+ "generated": "2026-12-27T03:10:02Z",
+ "sweeps": 844,
+ "changes": 1179,
  "pages": 6,
- "last": "03:10",
+ "last": "04:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "03:10",
-   "text": "84 held back",
+   "at": "04:10",
+   "text": "78 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 4978,
- "sent": 2497,
- "armed": "nothing sent since 02:10",
+ "checks": 5014,
+ "sent": 2498,
+ "armed": "nothing sent since 03:20",
  "catch": {
-  "src": "RemoteOK job feed",
-  "at": "02:10",
-  "line": "\"position\": \"Professional Services Technical Operations Engineer- Agentic AI (Remote)\",",
+  "src": "Hacker News front page",
+  "at": "03:20",
+  "line": "Show HN: Touch screens for Home Assistant \u2013 esphome &#x2F; lvgl",
   "sent": true,
-  "note": "19 lines came and went that hour. one matched the filter."
+  "note": "133 lines came and went that hour. one matched the filter."
  }
 }
