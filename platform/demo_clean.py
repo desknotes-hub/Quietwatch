@@ -44,6 +44,34 @@ PRICE_WATCHES = [
 ]
 
 
+# The grid, for show: a pasted product list with two products linked to the priced Crocus watches and
+# one with no watch at all, so the demo shows a real cell, a real move and an honest dash.
+PRODUCTS = [
+    ("KGC-101", "Perennial plants, entry price", "crocus-perennials"),
+    ("KGC-102", "Shrubs, entry price", "crocus-shrubs"),
+    ("KGC-110", "Peat-free multipurpose compost 40L", None),
+]
+
+
+def ensure_products(con, cid):
+    con.execute("""CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   code TEXT, name TEXT NOT NULL, created TEXT NOT NULL,
+                   demo INTEGER NOT NULL DEFAULT 0)""")
+    scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
+    if "product_id" not in scols:
+        con.execute("ALTER TABLE sources ADD COLUMN product_id INTEGER")
+    con.execute("DELETE FROM products WHERE client_id = ? AND demo = 1", (cid,))
+    t = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for code, name, sid in PRODUCTS:
+        pid = con.execute("INSERT INTO products (client_id, code, name, created, demo) VALUES (?,?,?,?,1)",
+                          (cid, code, name, t)).lastrowid
+        if sid:
+            con.execute("UPDATE sources SET product_id = ? WHERE client_id = ? AND sid = ?",
+                        (pid, cid, sid))
+    con.commit()
+
+
 def ensure_price_watches(con, cid):
     t = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for sid, url, every, rule, note in PRICE_WATCHES:
@@ -109,6 +137,7 @@ def main():
     D.EVENTS = R.build_events()
     rc = D.fill(con)
     ensure_price_watches(con, cid)
+    ensure_products(con, cid)
     pw = ensure_owner(con, cid)
     if pw:
         print(f"  owner account signed in as {OWNER}: {pw}")

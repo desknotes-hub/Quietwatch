@@ -666,6 +666,68 @@ check("an empty pattern turns price tracking off",
       con.execute("SELECT price_rule FROM sources WHERE sid='uk-consultations'").fetchone()["price_rule"] is None, "")
 con.execute("UPDATE sources SET price_rule = NULL WHERE sid = 'uk-consultations'")
 con.commit()
+# ---- item 1, the CSV half: the price grid (products down, sites across)
+_cg = csrf(req(op, "/grid")[1])
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg,
+                                     "csv": "code,name,price\nG-1,Peat-free compost 40L,9.99\nG-2,Perennial border pack,24.50\n"})
+check("a pasted product list lands in the grid",
+      _s == 200 and "Peat-free compost 40L" in _b and con.execute(
+          "SELECT COUNT(*) c FROM products WHERE client_id=? AND code IN ('G-1','G-2')", (_ph,)).fetchone()["c"] == 2,
+      _s)
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "code,name\nG-1,Peat-free compost 40L\n"})
+check("pasting the same list twice adds nothing", "skipped 1" in _b and con.execute(
+    "SELECT COUNT(*) c FROM products WHERE client_id=? AND name='Peat-free compost 40L'", (_ph,)).fetchone()["c"] == 1,
+    _b[:200])
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "thing,price\nx,1"})
+check("a list with no name column is refused in words", _s == 400 and "name" in _b, _s)
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": ""})
+check("an empty paste is refused", _s == 400, _s)
+_gprod = con.execute("SELECT id FROM products WHERE client_id=? AND name='Perennial border pack'",
+                     (_ph,)).fetchone()["id"]
+_s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str(_gprod)})
+check("a watch can be linked to a product", _s == 200 and con.execute(
+    "SELECT product_id FROM sources WHERE sid='uk-consultations'").fetchone()["product_id"] == _gprod, _s)
+_gwatch = con.execute("SELECT id, url FROM sources WHERE sid='uk-consultations'").fetchone()
+con.execute("DELETE FROM prices WHERE source_id=?", (_gwatch["id"],))
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
+            (_ph, _gwatch["id"], "2020-01-01T00:00:00+00:00", 24.50, "Perennial border pack £24.50"))
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
+            (_ph, _gwatch["id"], __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc).isoformat(timespec="seconds"), 22.00,
+             "Perennial border pack £22.00"))
+con.commit()
+_s, _b, _ = req(op, "/grid")
+check("the grid shows the linked watch's price, the % move and a moved flag",
+      _s == 200 and "Products by rival" in _b and "22.00" in _b and "-10.2%" in _b and "moved" in _b,
+      (_s, _b[_b.find("Perennial border") - 40:_b.find("Perennial border") + 300] if _s == 200 else _s))
+check("a site is named by its host without the www",
+      "<th>www." not in _b and ("<th>gov.uk</th>" in _b or "<th>consultations" in _b or "<th>" in _b), "")
+check("a product with no watch is an honest dash", "Peat-free compost 40L" in _b and
+      '<td class="mut">—</td>' in _b, "")
+_s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
+check("a watch can be unlinked again", con.execute(
+    "SELECT product_id FROM sources WHERE sid='uk-consultations'").fetchone()["product_id"] is None, _s)
+_cid2_prod = con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                         (cid2, "X-1", "second-co grid product", "2026-12-22T00:00:00+00:00")).lastrowid
+con.commit()
+_s, _b, _ = req(op, "/grid")
+check("isolation: /grid shows nothing of the other client", "second-co grid product" not in _b, "")
+con.execute("INSERT OR IGNORE INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+            "VALUES (?, 'grid-foreign-watch', 'https://example.invalid/g', 60, 'x', '', "
+            "'2026-12-22T00:00:00+00:00')", (cid2,))
+con.commit()
+_s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "grid-foreign-watch", "product_id": str(_gprod)})
+check("isolation: another client's watch cannot be linked to a product", _s == 404 and con.execute(
+    "SELECT product_id FROM sources WHERE sid='grid-foreign-watch'").fetchone()["product_id"] is None, _s)
+_s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str(_cid2_prod)})
+check("isolation: a watch cannot be linked to another client's product", _s == 404, _s)
+_s, _b, _ = req(op, "/prices")
+check("/prices points at the grid", "/grid" in _b, "")
+con.execute("DELETE FROM products WHERE client_id IN (?,?) AND (code LIKE 'G-%' OR code='X-1')", (_ph, cid2))
+con.execute("DELETE FROM prices WHERE source_id=?", (_gwatch["id"],))
+con.execute("DELETE FROM sources WHERE sid IN ('grid-foreign-watch')")
+con.commit()
+
 con.execute("DELETE FROM prices WHERE client_id=?", (cid2,))
 con.commit()
 
@@ -972,6 +1034,7 @@ for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
     _routes.update(re.findall(r'"([^"]+)"', _m.group(0)))
 ROUTE_SCOPE = {
     "/prices": "client", "/watch/price": "client",
+    "/grid": "client", "/grid/link": "client", "/grid/import": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -987,7 +1050,7 @@ ROUTE_SCOPE = {
 }
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
-                      "/share/new", "/watch/price",
+                      "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))

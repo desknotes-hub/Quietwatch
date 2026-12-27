@@ -192,6 +192,10 @@ def clear(con, cid, everything=False):
     """
     for table in ("events", "requests", "client_notes"):
         con.execute(f"DELETE FROM {table} WHERE client_id = ?" + ("" if everything else " AND demo = 1"), (cid,))
+    if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone():
+        con.execute("DELETE FROM products WHERE client_id = ?" + ("" if everything else " AND demo = 1"),
+                    (cid,))
+        con.execute("UPDATE sources SET product_id = NULL WHERE client_id = ?", (cid,))
     con.commit()
 
 

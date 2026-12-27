@@ -16,6 +16,7 @@ Run:   python3 platform/app.py --port 8099          (binds 127.0.0.1; put a TLS 
 Seed:  python3 platform/seed.py                    (creates the DB and prints one password per account)
 """
 import argparse
+import csv
 import hashlib
 import hmac
 import html
@@ -126,6 +127,13 @@ def ensure_schema(con):
                    source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
                    at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
     con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
+    # item 1, the CSV half: a client's own product list, and a link from a watch to one product. A cell
+    # of the price grid is "this product, on this competitor's host", so the link is what makes a watch
+    # a cell; a watch with no product stays a plain watch and only shows on /prices.
+    con.execute("""CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   code TEXT, name TEXT NOT NULL, created TEXT NOT NULL,
+                   demo INTEGER NOT NULL DEFAULT 0)""")
     con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
@@ -138,7 +146,7 @@ def ensure_schema(con):
         con.commit()
     scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
     for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
-                      ("last_error", "TEXT"), ("error_kind", "TEXT"),
+                      ("product_id", "INTEGER"), ("last_error", "TEXT"), ("error_kind", "TEXT"),
                       ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
                       ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0")):
         if col not in scols:
@@ -172,8 +180,8 @@ def check_pw(pw, salt, expected):
 # ---------------------------------------------------------------- html shell
 
 NAV = [("/", "Overview"), ("/brief", "Brief"), ("/events", "Changes"), ("/sources", "Watches"),
-       ("/prices", "Prices"), ("/numbers", "Numbers"), ("/requests", "Requests"), ("/team", "Team"),
-       ("/docs", "Your data")]
+       ("/prices", "Prices"), ("/grid", "Grid"), ("/numbers", "Numbers"), ("/requests", "Requests"),
+       ("/team", "Team"), ("/docs", "Your data")]
 
 
 def asset_version(name):
@@ -196,6 +204,7 @@ def page(title, body, user=None, nav=True, here=None):
     """`here` decides which nav item is lit. Guessed from the page title when a view does not say."""
     if here is None:
         guess = {"Search": "/search", "Brief": "/brief", "Changes": "/events", "Watches": "/sources", "Numbers": "/numbers",
+                 "Prices": "/prices", "Grid": "/grid",
                  "Requests": "/requests",
                  "Your data": "/docs", "All clients": "/admin", "Not found": None,
                  "Brief archive": "/brief"}
@@ -1449,11 +1458,150 @@ def view_prices(con, u):
         body += (f'<p class="hintline">{len(pending)} watch{"" if len(pending) == 1 else "es"} ha'
                  f'{"s" if len(pending) == 1 else "ve"} a price pattern and no reading yet: the next sweep fills '
                  f'{"it" if len(pending) == 1 else "them"} in.</p>')
+    body += ('<p class="hintline">Have a product list? <a href="/grid">The grid</a> puts your products '
+             'against the sites watching them.</p>')
     if untracked:
         body += (f'<p class="hintline">{len(untracked)} other watch{"" if len(untracked) == 1 else "es"} show no '
                  f'single clear price. A page with exactly one amount is tracked by itself; a range or an '
                  f'announcement needs a pattern, which you set on <a href="/sources">Watches</a>.</p>')
     return page("Prices", body, u)
+
+
+def parse_product_csv(text):
+    """Rows of (code, name) from a pasted CSV.
+
+    Header row must have a name column ("name", "product" or "title"); an optional code column
+    ("code", "sku" or "ref"). Every other column is ignored on purpose: a list pasted out of a
+    spreadsheet usually carries stock, cost and category too, and none of that is ours to store."""
+    lines = [l for l in (text or "").replace("\r\n", "\n").split("\n") if l.strip()]
+    if not lines:
+        return [], "Paste the product list first, one product per line, with a header row."
+    rows = list(csv.reader(lines))
+    head = [(c or "").strip().lower() for c in rows[0]]
+    ncol = next((i for i, c in enumerate(head) if c in ("name", "product", "product name", "title")), None)
+    if ncol is None:
+        return [], "The first row must be a header with a column called name (and optionally code)."
+    ccol = next((i for i, c in enumerate(head) if c in ("code", "sku", "ref", "reference")), None)
+    out, seen = [], set()
+    for r in rows[1:]:
+        name = (r[ncol] if ncol < len(r) else "").strip()[:120]
+        code = (r[ccol] if ccol is not None and ccol < len(r) else "").strip()[:40]
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append((code, name))
+    if not out:
+        return [], "No product rows under the header."
+    return out, ""
+
+
+def _host(url):
+    try:
+        return re.sub(r"^www\.", "", (urllib.parse.urlsplit(url).hostname or "").lower())
+    except ValueError:
+        return ""
+
+
+def _fresh(iso, hours=24):
+    try:
+        t = datetime.fromisoformat(iso)
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - t) < timedelta(hours=hours)
+    except (TypeError, ValueError):
+        return False
+
+
+def view_grid(con, u, notice="", err=""):
+    """The price grid: the client's products down the side, the competitor sites across the top.
+
+    Item 1's CSV half. A cell is a watch linked to a product, so the number is the newest row in
+    `prices` for that watch, the delta is against the row before it, and a move in the last 24 hours
+    is flagged. Matching a product list to pages is not automatic yet: the watches are linked here
+    by hand, and the unmatched pairs stay visible as an empty cell rather than a guess."""
+    cid = cid_of(u)
+    base, args = ("client_id = ?", [cid]) if cid else ("1=1", [])
+    products = con.execute(f"SELECT * FROM products WHERE {base} ORDER BY lower(name), id", args).fetchall()
+    watches = con.execute(f"SELECT * FROM sources WHERE {base} ORDER BY sid", args).fetchall()
+    linked = [w for w in watches if w["product_id"]]
+    hosts = sorted({_host(w["url"]) for w in linked if _host(w["url"])})
+    latest = {}
+    for w in linked:
+        latest[w["id"]] = con.execute(
+            "SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 2", (w["id"],)).fetchall()
+    body = (f'<section class="hero"><div><p class="eyebrow">price grid</p><h1>Products by rival</h1>'
+            f'<p class="sub">{len(products)} product{"" if len(products) == 1 else "s"}, '
+            f'{len(hosts)} site{"" if len(hosts) == 1 else "s"} with a watch on a product. Each cell is the '
+            f'last number the page showed; a move in the last day is flagged.</p></div>'
+            f'<div class="badges"><span class="pill">{len(linked)} linked watch'
+            f'{"" if len(linked) == 1 else "es"}</span></div></section>')
+    if notice:
+        body += f'<p class="ok">{esc(notice)}</p>'
+    if err:
+        body += f'<p class="problem"><b>Not added.</b> {esc(err)}</p>'
+
+    if products and hosts:
+        th = "".join(f"<th>{esc(h)}</th>" for h in hosts)
+        trs = ""
+        for p in products:
+            tds = ""
+            for h in hosts:
+                ws = [w for w in linked if w["product_id"] == p["id"] and _host(w["url"]) == h]
+                reads = [r for w in ws for r in latest.get(w["id"], [])]
+                if not reads:
+                    tds += '<td class="mut">—</td>'
+                    continue
+                cur = reads[0]
+                prev = reads[1] if len(reads) > 1 else None
+                delta, cls = "", ""
+                if prev and prev["value"]:
+                    pct = 100 * (cur["value"] / prev["value"] - 1)
+                    cls = "up" if pct > 0 else "down" if pct < 0 else ""
+                    delta = f' <span class="{cls}">{pct:+.1f}%</span>'
+                moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
+                tds += f'<td><b>{fmt_price(cur["value"])}</b>{delta}{moved}</td>'
+            code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
+            trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
+        body += (f'<div class="sect"><h2>The grid</h2><span class="tag">{len(products)} x {len(hosts)}</span></div>'
+                 f'<table class="summary"><thead><tr><th>Product</th>{th}</tr></thead><tbody>{trs}'
+                 f'</tbody></table>'
+                 '<p class="hint">A dash means no watch is linked for that pair. Not every product is sold '
+                 'everywhere, and a blank is left blank rather than filled with a guess.</p>')
+    elif products:
+        body += ('<p class="hintline">No watch is linked to a product yet. Link one below and the grid fills '
+                 'in on the next sweep.</p>')
+    else:
+        body += ('<p class="empty">No products on the list yet. Paste the CSV below, or add watches on '
+                 '<a href="/sources">Watches</a> and link them once the products are in.</p>')
+
+    if products and watches:
+        opts = "".join(f'<option value="{p["id"]}">{esc(p["name"])}</option>' for p in products)
+        trs = ""
+        for w in watches:
+            sel = f'<option value="">not linked</option>' + "".join(
+                f'<option value="{p["id"]}"{" selected" if w["product_id"] == p["id"] else ""}>'
+                f'{esc(p["name"])}</option>' for p in products)
+            trs += (f'<tr><td><a href="/sources#w-{esc(w["sid"])}"><b>{esc(w["sid"])}</b></a></td>'
+                    f'<td>{esc(_host(w["url"]) or "—")}</td>'
+                    f'<td><form method=post action=/grid/link class="inline">'
+                    f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                    f'<input type=hidden name=sid value="{esc(w["sid"])}">'
+                    f'<select name=product_id aria-label="product for {esc(w["sid"])}">{sel}</select>'
+                    f'<button class="small">Link</button></form></td></tr>')
+        body += ('<div class="sect"><h2>Which watch is which product</h2>'
+                 '<span class="tag">one watch per product per site</span></div>'
+                 '<table class="summary"><thead><tr><th>Watch</th><th>Site</th><th>Product</th></tr></thead>'
+                 f'<tbody>{trs}</tbody></table>')
+    if cid:
+        body += (f'<div class="sect"><h2>Paste a product list</h2><span class="tag">CSV</span></div>'
+                 f'<form method=post action=/grid/import class="card">'
+                 f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                 f'<label>Products <span class="mut">(CSV, header row with name and optionally code)</span></label>'
+                 f'<textarea name=csv rows=6 placeholder="code,name\\nGC-101,Peat-free multipurpose compost 40L"></textarea>'
+                 f'<p class="hint">Only the product name and its code are kept. A name already on the list is '
+                 f'skipped, so pasting the same file twice does no harm.</p>'
+                 f'<p><button>Add products</button></p></form>')
+    return page("Grid", body, u)
 
 
 def view_sources(con, u, notice="", err="", suggest=None):
@@ -2337,6 +2485,8 @@ class App(BaseHTTPRequestHandler):
                 return self.send(200, view_digest(con, u, qs))
             if path == "/prices":
                 return self.send(200, view_prices(con, u))
+            if path == "/grid":
+                return self.send(200, view_grid(con, u))
             if path == "/numbers":
                 return self.send(200, view_numbers(con, u, qs))
             if path == "/snapshot":
@@ -2714,6 +2864,53 @@ class App(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send(200, view_sources(con, u, notice=(
                     f"{sid}: tracking the price" if rule else f"{sid}: price tracking off")))
+            if path == "/grid/import":
+                cid = cid_of(u)
+                if not cid:
+                    return self.send(403, page("Forbidden", "<h1>Not yours.</h1>", u))
+                items, bad = parse_product_csv(f.get("csv") or "")
+                if bad:
+                    return self.send(400, view_grid(con, u, err=bad))
+                have = con.execute("SELECT COUNT(*) c FROM products WHERE client_id = ?", (cid,)).fetchone()["c"]
+                have_names = {r["name"].lower() for r in
+                              con.execute("SELECT name FROM products WHERE client_id = ?", (cid,))}
+                room = max(0, 300 - have)
+                added = skipped = 0
+                for code, name in items:
+                    if name.lower() in have_names:
+                        skipped += 1
+                        continue
+                    if added >= room:
+                        skipped += 1
+                        continue
+                    con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                                (cid, code, name, now()))
+                    have_names.add(name.lower())
+                    added += 1
+                con.commit()
+                note = f"Added {added} product{'' if added == 1 else 's'}"
+                if skipped:
+                    note += f", skipped {skipped} already on the list or over the 300 cap"
+                return self.send(200, view_grid(con, u, notice=note + "."))
+            if path == "/grid/link":
+                cid = cid_of(u)
+                sid = (f.get("sid") or "").strip()
+                pid = (f.get("product_id") or "").strip()
+                row = con.execute("SELECT id FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, sid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                if pid:
+                    prod = con.execute("SELECT id, name FROM products WHERE client_id = ? AND id = ?",
+                                       (cid, pid)).fetchone()
+                    if not prod:
+                        return self.send(404, page("Not found", "<h1>No such product.</h1>", u))
+                    con.execute("UPDATE sources SET product_id = ? WHERE id = ?", (prod["id"], row["id"]))
+                    con.commit()
+                    return self.send(200, view_grid(con, u, notice=f'{sid} is now “{prod["name"]}”.'))
+                con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
+                con.commit()
+                return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product."))
             if path == "/share/new":
                 cid = cid_of(u)
                 try:

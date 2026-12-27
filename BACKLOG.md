@@ -129,8 +129,16 @@ A watch with a rule always uses it. With no rule the page is tracked only when i
 distinct amount in the whole page and no scale word after it ("million", "billion", "per month"). That
 closes the hole the first live sweep found, where "the first currency amount on the page" read a gov.uk
 line about "£4.4 million government funding" as a price of 4.40, and it leaves a range listing with
-fifteen prices alone rather than guessing. Still to do in this item: the CSV grid, matching a product
-list to competitor pages, thresholds, and the paid tier.
+fifteen prices alone rather than guessing. Still to do in this item: matching a product list to
+competitor pages, thresholds, and the paid tier.
+
+**The CSV grid shipped 2026-12-27 (first cut, not the matching).** `/grid` (nav: Grid) takes a pasted
+product CSV (`name`, optional `code`; other columns ignored), stores it in `products`, and draws products
+down against the hosts of linked watches across. A watch is linked to a product by hand on the page
+(`sources.product_id`); a cell shows the newest `prices` row, the % against the row before, and a `moved`
+tag for a move in the last 24 hours. An empty cell is a dash. Still to do: automatic discovery and
+scored matching (confirm each match once, retry not-found weekly), per-product thresholds through quiet
+hours, and the paid per-pair tier. NOTES.md §73.
 
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 

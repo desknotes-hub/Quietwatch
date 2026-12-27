@@ -1389,3 +1389,24 @@ shortcut around that. A reasonable next probe for common products would be the h
     whose entire content is one of a short list of navigation labels (plus two glue patterns), applied in
     all three normalisers so the diff never sees them. Events 90 and 103 carry a correction note; event 79
     (sent with additions empty and removals only) stays: a section coming off a page is a change.
+
+73. **The price grid: products down, sites across (2026-12-27).** Item 1's CSV half, first cut. A client
+    pastes their product list as CSV (`/grid`): the header must have a `name` column (`product`, `title`
+    also accepted) and optionally `code`/`sku`/`ref`; every other column is ignored on purpose because a
+    list out of a spreadsheet also carries cost and stock, and none of that is ours to store. Rows land
+    in `products(client_id, code, name, created, demo)`; a name already on the list is skipped so pasting
+    the same file twice does no harm, and the grid holds 300 per client for now.
+    * a cell is a watch linked to a product: `sources.product_id`, set by hand on the grid (one select
+      per watch, "not linked" to undo). The grid header is the host of the linked watches' URLs, with
+      `www.` stripped as a label only (`_host`); the machine name is unchanged. New routes `/grid` (GET,
+      client), `/grid/import`, `/grid/link` (POST, client), all in ROUTE_SCOPE with isolation cases.
+    * the number in a cell is the newest row in `prices` for that watch, the delta is against the row
+      before it, and a move in the last 24 hours carries a `moved` tag. No reading yet or no linked
+      watch is a dash, not a guess: matching a product list to competitor pages automatically (the
+      discovery and scoring in this item) is still to do, and the clean demo shows an honest dash by
+      seeding one product with no watch.
+    * why a link rather than a guess: on a category page the entry price is not one product's price.
+      The grid only claims "this watch is this product" once somebody has said so; the demo links the
+      two priced Crocus category watches to "…, entry price" products, which is what they really are.
+    * still to do in item 1: automatic discovery/matching, per-product thresholds flowing into quiet
+      hours, and the paid per-pair tier.

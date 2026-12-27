@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS sources (
   last_hash     TEXT,
   last_lines    TEXT,                                -- the previous page, so a diff is possible
   kind          TEXT NOT NULL DEFAULT 'html',        -- html | feed | reader | render
+  product_id    INTEGER,                             -- the product this watch is a price for (the grid)
   etag          TEXT,                                -- conditional GET: an unchanged page costs a 304
   last_attempt  TEXT,                                -- the last try, successful or not
   last_error    TEXT,
@@ -127,4 +128,15 @@ CREATE TABLE IF NOT EXISTS client_notes (
   client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
   at            TEXT NOT NULL,
   body          TEXT NOT NULL
+);
+
+-- Item 1's CSV half: a client's own product list. A watch linked to one (sources.product_id) becomes
+-- a cell in the price grid, keyed by the competitor's host.
+CREATE TABLE IF NOT EXISTS products (
+  id            INTEGER PRIMARY KEY,
+  client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  code          TEXT,
+  name          TEXT NOT NULL,
+  created       TEXT NOT NULL,
+  demo          INTEGER NOT NULL DEFAULT 0
 );
