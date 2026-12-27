@@ -343,6 +343,12 @@ def structured_price(raw_html, want=None, want_size=None):
 
 
 _MONEY = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
+# shop furniture that repeats an amount without being a price: a price-range filter ("UP TO £50",
+# "£50 - £100"), a delivery threshold, a spend-and-save banner. Found live: three tower-london pages
+# flagged "(the page itself shows £50.00)" because the sidebar's band filter says £50 four times.
+_FURNITURE = re.compile(r"(?i)(\b(up to|above|under|over|between|from|spend|orders? (over|above))\b\s*[£$€]"
+                        r"|[£$€]\s?\d[\d,.]*\s*[-–—]\s*[£$€]?\s*\d"
+                        r"|\b(delivery|shipping|postage|free)\b)")
 
 
 def visible_mismatch(lines, value):
@@ -359,6 +365,8 @@ def visible_mismatch(lines, value):
         return ""
     seen = {}
     for line in lines or []:
+        if _FURNITURE.search(line or ""):
+            continue
         for m in _MONEY.finditer(line):
             try:
                 v = round(float(m.group(1).replace(",", "")), 2)

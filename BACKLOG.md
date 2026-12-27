@@ -28,6 +28,12 @@ defect that gets shipped again.
       and the suite checks that two near-identical names produce two watches with distinct ids. Found by
       coverage work, not by the suite: no test had two products with the same 40-character slug.
 
+- [x] **2026-12-28 · A 304 could end the whole sweep (fixed the same day).** `read_source` measured the
+      length of the `None` a 304 returns, and the `record_failure` it then called did not exist, so any page
+      honouring `If-None-Match` crashed the run for every client. **Fixed:** the None is returned as "no
+      change", and `record_failure` exists: per-watch record, backoff that grows with the failure count and
+      pauses only for walls and dead pages. NOTES §93, two suite checks (304 stub, raising stub).
+
 - [x] **2026-12-27 · `database is locked` when two discovery runs overlap (fixed the same day).** The
       write transaction stayed open across the per-product URL checks, so the second run died after the 5 s
       default busy timeout. **Fixed:** commit per product, 60 s busy timeout in discovery, 30 s in the

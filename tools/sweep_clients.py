@@ -801,6 +801,8 @@ def read_source(r, kind):
             raise
         wall = e
     if wall is None:
+        if lines is None:                      # 304: the page said nothing changed, so there is no page
+            return lines, links, etag, switched
         if kind == "html" and len(lines) < 40:
             log(f'{r["client_slug"]}/{r["sid"]}: only {len(lines)} lines, looks like a JS shell, trying a browser')
             try:
@@ -832,6 +834,40 @@ def read_source(r, kind):
         log(f'{r["client_slug"]}/{r["sid"]}: the reader returned an apology, not the page')
         raise wall
     return lines, links, None, "reader"     # the caller writes the switch
+
+
+PAUSE_KINDS = ("challenge", "blocked", "not_found", "moved", "tls", "no_renderer")
+
+
+def record_failure(con, r, err, dry=False):
+    """A read that failed: remembered on the watch, backed off, and never fatal to the run.
+
+    This was called from `sweep_one` long before it existed, so any unexpected exception - and any page
+    that answered 304, which crashed the caller - took down the whole sweep instead of one watch (found
+    2026-12-28 while probing). A failure is per watch: the rest of the clients' pages still get swept.
+    """
+    kind = getattr(err, "kind", "unknown") or "unknown"
+    detail = (getattr(err, "detail", None) or str(err))[:200]
+    hours = float(getattr(err, "retry_hours", 1.0) or 1.0)
+    log(f'{r["client_slug"]}/{r["sid"]}: {kind}: {detail}')
+    if dry:
+        return "error"
+    count = (int(r["error_count"] or 0) if "error_count" in r.keys() else 0) + 1
+    args = [now().isoformat(timespec="seconds"), detail, kind, count, r["id"]]
+    if kind in PAUSE_KINDS:
+        # a wall or a dead page is not retried every hour: quiet for at least an hour, and longer as the
+        # failures add up, so a site that refuses us is not hammered by our own cron
+        wait = min(168.0, max(hours, 1.0) * min(count, 8))
+        con.execute("UPDATE sources SET last_attempt = ?, last_error = ?, error_kind = ?, "
+                    "error_count = ?, paused_until = ? WHERE id = ?",
+                    [args[0], args[1], args[2], args[3],
+                     (now() + timedelta(hours=wait)).isoformat(timespec="seconds"), args[4]])
+    else:
+        # the weather: recorded, not paused, tried again on the normal interval
+        con.execute("UPDATE sources SET last_attempt = ?, last_error = ?, error_kind = ?, "
+                    "error_count = ? WHERE id = ?", args)
+    con.commit()
+    return "error"
 
 
 def sweep_one(con, r, dry=False):

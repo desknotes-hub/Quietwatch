@@ -1865,8 +1865,32 @@ The cross-shop outlier flag cannot help a product only one shop sells, which is 
   The reading is stored, not overwritten - the page's number is still the page's number.
 * Measured before shipping, on 14 live product pages across Perrywood, Marshalls and END: **0 flags**. On
   those pages the reading agrees with the visible text, including the ones with several cross-sell prices.
+* The first live sweep flagged three Tower London pages with "(the page itself shows £50.00)". That was shop
+  furniture, not a price: their sidebar band filter reads "UP TO £50" and "£50 - £100" four times over.
+  `_FURNITURE` now drops a line that is a band ("up to/above/under/over/between" before a currency symbol, or
+  a "£x - £y" range) or a delivery/shipping/free line, before any figure is counted. Re-probed: the three
+  pages are silent again, and the 14 garden/END pages are still 0 flags.
 * The known blind spot is honest and logged: a JS-rendered price produces no visible text at all, so the
   check says nothing. That is exactly the Tower London page, so the original £1,328 would still pass. The
   next step is reading the rendered add-to-basket element, not the line list.
 * Suite: four checks (a repeated contradicting figure flags, the agreeing page does not, a single delivery
   figure is ignored, and end to end the reading keeps its value, gains the flag and fires no alert).
+
+## 93. Two ways the sweeper could be taken down by one page (2026-12-28)
+
+Found while probing pages with the new visible-price check, both pre-existing and both worse than the bug I
+was hunting:
+
+* `read_source` did `len(lines)` on the `None` a 304 returns. Every page that honours `If-None-Match` - which
+  is the polite case, the one the etag is sent for - raised a TypeError inside the read.
+* The handler for that was `record_failure(...)`, which **did not exist**. So the TypeError propagated out of
+  `sweep_one`, out of the loop in `main`, and ended the run: one changed page could stop every client's sweep,
+  and cron would report it as a crash with no per-watch record.
+* Fixed: `if lines is None: return ...` before the length check (the caller already treats None as "no
+  change"), and `record_failure` written properly: it records `error_kind`, `last_error`, `error_count` and
+  logs the watch, and it pauses only for the kinds that mean a page is refusing or gone (challenge, blocked,
+  not_found, moved, tls, no_renderer) with a backoff that grows with the count, capped at a week. Timeouts and
+  unknown errors are recorded and retried on the normal interval, because the weather is not a wall.
+* Suite: a stub that answers 304 returns "no change" instead of raising; a stub that raises ValueError returns
+  "error", leaves `error_kind='unknown'`, `error_count=1` and the message on the watch. Both runs exit 0, and a
+  23-watch live sweep reports 0 errors.

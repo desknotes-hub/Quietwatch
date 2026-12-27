@@ -1219,6 +1219,34 @@ check("and it does not fire the client's alert while two sources disagree",
 con.execute("DELETE FROM prices WHERE source_id=?", (_smsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_smsid,))
 con.commit()
+# ---- a failed read is one watch's problem, and a 304 must not take the sweep down with it
+# (found 2026-12-28: read_source called len() on the None a 304 returns, and the handler it then called,
+# record_failure, did not exist - so one changed page could end the run for every client)
+_etsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                     "created, etag) VALUES (?, 'etag-probe', 'https://example.org/e', 60, '', '', "
+                     "'2026-12-28T00:00:00+00:00', 'W/abc')", (_ph,)).lastrowid
+con.commit()
+_erow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, "
+                    "c.max_alerts FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?",
+                    (_etsid,)).fetchone()
+_sw.fetch = lambda url, kind="html", etag=None: (None, {}, etag)
+_out = _sw.sweep_one(con, _erow, dry=False)
+check("a page that answers 304 is 'no change', not a crash", _out == "no change", _out)
+
+
+def _boom(url, kind="html", etag=None):
+    raise ValueError("a page that breaks the parser")
+
+
+_sw.fetch = _boom
+_out = _sw.sweep_one(con, _erow, dry=False)
+_er = con.execute("SELECT error_kind, error_count, last_error FROM sources WHERE id=?",
+                  (_etsid,)).fetchone()
+check("an unexpected error fails one watch and is recorded, not the whole sweep",
+      _out == "error" and _er["error_kind"] == "unknown" and _er["error_count"] == 1
+      and "ValueError" in (_er["last_error"] or ""), dict(_er))
+con.execute("DELETE FROM sources WHERE id=?", (_etsid,))
+con.commit()
 _psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
                     "VALUES (?, 'price-structured-probe', 'https://example.org/p', 60, '', '', "
                     "'2026-12-22T00:00:00+00:00')", (_ph,)).lastrowid
