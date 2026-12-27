@@ -38,6 +38,7 @@ TIMEOUT = 20
 SHOPIFY_PAGES = 8          # 250 a page: 2,000 products, enough for a garden centre's whole range
 SITEMAP_URLS = 3000
 FETCH_GAP_S = 1.0
+PRODUCT_SEGMENTS = {"product", "products", "plant_finder", "shop", "item", "items", "buy"}
 MATCH_THRESHOLD = 0.8
 
 
@@ -148,6 +149,11 @@ def sitemap_candidates(site):
         last = path.rsplit("/", 1)[-1] if path else ""
         # a slug with readable words is the only thing a sitemap gives us. Machine ids (crocus's vid.4119,
         # plcid.8) and files (agents.md) are not product titles and would only produce false candidates.
+        # a sitemap carries the whole site: blogs, event listings, tag pages. Only a product-ish path
+        # is a candidate, or a rival's news post becomes a "match" for a product with the same words.
+        segs = {sg.lower() for sg in path.split("/") if sg}
+        if not (segs & PRODUCT_SEGMENTS):
+            continue
         if re.search(r"\.(md|xml|pdf|jpe?g|png|webp|gif|gz|txt|docx?)$", last, re.I):
             continue
         if re.match(r"^(vid|plcid|pid|cat|page|product)[-._]?\d+$", last, re.I):
@@ -168,7 +174,7 @@ def catalogue(site, cap=None):
     c, via = sitemap_candidates(site)
     if c:
         return (c[:cap] if cap else c), "sitemap", via
-    return None, "no feed and no sitemap", None
+    return None, "no product catalogue (no feed; sitemap without product pages)", None
 
 
 ENSURE = """CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY,

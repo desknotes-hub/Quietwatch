@@ -1458,3 +1458,24 @@ shortcut around that. A reasonable next probe for common products would be the h
       POST, client, in ROUTE_SCOPE with an isolation case): removing unlinks but never deletes watches.
     * the old suite check "a list with no name column is refused" became "a headerless two-column paste
       takes the text column as the name" — refusing was the unfriendly behaviour it was there to pin.
+
+76. **Discovery measured on a wider demo list (2026-12-27).** The clean demo list went from 5 to 18
+    products: 6 more Perrywood-type goods (bark, mulch, soil improver, Levington, Ooni-style pizza oven,
+    barbecue), 5 Squires plants by cultivar, and two the rivals do not sell (an RHS seed mix, a Sneeboer
+    spade) so the not-found side is measured too. Discovery across all five watch hosts:
+    * perrywood.co.uk: 265 product candidates (only `/products/` paths now), 8 suggested, 10 not found.
+      All 8 are an exact title match (1.00), including the two neighbour pairs that are the real test:
+      "Melcourt Bark Nuggets 60L" vs "Melcourt Ornamental Bark Mulch 60L", and "Levington Multi Purpose
+      with added JI 50L" vs "Westland Multi Purpose with JI 50L" — the right one each time, the other as
+      an alternative.
+    * squiresgardencentres.co.uk: 2,568 plant_finder candidates, 5 suggested (all 1.00, botanical names
+      match exactly: acer palmatum beni maiko, calathea makoyana, camellia japonica lovelight, alcea
+      ficifolia, acer palmatum trompenburg), 13 not found. No false positive, the two products nobody
+      sells came back not found on both sites.
+    * the other three sites report "no product catalogue": bents has no sitemap, britishgardencentres'
+      sitemap is events, tags and blog pages (0 product paths), crocus's product URLs are `vid.N` ids.
+      The sitemap filter now keeps only product-ish path segments (`products`, `plant_finder`, `shop`,
+      `item`, ...) so a news post can never become a match; before that, blog titles from perrywood and
+      tag pages from British Garden Centres were candidates.
+    * score of the sample: 13 suggested, 13 correct; 2 genuinely absent, both not found. The search
+      route is what would cover crocus and British Garden Centres.

@@ -147,7 +147,9 @@ product; reject is remembered); nothing clear is `not_found` and retried next ru
 to do: the site's own search as the third route, the weekly refresh on cron, per-product thresholds
 through quiet hours, and the paid per-pair tier. Each suggestion links back to the catalogue it was
 pulled from (`matches.via`), and the product paste takes spreadsheet cells, CSV files or a plain list
-(NOTES.md §75).
+(NOTES.md §75). Measured on 18 demo products across five sites: 13 suggested and all 13 correct, the
+two products nobody sells both not found, three sites have no product catalogue at all (sitemap filter:
+product-ish paths only). NOTES.md §76.
 
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 

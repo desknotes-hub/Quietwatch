@@ -53,6 +53,21 @@ PRODUCTS = [
     # two SKU-level products a rival really lists by name, so discovery has something it can find
     ("KGC-120", "Westland Farmyard Manure 50L", None),
     ("KGC-121", "Melcourt Bark Nuggets 60L", None),
+    # a wider list to see how discovery fares: more real rival products across two sites, and a few
+    # the rivals do not sell, so the not-found side is measured too
+    ("KGC-122", "Melcourt Ornamental Bark Mulch 60L", None),
+    ("KGC-123", "Westland Landscape Bark 100L", None),
+    ("KGC-124", "Westland Soil Improver 50L", None),
+    ("KGC-125", "Levington Multi Purpose with added JI 50L", None),
+    ("KGC-126", "Koda 16 Gas Powered Pizza Oven", None),
+    ("KGC-127", "Traveler Compact Gas Barbecue B75", None),
+    ("KGC-128", "Acer Palmatum Beni Maiko", None),
+    ("KGC-129", "Calathea Makoyana", None),
+    ("KGC-130", "Camellia Japonica Lovelight", None),
+    ("KGC-131", "Alcea Ficifolia", None),
+    ("KGC-132", "Acer Palmatum Trompenburg", None),
+    ("KGC-140", "RHS Perfect for Pollinators Seed Mix 1kg", None),
+    ("KGC-141", "Burgon & Ball Sneeboer Border Spade", None),
 ]
 
 
