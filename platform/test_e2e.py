@@ -933,6 +933,21 @@ _v, _ln = _tg3.structured_price(_agg)
 check("a variant range gives the lowest, labelled from", _v == 8.99 and _ln.startswith("from "), _ln)
 check("a page with no product data has no structured price",
       _tg3.structured_price("<html><body>£9.99</body></html>") is None, "")
+_vars = ('<script type="application/ld+json">{"@type":"ItemList","itemListElement":['
+         '{"@type":"ListItem","item":{"@type":"Product","name":"Melcourt Bark Nuggets 60L",'
+         '"offers":{"@type":"Offer","price":"11.99"}}},'
+         '{"@type":"ListItem","item":{"@type":"Product","name":"Melcourt Bark Nuggets 40L",'
+         '"offers":{"@type":"Offer","price":"8.49"}}}]}</script>')
+check("named variants: the 60L product gets the 60L price, not the cheapest",
+      _tg3.structured_price(_vars, want="Melcourt Bark Nuggets 60L")[0] == 11.99,
+      _tg3.structured_price(_vars, want="Melcourt Bark Nuggets 60L"))
+check("and the 40L product gets the 40L price",
+      _tg3.structured_price(_vars, want="Bark Nuggets 40 litre")[0] == 8.49,
+      _tg3.structured_price(_vars, want="Bark Nuggets 40 litre"))
+_v, _ln = _tg3.structured_price(_vars, want="Bark Nuggets 80L")
+check("a size the page does not list falls back to the labelled lowest", _v == 8.49 and _ln.startswith("from "), _ln)
+check("the variant's own name is in the line so the reading can be checked",
+      "Melcourt Bark Nuggets 60L" in _tg3.structured_price(_vars, want="Melcourt Bark Nuggets 60L")[1], "")
 check("a zero offer price is ignored", _tg3.structured_price(
     '<script type="application/ld+json">{"offers":{"price":"0.00"}}</script>') is None, "")
 _psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "

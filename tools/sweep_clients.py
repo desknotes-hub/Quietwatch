@@ -522,15 +522,23 @@ def record_price(con, r, lines, raw=None):
     page's own structured product data (JSON-LD offers or a price meta tag, which is what a shop says
     the product costs and what makes a product page with a dozen amounts readable); and only then the
     unambiguous-text default (one distinct amount, no scale word, so a gov.uk line about "£4.4 million"
-    or a listing with fifteen prices is still left alone rather than guessed at)."""
+    or a listing with fifteen prices is still left alone rather than guessed at).
+
+    When the watch is linked to a product in the grid, the product's name goes with it: a page that
+    lists 40L and 60L variants has named prices, so the one carrying this product's size is this
+    product's price rather than the cheapest of the two."""
     rule = (r["price_rule"] if "price_rule" in r.keys() else None) or ""
+    want = None
+    if "product_id" in r.keys() and r["product_id"]:
+        row = con.execute("SELECT name FROM products WHERE id = ?", (r["product_id"],)).fetchone()
+        want = row["name"] if row else None
     found = None
     if rule:
         found = extract_price(lines, rule)
     else:
         if raw:
             try:
-                found = structured_price(raw)
+                found = structured_price(raw, want=want)
             except Exception:
                 found = None
         if not found:

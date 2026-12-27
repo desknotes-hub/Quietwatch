@@ -156,14 +156,20 @@ def _price_float(v):
     return f if f > 0 else None
 
 
-def _offer_prices(obj, out):
-    """Collect the prices out of every `offers` block in a JSON-LD document."""
+def _offer_prices(obj, out, name=None):
+    """Collect (name, price) pairs out of every `offers` block in a JSON-LD document.
+
+    The name is the one that sits on the same object as the offers, which is what makes variant choice
+    possible: a page selling 40L and 60L lists them as separate Product entries, each with its own name."""
     if isinstance(obj, list):
         for x in obj:
-            _offer_prices(x, out)
+            _offer_prices(x, out, name)
         return
     if not isinstance(obj, dict):
         return
+    own = obj.get("name")
+    if isinstance(own, str) and own.strip():
+        name = own.strip()
     offers = obj.get("offers")
     if offers is not None:
         for off in (offers if isinstance(offers, list) else [offers]):
@@ -172,23 +178,39 @@ def _offer_prices(obj, out):
             for key in ("price", "lowPrice", "highPrice"):
                 f = _price_float(off.get(key))
                 if f:
-                    out.append(f)
+                    out.append((name, f))
             spec = off.get("priceSpecification")
             for sp in (spec if isinstance(spec, list) else [spec]):
                 if isinstance(sp, dict):
                     f = _price_float(sp.get("price"))
                     if f:
-                        out.append(f)
-    for key in ("@graph", "mainEntity", "itemListElement"):
+                        out.append((name, f))
+    for key in ("@graph", "mainEntity", "itemListElement", "item", "hasVariant", "isVariantOf"):
         if key in obj:
-            _offer_prices(obj[key], out)
+            _offer_prices(obj[key], out, name)
 
 
-def structured_price(raw_html):
+def _size_tokens(text):
+    """The numeric size/pack tokens of a name, through the matcher's own tokeniser so 40L and 40 litre
+    can never be treated differently here than they are when a candidate page is chosen."""
+    try:
+        import os
+        import sys
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from matching import tokens
+        return tokens(text)[1]
+    except Exception:
+        return set()
+
+
+def structured_price(raw_html, want=None):
     """(value, line) from the page's own product data (JSON-LD offers, meta tags), or None.
 
     One distinct price is the product's price. Several (a variant range, or a list and a sale price)
     gives the lowest, labelled "from": the page has not told us which one is the product in the CSV.
+    When `want` is the product's name and the page lists named variants, the variants that carry every
+    size token of that name are the product itself (60L is not 40L), so one surviving variant is read
+    as its price and stated as that variant rather than the cheapest thing on the page.
     """
     if not raw_html:
         return None
@@ -211,16 +233,28 @@ def structured_price(raw_html):
             cm = _CONTENT_ATTR.search(tag)
             f = _price_float(cm.group(1)) if cm else None
             if f:
-                vals.append(f)
+                vals.append((None, f))
     for tag in _ITEMPROP_TAG.findall(raw_html):
         cm = _CONTENT_ATTR.search(tag)
         f = _price_float(cm.group(1)) if cm else None
         if f:
-            vals.append(f)
-    distinct = sorted({round(v, 2) for v in vals if v and v > 0})
-    if not distinct:
+            vals.append((None, f))
+    vals = [(n, v) for n, v in vals if v and v > 0]
+    if not vals:
         return None
+    distinct = sorted({round(v, 2) for _, v in vals})
     if len(distinct) == 1:
         return distinct[0], f"£{distinct[0]:.2f} from the page's own product data"
+    if want:
+        wsize = _size_tokens(want)
+        named = [(n, round(v, 2)) for n, v in vals if n]
+        if wsize and named:
+            fit = [(n, v) for n, v in named if wsize.issubset(_size_tokens(n))]
+            if fit:
+                prices = sorted({v for _, v in fit})
+                if len(prices) == 1:
+                    return prices[0], (f'£{prices[0]:.2f}, the page\'s own price for "{fit[0][0][:80]}"')
+                return prices[0], (f'from £{prices[0]:.2f} (lowest of {len(prices)} variants of this '
+                                   f'product the page lists)')
     return distinct[0], (f"from £{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
                          f"for the product)")

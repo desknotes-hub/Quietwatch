@@ -1628,3 +1628,20 @@ shortcut around that. A reasonable next probe for common products would be the h
       its `price_rule='Delivery £([\d.]+)'` from the precedence check, so nothing was recorded at all, and
       the crossing block read the client row before changing its quiet window, so the held-in-quiet-hours
       case was never actually inside one.
+
+84. **Variant choice: the 60L price for the 60L product (2026-12-27).** Until now a page that listed
+    several named variants was read as "from £X (lowest of N)": honest, but the wrong number for the row.
+    * `structured_price(raw_html, want=...)` now keeps each price's own `name` (the JSON-LD object the
+      offers hang off, so `itemListElement` -> `item` -> Product and `hasVariant` both carry one).
+    * When `want` is the linked product's name, the variants carrying **every** numeric token of that name
+      survive (`matching.tokens`, the same tokeniser that gates candidate pages, so 40L and 40 litre can
+      never disagree between the two places). One survivor is read as *its* price and the line names the
+      variant, so a person can check the reading; several survivors fall back to the lowest of those,
+      labelled; no survivor falls back to the old labelled lowest.
+    * `record_price` looks the product name up from `sources.product_id` and passes it, so the behaviour
+      belongs to a linked watch and nothing changes for an unlinked one.
+    * Real pages checked: Perrywood's Melcourt Bark Nuggets 60L (rendered through the browser rung, 267 KB)
+      carries one Product and one price, so variant choice correctly leaves it at 13.99; the range case is
+      covered by unit checks (11.99 for the 60L, 8.49 for the 40 litre, labelled lowest for a size the page
+      does not list). No live page with named 40L/60L variants has been observed yet, so the first one
+      that appears will be worth a look in the sweep log.

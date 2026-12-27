@@ -109,7 +109,10 @@ the variant title.
 **Shipped 2026-12-27 (see NOTES §82-83).** Per-pair price history with a sparkline and the source line of
 each reading, CSV export, movement colours; per-pair threshold alerts (`alert_below`/`alert_above`) that fire
 on a crossing and obey quiet hours; a "biggest moves, last 7 days" strip above the grid; weekly discovery on
-cron; the sitemap window raised to 20,000 URLs (10,862 Thompson-Morgan candidates now, measured).
+cron; the sitemap window raised to 20,000 URLs (10,862 Thompson-Morgan candidates now, measured); variant
+choice from the product name's size token (40L gets the 40L price, not "from the lowest"), with the variant's
+name in the stored line. Left: the site's own search as a third discovery route (Crocus `vid.N` ids, British
+Garden Centres), and the paid per-pair tier.
 
 **Scale ladder (estimated).** ~50-100 pairs: current engine as is. ~100-2,000: batch queue, per-host
 concurrency and spacing, interval per host, a budget for JS-rendered targets (free reader is 20 req/min for
