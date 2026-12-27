@@ -376,8 +376,11 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
         h = host_of(site)
         cands, route, via = catalogue(site, cap)
         if not cands:
-            print(f"{h}: {route}, nothing to match against", flush=True)
-            continue
+            # no feed and no usable sitemap is the case the search route was built for: a shop that names
+            # its pages with machine ids, or publishes no catalogue at all. Matching starts empty and each
+            # product asks the site's own search once.
+            print(f"{h}: {route}; asking the shop's own search", flush=True)
+            cands, route, via = [], "search", None
         t = now()
         n_sug = n_nf = n_keep = n_gone = n_search = 0
         search_misses = 0
