@@ -70,16 +70,18 @@ def _humanise(slug):
 
 
 def shopify_candidates(site):
+    """(candidates, via_url) or (None, via_url). `via` is the feed address, so the client can see it."""
     base = origin(site)
+    via = f"{base}/products.json"
     out, page = [], 1
     while page <= SHOPIFY_PAGES:
         try:
             data = json.loads(get(f"{base}/products.json?limit=250&page={page}") or b"{}")
         except (urllib.error.URLError, ValueError, OSError):
-            return None
+            return None, via
         prods = data.get("products")
         if not isinstance(prods, list):
-            return None if page == 1 else out
+            return (None, via) if page == 1 else (out, via)
         if not prods:
             break
         for p in prods:
@@ -101,7 +103,7 @@ def shopify_candidates(site):
             break
         page += 1
         time.sleep(FETCH_GAP_S)
-    return out
+    return out, via
 
 
 def _sitemap_locs(raw):
@@ -118,6 +120,7 @@ def sitemap_candidates(site):
         maps = []
     if not maps:
         maps = [f"{base}/sitemap.xml"]
+    via = maps[0]
     urls, seen = [], set()
     queue = list(maps[:20])
     while queue and len(urls) < SITEMAP_URLS:
@@ -153,19 +156,19 @@ def sitemap_candidates(site):
         if not title or len(title) < 4 or not re.search(r"[a-z]{3,}", title, re.I):
             continue
         out.append({"title": title, "url": u, "price": None, "sku": None})
-    return out or None
+    return (out or None), via
 
 
 def catalogue(site, cap=None):
-    """(candidates, route). Shopify feed first, sitemap second; (None, why) when neither works."""
-    c = shopify_candidates(site)
+    """(candidates, route, via). Shopify feed first, sitemap second; (None, why, None) if neither."""
+    c, via = shopify_candidates(site)
     if c:
-        return (c[:cap] if cap else c), "shopify"
+        return (c[:cap] if cap else c), "shopify", via
     time.sleep(FETCH_GAP_S)
-    c = sitemap_candidates(site)
+    c, via = sitemap_candidates(site)
     if c:
-        return (c[:cap] if cap else c), "sitemap"
-    return None, "no feed and no sitemap"
+        return (c[:cap] if cap else c), "sitemap", via
+    return None, "no feed and no sitemap", None
 
 
 ENSURE = """CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY,
@@ -173,11 +176,13 @@ ENSURE = """CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     site TEXT NOT NULL, url TEXT, title TEXT, price REAL, sku TEXT, score REAL,
     state TEXT NOT NULL, alternatives TEXT, found_at TEXT NOT NULL,
-    demo INTEGER NOT NULL DEFAULT 0, UNIQUE (client_id, product_id, site))"""
+    demo INTEGER NOT NULL DEFAULT 0, via TEXT, UNIQUE (client_id, product_id, site))"""
 
 
 def run(con, client_slug, sites=None, dry=False, cap=None):
     con.execute(ENSURE)
+    if "via" not in {r[1] for r in con.execute("PRAGMA table_info(matches)")}:
+        con.execute("ALTER TABLE matches ADD COLUMN via TEXT")
     c = con.execute("SELECT id, slug FROM clients WHERE slug = ?", (client_slug,)).fetchone()
     if not c:
         print(f"no client {client_slug}", file=sys.stderr)
@@ -196,7 +201,7 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
         return 1
     for site in sites:
         h = host_of(site)
-        cands, route = catalogue(site, cap)
+        cands, route, via = catalogue(site, cap)
         if not cands:
             print(f"{h}: {route}, nothing to match against", flush=True)
             continue
@@ -213,17 +218,17 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
             if not dry:
                 if old:
                     con.execute("""UPDATE matches SET url=?, title=?, price=?, sku=?, score=?, state=?,
-                                   alternatives=?, found_at=? WHERE client_id=? AND product_id=? AND site=?""",
+                                   alternatives=?, found_at=?, via=? WHERE client_id=? AND product_id=? AND site=?""",
                                 (sug["url"] if sug else None, sug["title"] if sug else None,
                                  sug["price"] if sug else None, sug["sku"] if sug else None,
-                                 sug["score"] if sug else None, state, json.dumps(alts), t,
+                                 sug["score"] if sug else None, state, json.dumps(alts), t, via,
                                  cid, p["id"], h))
                 else:
                     con.execute("""INSERT INTO matches (client_id, product_id, site, url, title, price, sku,
-                                   score, state, alternatives, found_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                   score, state, alternatives, found_at, via) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                                 (cid, p["id"], h, sug["url"] if sug else None, sug["title"] if sug else None,
                                  sug["price"] if sug else None, sug["sku"] if sug else None,
-                                 sug["score"] if sug else None, state, json.dumps(alts), t))
+                                 sug["score"] if sug else None, state, json.dumps(alts), t, via))
             if sug:
                 n_sug += 1
             else:

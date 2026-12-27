@@ -1441,3 +1441,20 @@ shortcut around that. A reasonable next probe for common products would be the h
       through the search route later or a URL column in the CSV.
     * still to do: the site's own search as a third route, per-product thresholds, the weekly refresh
       on cron, and the paid per-pair tier.
+
+75. **Discovery shows its source; the product paste takes what people actually paste (2026-12-27).**
+    Jonas: link to where a suggestion was pulled from, and make the product paste friendlier.
+    * `matches.via` stores the catalogue URL the run used (`/products.json` or the first sitemap). The
+      suggestion row on `/grid` now says "found in the sitemap" (or "product feed") with a link to it,
+      so a client can check the rival's own catalogue themselves. `discover.catalogue` returns `via`
+      with the candidates; existing rows were refreshed by rerunning discovery.
+    * `parse_product_csv` no longer demands a header: it sniffs tab / comma / semicolon (cells pasted
+      out of Excel or Sheets arrive tab-separated), strips a BOM, and when no row names a name column
+      it takes the text column as the name (the column with the longest average value) and a column of
+      short code-like cells as the code; one-letter names are skipped. A plain list of names, one per
+      line, imports as-is. The form also takes a CSV file: a small inline reader fills the textarea so
+      the upload path is the same paste path, no multipart parser needed.
+    * a "Your product list" table on `/grid` with a Remove button per product (`/grid/product/remove`,
+      POST, client, in ROUTE_SCOPE with an isolation case): removing unlinks but never deletes watches.
+    * the old suite check "a list with no name column is refused" became "a headerless two-column paste
+      takes the text column as the name" — refusing was the unfriendly behaviour it was there to pin.

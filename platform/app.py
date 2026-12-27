@@ -142,6 +142,10 @@ def ensure_schema(con):
                    site TEXT NOT NULL, url TEXT, title TEXT, price REAL, sku TEXT, score REAL,
                    state TEXT NOT NULL, alternatives TEXT, found_at TEXT NOT NULL,
                    demo INTEGER NOT NULL DEFAULT 0, UNIQUE (client_id, product_id, site))""")
+    mcols = {r[1] for r in con.execute("PRAGMA table_info(matches)")}
+    if "via" not in mcols:
+        con.execute("ALTER TABLE matches ADD COLUMN via TEXT")
+        con.commit()
     con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
@@ -1476,30 +1480,53 @@ def view_prices(con, u):
 
 
 def parse_product_csv(text):
-    """Rows of (code, name) from a pasted CSV.
+    """Rows of (code, name) from a pasted product list.
 
-    Header row must have a name column ("name", "product" or "title"); an optional code column
-    ("code", "sku" or "ref"). Every other column is ignored on purpose: a list pasted out of a
-    spreadsheet usually carries stock, cost and category too, and none of that is ours to store."""
-    lines = [l for l in (text or "").replace("\r\n", "\n").split("\n") if l.strip()]
+    Friendly to what people actually paste: cells copied from Excel or Sheets (tab separated), a CSV
+    file, or a plain list with one product per line and no header at all. When the first row names a
+    name column ("name", "product", "product name", "title") that row is a header and an optional
+    code column ("code", "sku", "ref", "reference") is read; otherwise every row is a product, its
+    first cell the name. Every other column is ignored on purpose: a list pasted out of a spreadsheet
+    usually carries stock, cost and category too, and none of that is ours to store."""
+    raw = (text or "").lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    lines = [l for l in raw.split("\n") if l.strip()]
     if not lines:
-        return [], "Paste the product list first, one product per line, with a header row."
-    rows = list(csv.reader(lines))
+        return [], "Paste the product list first, or choose a CSV file."
+    first = lines[0]
+    delim = max((",", "\t", ";"), key=lambda d: first.count(d))
+    rows = [r for r in csv.reader(lines, delimiter=delim) if any((c or "").strip() for c in r)]
+    if not rows:
+        return [], "No product rows in that paste."
     head = [(c or "").strip().lower() for c in rows[0]]
     ncol = next((i for i, c in enumerate(head) if c in ("name", "product", "product name", "title")), None)
-    if ncol is None:
-        return [], "The first row must be a header with a column called name (and optionally code)."
-    ccol = next((i for i, c in enumerate(head) if c in ("code", "sku", "ref", "reference")), None)
+    if ncol is not None:
+        ccol = next((i for i, c in enumerate(head) if c in ("code", "sku", "ref", "reference")), None)
+        data = rows[1:]
+    else:
+        # no header: with more than one column, the column with the longest text is the name and a
+        # column of short code-like cells is the code (a spreadsheet pasted as "GC-101 <tab> Compost")
+        ncols = max(len(r) for r in rows)
+        if ncols >= 2:
+            means = [sum(len((r[i] if i < len(r) else "").strip()) for r in rows) / len(rows)
+                     for i in range(ncols)]
+            ncol = max(range(ncols), key=lambda i: means[i])
+            cand = [i for i in range(ncols) if i != ncol and all(
+                re.fullmatch(r"[A-Za-z0-9._/-]{1,24}", (r[i] if i < len(r) else "").strip())
+                for r in rows)]
+            ccol = cand[0] if len(cand) == 1 else None
+        else:
+            ncol, ccol = 0, None
+        data = rows
     out, seen = [], set()
-    for r in rows[1:]:
+    for r in data:
         name = (r[ncol] if ncol < len(r) else "").strip()[:120]
         code = (r[ccol] if ccol is not None and ccol < len(r) else "").strip()[:40]
-        if not name or name.lower() in seen:
+        if len(name) < 2 or name.lower() in seen:
             continue
         seen.add(name.lower())
         out.append((code, name))
     if not out:
-        return [], "No product rows under the header."
+        return [], "No product rows found. Put one product per line, or a header row with a name column."
     return out, ""
 
 
@@ -1599,7 +1626,13 @@ def view_grid(con, u, notice="", err=""):
                 f'<br><span class="mut">or <a href="{esc(a.get("url"))}" rel="noopener">{esc(a.get("title"))}</a>'
                 f' ({round(100 * (a.get("score") or 0))}%)</span>' for a in alts)
             price = fmt_price(m["price"]) if m["price"] is not None else "—"
-            trs += (f'<tr><td><b>{esc(m["pname"])}</b></td><td>{esc(m["site"])}</td>'
+            via_l, via_txt = None, ""
+            if m["via"]:
+                via_l = m["via"]
+                via_txt = ("product feed" if "/products.json" in m["via"] else "sitemap")
+            via_html = (f'<br><span class="mut">found in the <a href="{esc(via_l)}" rel="noopener">{via_txt}</a>'
+                        f'</span>' if via_l else "")
+            trs += (f'<tr><td><b>{esc(m["pname"])}</b></td><td>{esc(m["site"])}{via_html}</td>'
                     f'<td><a href="{esc(m["url"])}" rel="noopener">{esc(m["title"])}</a> '
                     f'<span class="mut">({round(100 * (m["score"] or 0))}%)</span>{alt_html}</td>'
                     f'<td>{price}</td>'
@@ -1636,14 +1669,37 @@ def view_grid(con, u, notice="", err=""):
                  '<table class="summary"><thead><tr><th>Watch</th><th>Site</th><th>Product</th></tr></thead>'
                  f'<tbody>{trs}</tbody></table>')
     if cid:
-        body += (f'<div class="sect"><h2>Paste a product list</h2><span class="tag">CSV</span></div>'
+        if products:
+            trs = ""
+            for p in products:
+                trs += (f'<tr><td>{esc(p["name"])}</td><td>{esc(p["code"] or "—")}</td>'
+                        f'<td><form method=post action=/grid/product/remove class="inline">'
+                        f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                        f'<input type=hidden name=id value="{p["id"]}">'
+                        f'<button class="small">Remove</button></form></td></tr>')
+            body += ('<div class="sect"><h2>Your product list</h2>'
+                     f'<span class="tag">{len(products)} on the list</span></div>'
+                     '<table class="summary"><thead><tr><th>Product</th><th>Code</th><th></th></tr></thead>'
+                     f'<tbody>{trs}</tbody></table>'
+                     '<p class="hint">Removing a product takes it off the grid and drops its suggestions; '
+                     'watches already linked to it stay, just unlinked.</p>')
+        body += (f'<div class="sect"><h2>Add products</h2><span class="tag">paste or upload</span></div>'
                  f'<form method=post action=/grid/import class="card">'
                  f'<input type=hidden name=csrf value="{u["csrf"]}">'
-                 f'<label>Products <span class="mut">(CSV, header row with name and optionally code)</span></label>'
-                 f'<textarea name=csv rows=6 placeholder="code,name\\nGC-101,Peat-free multipurpose compost 40L"></textarea>'
-                 f'<p class="hint">Only the product name and its code are kept. A name already on the list is '
-                 f'skipped, so pasting the same file twice does no harm.</p>'
-                 f'<p><button>Add products</button></p></form>')
+                 f'<label>Paste or drop a list here</label>'
+                 f'<textarea name=csv id=prodcsv rows=7 '
+                 f'placeholder="GC-101\tPeat-free multipurpose compost 40L\nGC-102\tPerennial border pack"></textarea>'
+                 f'<p><label class="mut">Or choose a CSV file: '
+                 f'<input type=file id=prodfile accept=".csv,text/csv,text/plain"></label></p>'
+                 f'<p class="hint">Copy the cells straight out of Excel, Google Sheets or a CSV file and paste '
+                 f'them in. A header row with <b>name</b> and, if you have it, <b>code</b> or <b>sku</b> is '
+                 f'read when it is there; with no header, each line is a product name. Other columns '
+                 f'(price, stock, category) are ignored. A name already on the list is skipped, so pasting '
+                 f'twice does no harm.</p>'
+                 f'<p><button>Add products</button></p></form>'
+                 '<script>(function(){var f=document.getElementById("prodfile"),t=document.getElementById("prodcsv");'
+                 'if(!f||!t)return;f.addEventListener("change",function(){var x=f.files&&f.files[0];if(!x)return;'
+                 'var r=new FileReader();r.onload=function(){t.value=String(r.result||"");};r.readAsText(x);});})();</script>')
     return page("Grid", body, u)
 
 
@@ -2954,6 +3010,21 @@ class App(BaseHTTPRequestHandler):
                 con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
                 con.commit()
                 return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product."))
+            if path == "/grid/product/remove":
+                cid = cid_of(u)
+                try:
+                    pid = int(f.get("id") or 0)
+                except ValueError:
+                    pid = 0
+                row = con.execute("SELECT id, name FROM products WHERE client_id = ? AND id = ?",
+                                  (cid, pid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such product.</h1>", u))
+                con.execute("UPDATE sources SET product_id = NULL WHERE client_id = ? AND product_id = ?",
+                            (cid, pid))
+                con.execute("DELETE FROM products WHERE id = ?", (pid,))
+                con.commit()
+                return self.send(200, view_grid(con, u, notice=f'Removed “{row["name"]}” from the list.'))
             if path == "/grid/match":
                 cid = cid_of(u)
                 try:

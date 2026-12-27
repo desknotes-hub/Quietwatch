@@ -679,7 +679,10 @@ check("pasting the same list twice adds nothing", "skipped 1" in _b and con.exec
     "SELECT COUNT(*) c FROM products WHERE client_id=? AND name='Peat-free compost 40L'", (_ph,)).fetchone()["c"] == 1,
     _b[:200])
 _s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "thing,price\nx,1"})
-check("a list with no name column is refused in words", _s == 400 and "name" in _b, _s)
+check("a headerless two-column paste takes the text column as the name and skips a one-letter cell",
+      _s == 200 and con.execute("SELECT COUNT(*) c FROM products WHERE client_id=? AND name='thing'"
+                                , (_ph,)).fetchone()["c"] == 1 and not con.execute(
+          "SELECT 1 FROM products WHERE client_id=? AND name='x'", (_ph,)).fetchone(), _s)
 _s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": ""})
 check("an empty paste is refused", _s == 400, _s)
 _gprod = con.execute("SELECT id FROM products WHERE client_id=? AND name='Perennial border pack'",
@@ -756,7 +759,7 @@ _ds.catalogue = lambda site, cap=None: ([
      "price": 9.5, "sku": "G-1"},
     {"title": "Perennial Border Pack", "url": "https://rival.test/p/perennial-pack",
      "price": 24.5, "sku": "G-2"},
-], "test")
+], "sitemap", "https://rival.test/sitemap.xml")
 _ds.run(con, "phantom-accountant", ["https://rival.test"])
 _mrows = {r["product_id"]: r for r in con.execute(
     "SELECT m.* FROM matches m JOIN products p ON p.id=m.product_id WHERE m.client_id=? AND m.site='rival.test'",
@@ -768,6 +771,25 @@ check("discovery suggests a page for a product found in the rival's catalogue",
 _s, _b, _ = req(op, "/grid")
 check("and /grid shows the suggestion with a price and accept/reject",
       "We think it is" in _b and "rival.test" in _b and "It is this" in _b and "9.50" in _b, "")
+check("a suggestion links back to the catalogue it was pulled from",
+      "found in the" in _b and 'href="https://rival.test/sitemap.xml"' in _b and ">sitemap</a>" in _b, "")
+# a paste from a spreadsheet (tabs, no header) and a plain one-name-per-line list both work
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "G-3\tSlug pellets 1kg\nG-4\tBird feeder 2 pack\n"})
+check("cells copied out of a spreadsheet (tabs, no header) import as products",
+      _s == 200 and con.execute("SELECT COUNT(*) c FROM products WHERE client_id=? AND name IN "
+          "('Slug pellets 1kg','Bird feeder 2 pack')", (_ph,)).fetchone()["c"] == 2, _s)
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "Lawn seed 20kg\nRose feed 1kg"})
+check("a plain list with no header is taken as product names",
+      con.execute("SELECT COUNT(*) c FROM products WHERE client_id=? AND name IN ('Lawn seed 20kg','Rose feed 1kg')",
+                  (_ph,)).fetchone()["c"] == 2, _s)
+_rem = con.execute("SELECT id FROM products WHERE client_id=? AND name='Bird feeder 2 pack'",
+                   (_ph,)).fetchone()["id"]
+_s, _b, _ = req(op, "/grid/product/remove", {"csrf": _cg, "id": str(_rem)})
+check("a product can be taken off the list", con.execute(
+    "SELECT 1 FROM products WHERE id=?", (_rem,)).fetchone() is None and "Removed" in _b, _s)
+_s, _b, _ = req(op, "/grid/product/remove", {"csrf": _cg, "id": str(_cid2_prod)})
+check("isolation: another client's product cannot be removed", _s == 404 and con.execute(
+    "SELECT 1 FROM products WHERE id=?", (_cid2_prod,)).fetchone() is not None, _s)
 _s, _b, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_mrows[_g1]["id"]), "action": "accept"})
 _accepted = con.execute("SELECT * FROM sources WHERE client_id=? AND url='https://rival.test/p/compost-40'",
                         (_ph,)).fetchone()
@@ -784,11 +806,13 @@ check("a confirmed or rejected pair is left alone on the next discovery run",
       con.execute("SELECT state FROM matches WHERE id=?", (_mrows[_g1]["id"],)).fetchone()["state"] == "confirmed"
       and con.execute("SELECT state FROM matches WHERE id=?", (_mrows[_g2]["id"],)).fetchone()["state"] == "rejected", "")
 _ds.catalogue = lambda site, cap=None: ([{"title": "Peat Free Multipurpose Compost 40 Litre",
-                                           "url": "https://rival2.test/p/c", "price": 9.5, "sku": None}], "test")
+                                           "url": "https://rival2.test/p/c", "price": 9.5, "sku": None}],
+                                         "sitemap", "https://rival2.test/sitemap.xml")
 _ds.run(con, "phantom-accountant", ["https://rival2.test"])
-_nf = con.execute("SELECT COUNT(*) c FROM matches WHERE client_id=? AND site='rival2.test' AND state='not_found'",
-                  (_ph,)).fetchone()["c"]
-check("a product with no clear match is recorded not found, not suggested", _nf == 1, _nf)
+_thing = con.execute("SELECT id FROM products WHERE client_id=? AND name='thing'", (_ph,)).fetchone()["id"]
+_nf = con.execute("SELECT state FROM matches WHERE client_id=? AND site='rival2.test' AND product_id=?",
+                  (_ph, _thing)).fetchone()
+check("a product with no clear match is recorded not found, not suggested", _nf and _nf["state"] == "not_found", _nf)
 _fm = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
                   "VALUES (?,?,'second-co-rival', 'https://second-co-rival.test/p', 'theirs', 0.9, 'suggested', "
                   "'2026-12-22T00:00:00+00:00')", (cid2, _cid2_prod)).lastrowid
@@ -801,7 +825,8 @@ con.execute("DELETE FROM sources WHERE client_id=? AND url LIKE 'https://rival.t
 con.execute("DELETE FROM matches WHERE client_id=?", (cid2,))
 con.commit()
 
-con.execute("DELETE FROM products WHERE client_id IN (?,?) AND (code LIKE 'G-%' OR code='X-1')", (_ph, cid2))
+con.execute("DELETE FROM products WHERE client_id IN (?,?) AND (code LIKE 'G-%' OR code='X-1' "
+            "OR name IN ('Slug pellets 1kg','Lawn seed 20kg','Rose feed 1kg','thing'))", (_ph, cid2))
 con.execute("DELETE FROM prices WHERE source_id=?", (_gwatch["id"],))
 con.execute("DELETE FROM sources WHERE sid IN ('grid-foreign-watch')")
 con.commit()
@@ -1113,6 +1138,7 @@ for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
 ROUTE_SCOPE = {
     "/prices": "client", "/watch/price": "client",
     "/grid": "client", "/grid/link": "client", "/grid/import": "client", "/grid/match": "client",
+    "/grid/product/remove": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -1129,6 +1155,7 @@ ROUTE_SCOPE = {
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
                       "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import", "/grid/match",
+                      "/grid/product/remove",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))
