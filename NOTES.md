@@ -1802,3 +1802,32 @@ shortcut around that. A reasonable next probe for common products would be the h
     * Page weight, for the record: a JD Sports product page is 1.5 MB of rendered HTML (Perrywood's
       garden page is 195 KB), so a fourteen-page sweep takes about 25 s and the browser rung is doing most
       of the work.
+
+## 90. A size is a question, and "not that size" is an answer (2026-12-27)
+
+The shoe demo made one thing obvious that garden products hide: a shoe is not one product, it is a run of
+sizes, and a page prices each one separately (or, worse, quotes one price for the whole run).
+
+* `tagging.size_key("UK 9")` is `{("UK","9")}`; a variant named "Dr. Martens 1460 - UK 6 / EU 39 / US 7"
+  yields all three pairs. A size is a pair, never a bare number: 9 is not 9 once one shop means UK and the
+  next means US. Kept apart from `_size_tokens` (the pack gate) so "UK 9" can never be read as "9 litres".
+* `structured_price(raw, want=..., want_size="UK 9")` picks the named variant carrying that size and
+  labels the reading `£170.00 for UK 7`. It is checked **before** the single-price shortcut, because one
+  price for seven sizes still does not answer "do you have a UK 9".
+* When the page names its variants and none is the wanted size, the answer is
+  `(None, "UK 9 is not on this page (it lists UK 3, UK 4, ...), so no price was read")`. That `None` is
+  deliberately different from "nothing found": `record_price` stores **no price row at all** instead of
+  falling through to the text default, which on a size run would record a neighbouring size's price.
+  Live: Tower London lists UK 3 to UK 8, so a UK 9 watch reads nothing and the cell says why.
+* The reason is kept on the watch (`sources.price_note`), cleared on the next reading that works, and
+  shown in the grid cell (`—` plus the sentence) and on /prices. A dash with no explanation is the thing
+  a client cannot act on.
+* Size lives on the watch (`sources.size`), with `products.size` as the fallback for a product that is
+  always compared in one size. The link form on /grid has an optional size box, so pairing a watch is now
+  "this page is this product in UK 9".
+* A reading whose price did not move used to keep its old line forever; it now refreshes the line on the
+  newest row (same price, better words, same row), so a cell labelled "the page's default size" becomes
+  "£1,328 for UK 6" without inventing a price change.
+* Suite: six checks over a three-size run (a wanted size, the first size, an absent size, record with an
+  absent size writing nothing but the note, record with a present size writing the size's price, and the
+  grid rendering the note plus the product's size tag). Both runs exit 0.

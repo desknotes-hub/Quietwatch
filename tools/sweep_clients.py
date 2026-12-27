@@ -87,7 +87,11 @@ def ensure_columns(con):
                       ("last_error", "TEXT"),
                       ("error_kind", "TEXT"), ("error_count", "INTEGER NOT NULL DEFAULT 0"),
                       ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT"),
-                      ("alert_below", "REAL"), ("alert_above", "REAL")):
+                      ("alert_below", "REAL"), ("alert_above", "REAL"),
+                      # a size turns one product into one variant ("this shoe in UK 9"), and
+                      # price_note is how "we looked and that size is not on the page" is said out
+                      # loud instead of being recorded as a neighbour's price
+                      ("size", "TEXT"), ("price_note", "TEXT")):
         if col not in cols:
             con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
             con.commit()
@@ -530,23 +534,38 @@ def record_price(con, r, lines, raw=None):
     product's price rather than the cheapest of the two."""
     rule = (r["price_rule"] if "price_rule" in r.keys() else None) or ""
     want = None
+    want_size = (r["size"] if "size" in r.keys() else None) or None
     if "product_id" in r.keys() and r["product_id"]:
-        row = con.execute("SELECT name FROM products WHERE id = ?", (r["product_id"],)).fetchone()
-        want = row["name"] if row else None
+        row = con.execute("SELECT name, size FROM products WHERE id = ?", (r["product_id"],)).fetchone()
+        if row:
+            want = row["name"]
+            want_size = want_size or (row["size"] if "size" in row.keys() else None)
     found = None
     if rule:
         found = extract_price(lines, rule)
     else:
         if raw:
             try:
-                found = structured_price(raw, want=want)
+                found = structured_price(raw, want=want, want_size=want_size)
             except Exception:
                 found = None
+        if found and found[0] is None:
+            # a size question the page answered with "not that size": that is an answer, not a miss.
+            # Falling through to the text default here would record a neighbouring size's price on a
+            # size run, which is the one thing this must never do.
+            note = (found[1] or "")[:200]
+            con.execute("UPDATE sources SET price_note = ? WHERE id = ?", (note, r["id"]))
+            con.commit()
+            log(f'{r["sid"]}: no price, {note}')
+            return
         if not found:
             found = extract_price(lines, None)
     if not found:
         return
     value, line = found
+    if "price_note" in r.keys() and r["price_note"]:
+        con.execute("UPDATE sources SET price_note = NULL WHERE id = ?", (r["id"],))
+        con.commit()
     # a number can be faithful to a page and still be wrong: tower-london.com publishes £1,328 for a
     # Dr Martens 1460 that every other shop sells for about £170, in its own JSON-LD. When the same
     # product has two or more other readings, a figure more than three times away from them is flagged
@@ -565,9 +584,15 @@ def record_price(con, r, lines, raw=None):
                 outlier = (f" (check this: {len(others)} other shops read between "
                            f"\u00a3{others[0]:,.2f} and \u00a3{others[-1]:,.2f})")
                 line = (line or "") + outlier
-    last = con.execute("SELECT value FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 1",
+    last = con.execute("SELECT id, value, line FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 1",
                        (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9:
+        # the price did not move, so it is not a new row; but the line that explains it can change
+        # ("£1,328 for UK 6" when yesterday's row said the page's default size), and a label nobody
+        # updates is how a size reading gets misread later. Same price, better words, same row.
+        if (line or "")[:200] != (last["line"] or ""):
+            con.execute("UPDATE prices SET line = ? WHERE id = ?", ((line or "")[:200], last["id"]))
+            con.commit()
         return
     prev_value = float(last["value"]) if last else None
     con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",

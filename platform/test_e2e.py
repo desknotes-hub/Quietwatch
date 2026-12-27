@@ -969,6 +969,21 @@ check("the grid can be filtered to one product by name or code",
 _bc = req(op, "/grid.csv")[1]
 check("the CSV export still carries every row, not the page", _bc.count("Scale product") == 270,
       _bc.count("Scale product"))
+# the size a page would not sell: a watch with no reading must say why, not show a bare dash
+_size_pid = con.execute("INSERT INTO products (client_id, code, name, created, size) VALUES (?,?,?,?,?)",
+                        (_ph, "SZ-1", "Sized probe shoe", "2026-12-27T00:00:00+00:00", "UK 9")).lastrowid
+con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created, "
+            "product_id, price_note) VALUES (?,?,?,?,?,?,?,?,?)",
+            (_ph, "sized-probe", "https://sized.test/p", 720, "", "", "2026-12-27T00:00:00+00:00",
+             _size_pid, "UK 9 is not on this page (it lists UK 3, UK 4), so no price was read"))
+con.commit()
+_szs, _szb, _ = req(op, "/grid?q=Sized+probe")
+_szg = _grid_only(_szb)
+check("a grid cell whose page refused the size says so instead of showing a bare dash",
+      _szs == 200 and "UK 9 is not on this page" in _szg and "UK 9</span>" in _szb, _szg[-400:])
+con.execute("DELETE FROM sources WHERE client_id=? AND sid='sized-probe'", (_ph,))
+con.execute("DELETE FROM products WHERE client_id=? AND code='SZ-1'", (_ph,))
+con.commit()
 con.execute("DELETE FROM sources WHERE client_id=? AND sid LIKE 'scale-%'", (_ph,))
 con.execute("DELETE FROM products WHERE client_id=? AND code LIKE 'S-%'", (_ph,))
 con.commit()
@@ -1112,6 +1127,41 @@ check("the variant's own name is in the line so the reading can be checked",
       "Melcourt Bark Nuggets 60L" in _tg3.structured_price(_vars, want="Melcourt Bark Nuggets 60L")[1], "")
 check("a zero offer price is ignored", _tg3.structured_price(
     '<script type="application/ld+json">{"offers":{"price":"0.00"}}</script>') is None, "")
+# ---- the size dimension: one product in one size, and what the page says when it does not have it
+_shoe = ('<script type="application/ld+json">{"@type":"ProductGroup","name":"Dr. Martens 1460",'
+         '"hasVariant":['
+         '{"@type":"Product","name":"Dr. Martens 1460 - UK 6 / EU 39 / US 7","offers":{"price":"170.00"}},'
+         '{"@type":"Product","name":"Dr. Martens 1460 - UK 7 / EU 41 / US 8","offers":{"price":"175.00"}},'
+         '{"@type":"Product","name":"Dr. Martens 1460 - UK 8 / EU 42 / US 9","offers":{"price":"180.00"}}]}'
+         '</script>')
+_v, _ln = _tg3.structured_price(_shoe, want="Dr. Martens 1460", want_size="UK 7")
+check("a wanted size is priced, not the cheapest variant",
+      _v == 175.0 and "for UK 7" in _ln, (_v, _ln))
+_v, _ln = _tg3.structured_price(_shoe, want="Dr. Martens 1460", want_size="UK 9")
+check("a size the page does not list says so instead of pricing a neighbouring size",
+      _v is None and "UK 9 is not on this page" in _ln and "UK 8" in _ln, (_v, _ln))
+_v, _ln = _tg3.structured_price(_shoe, want="Dr. Martens 1460", want_size="UK 6")
+check("the first size in the run is still found", _v == 170.0, (_v, _ln))
+_szsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                     "created, size) VALUES (?, 'price-size-probe', 'https://example.org/shoe', 60, '', "
+                     "'', '2026-12-22T00:00:00+00:00', 'UK 9')", (_ph,)).lastrowid
+con.commit()
+_prow = con.execute("SELECT * FROM sources WHERE id=?", (_szsid,)).fetchone()
+_sw.record_price(con, _prow, ["Dr. Martens 1460", "£180.00"], raw=_shoe)
+_any = con.execute("SELECT COUNT(*) c FROM prices WHERE source_id=?", (_szsid,)).fetchone()["c"]
+_note = con.execute("SELECT price_note FROM sources WHERE id=?", (_szsid,)).fetchone()["price_note"]
+check("a watch set to a size the page lacks records no price at all, and says why",
+      _any == 0 and _note and "UK 9" in _note, (_any, _note))
+con.execute("UPDATE sources SET size='UK 7' WHERE id=?", (_szsid,))
+_prow = con.execute("SELECT * FROM sources WHERE id=?", (_szsid,)).fetchone()
+_sw.record_price(con, _prow, ["Dr. Martens 1460", "£180.00"], raw=_shoe)
+_pv = con.execute("SELECT value FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                  (_szsid,)).fetchone()
+_note = con.execute("SELECT price_note FROM sources WHERE id=?", (_szsid,)).fetchone()["price_note"]
+check("a watch set to a size the page has records that size's price and clears the note",
+      _pv and _pv["value"] == 175.0 and not _note, (dict(_pv) if _pv else None, _note))
+con.execute("DELETE FROM sources WHERE id=?", (_szsid,))
+con.commit()
 _psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
                     "VALUES (?, 'price-structured-probe', 'https://example.org/p', 60, '', '', "
                     "'2026-12-22T00:00:00+00:00')", (_ph,)).lastrowid

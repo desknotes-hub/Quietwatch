@@ -336,3 +336,12 @@ morning brief that needs a person ("2 things need you today").
   the platform is login-first. Half a page of thinking before item 4 is designed.
 - **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
   item 1 (price watching) lands.
+
+### 0.12 Sizes are matched on the page, not chosen by the shop (open, 2026-12-27)
+
+A desired size is matched against the variant names a page happens to publish. JD Sports, END and Wynsors
+render a size picker in the page and put one price in their structured data, so a size watch there falls
+back to the page's single price with no indication which size it is for. Fixed means: read the selected
+size out of the page (a size selector's current value, or a per-size price in the page's own script data)
+and, where a page genuinely quotes one price for the run, say that in the line ("one price for all sizes")
+rather than implying the size was checked.

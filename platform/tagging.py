@@ -190,6 +190,19 @@ def _offer_prices(obj, out, name=None):
             _offer_prices(obj[key], out, name)
 
 
+_SIZE_SYS = re.compile(r"(?i)\b(UK|EU|US|CM)\s*(\d+(?:\.\d+)?)\b")
+
+
+def size_key(text):
+    """{("UK","9")} for "UK 9" or a variant called "... - UK 9 / EU 43 / US 10".
+
+    A shoe size is a pair, not a number: 9 is not 9 for long if one shop means UK and another means US,
+    and a size run repeats the same product at one price per size. Kept separate from `_size_tokens`,
+    which is the pack/size gate used when choosing a page, because "UK 9" and "9 litres" must never be
+    confused for each other."""
+    return {(m.group(1).upper(), m.group(2)) for m in _SIZE_SYS.finditer(text or "")}
+
+
 def _size_tokens(text):
     """The numeric size/pack tokens of a name, through the matcher's own tokeniser so 40L and 40 litre
     can never be treated differently here than they are when a candidate page is chosen."""
@@ -203,7 +216,7 @@ def _size_tokens(text):
         return set()
 
 
-def structured_price(raw_html, want=None):
+def structured_price(raw_html, want=None, want_size=None):
     """(value, line) from the page's own product data (JSON-LD offers, meta tags), or None.
 
     One distinct price is the product's price. Several (a variant range, or a list and a sale price)
@@ -211,6 +224,12 @@ def structured_price(raw_html, want=None):
     When `want` is the product's name and the page lists named variants, the variants that carry every
     size token of that name are the product itself (60L is not 40L), so one surviving variant is read
     as its price and stated as that variant rather than the cheapest thing on the page.
+
+    `want_size` ("UK 9") is a question about one variant, not the cheapest one, so when the page lists
+    named variants and none of them is that size the answer is `(None, "<size> is not on this page")`
+    rather than the price of a different size. That None is deliberately not the "nothing found" None:
+    the caller must not fall through to a text guess, which on a size run would record a neighbour's
+    price (found 2026-12-27: a UK 9 request on a page listing UK 3 to UK 8 returned the UK 3 price).
     """
     if not raw_html:
         return None
@@ -243,6 +262,32 @@ def structured_price(raw_html, want=None):
     if not vals:
         return None
     distinct = sorted({round(v, 2) for _, v in vals})
+    if want_size:
+        # a size the client asked for beats everything else: "the price of this shoe in UK 9" is the
+        # question a shoe shop asks, and the page lists one price per size. It is checked before the
+        # single-price shortcut, because one price for seven sizes still does not answer "do you have
+        # a UK 9".
+        desired = size_key(want_size)
+        named = [(n, round(v, 2)) for n, v in vals if n]
+        if desired and named:
+            fit = [(n, v) for n, v in named if desired.issubset(size_key(n))]
+            if fit:
+                prices = sorted({v for _, v in fit})
+                label = f'£{prices[0]:.2f} for {want_size.strip()}'
+                if len(fit) == 1:
+                    label += f' ("{fit[0][0][:60]}")'
+                else:
+                    label += f" (the same price in {len(fit)} sizes the page lists)"
+                return prices[0], label
+            # the page names its variants and none of them is this size: say so, and say which sizes
+            # it does have, instead of answering with a different size's price
+            systems = {s for s, _ in desired}
+            have = sorted({s for n, _ in named for s in size_key(n) if s[0] in systems},
+                          key=lambda s: (s[0], float(s[1])))
+            listed = (", ".join(f"{sys_} {num}" for sys_, num in have)
+                      if have else "no sizes in that system")
+            return None, (f"{want_size.strip()} is not on this page (it lists {listed}), so no "
+                          f"price was read")
     if len(distinct) == 1:
         return distinct[0], f"£{distinct[0]:.2f} from the page's own product data"
     if want:

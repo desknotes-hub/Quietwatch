@@ -164,9 +164,16 @@ def ensure_schema(con):
                       ("product_id", "INTEGER"), ("alert_below", "REAL"), ("alert_above", "REAL"),
                       ("last_error", "TEXT"), ("error_kind", "TEXT"),
                       ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
-                      ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0")):
+                      ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0"),
+                      # a size makes one watch mean one variant ("this shoe in UK 9"), and price_note
+                      # carries the page's answer when it does not have that size at all
+                      ("size", "TEXT"), ("price_note", "TEXT")):
         if col not in scols:
             con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
+    pcols = {r[1] for r in con.execute("PRAGMA table_info(products)")}
+    if "size" not in pcols:
+        # the size a product is compared in, when the product itself has one (shoes, not compost)
+        con.execute("ALTER TABLE products ADD COLUMN size TEXT")
     con.commit()
 
 
@@ -1621,6 +1628,11 @@ def view_prices(con, u):
         body += (f'<p class="hintline">{len(pending)} watch{"" if len(pending) == 1 else "es"} ha'
                  f'{"s" if len(pending) == 1 else "ve"} a price pattern and no reading yet: the next sweep fills '
                  f'{"it" if len(pending) == 1 else "them"} in.</p>')
+        said = [p for p in pending if "price_note" in p.keys() and p["price_note"]]
+        if said:
+            body += ('<ul class="movers">' + "".join(
+                f'<li><b>{esc(p["sid"])}</b> <span class="mut">{esc(p["price_note"][:110])}</span></li>'
+                for p in said[:8]) + '</ul>')
     body += ('<p class="hintline">Have a product list? <a href="/grid">The grid</a> puts your products '
              'against the sites watching them.</p>')
     if untracked:
@@ -1881,7 +1893,13 @@ def view_grid(con, u, notice="", err="", qs=None):
                 w = cells.get((p["id"], h))
                 reads = latest.get(w["id"], []) if w else []
                 if not reads:
-                    tds += '<td class="mut">—</td>'
+                    note = (w["price_note"] if w and "price_note" in w.keys() else "") or ""
+                    if note:
+                        # the page answered "not that size" (or another refusal): show the answer,
+                        # not a dash that looks like "no watch here"
+                        tds += (f'<td class="mut">—<br><small>{esc(note[:90])}</small></td>')
+                    else:
+                        tds += '<td class="mut">—</td>'
                     continue
                 cur = reads[0]
                 prev = reads[1] if len(reads) > 1 else None
@@ -1895,6 +1913,8 @@ def view_grid(con, u, notice="", err="", qs=None):
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
                         f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}</td>')
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
+            if "size" in p.keys() and p["size"]:
+                code += f' <span class="tag">{esc(p["size"])}</span>'
             trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
         count = (f'<span class="tag">showing {len(shown)} of {len(hits)}'
                  + (f' matching “{esc(q)}”' if q else "") + f' x {len(hosts)}</span>')
@@ -1985,6 +2005,9 @@ def view_grid(con, u, notice="", err="", qs=None):
                     f'<input type=hidden name=sid value="{esc(w["sid"])}">'
                     f'<input name=product list=prods size=26 placeholder="product name" '
                     f'aria-label="product for {esc(w["sid"])}">'
+                    f'<input name=size size=6 placeholder="size" '
+                    f'aria-label="size for {esc(w["sid"])}" '
+                    f'title="optional: the variant to price, like UK 9">'
                     f'<button class="small">Link</button></form></td></tr>')
         body += ('<div class="sect"><h2>Which watch is which product</h2>'
                  f'<span class="tag">{len(open_w)} watch{"" if len(open_w) == 1 else "es"} not linked</span></div>'
@@ -3368,9 +3391,13 @@ class App(BaseHTTPRequestHandler):
                                        (cid, pid)).fetchone()
                     if not prod:
                         return self.send(404, page("Not found", "<h1>No such product.</h1>", u))
-                    con.execute("UPDATE sources SET product_id = ? WHERE id = ?", (prod["id"], row["id"]))
+                    size_in = (f.get("size") or "").strip()[:20] or None
+                    con.execute("UPDATE sources SET product_id = ?, size = ? WHERE id = ?",
+                                (prod["id"], size_in, row["id"]))
                     con.commit()
-                    return self.send(200, view_grid(con, u, notice=f'{sid} is now “{prod["name"]}”.',
+                    return self.send(200, view_grid(con, u,
+                                                   notice=(f'{sid} is now “{prod["name"]}”'
+                                                           + (f' in {size_in}' if size_in else "") + "."),
                                                    qs=self.qs))
                 con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
                 con.commit()
