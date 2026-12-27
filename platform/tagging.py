@@ -118,6 +118,9 @@ def extract_price(lines, rule=None):
                 found.append((float(m.group(1).replace(",", "")), line))
             except ValueError:
                 continue
+    # a zero is a placeholder, not a price: perrywood's page carries "ITEM)£0.00 GBP" and was being
+    # tracked as a 0.00 product
+    found = [(v, line) for v, line in found if v > 0]
     values = {v for v, _ in found}
     if len(values) == 1 and found:
         return found[0]

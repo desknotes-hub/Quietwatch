@@ -1374,3 +1374,11 @@ shortcut around that. A reasonable next probe for common products would be the h
     * login check: all seven client pages answer 200 as `kent-demo`.
     * the sweeper now has ten retail watches across two accounts; the per-host spacing (5 s across every
       client) is what keeps that from being a hammer.
+
+71. **Two priced watches on the clean demo, and the 0.00 it caught (2026-12-27).** `demo_clean.py` now
+    adds `crocus-perennials` and `crocus-shrubs` with `price_rule = From £([\d,.]+)`: a category page's
+    entry price, which is a price a garden centre actually cares about, unlike the "first price on the
+    page" on an offers page. First sweep recorded 8.99 and 9.99, and `/prices` shows both as `kent-demo`.
+    * the same sweep caught a hole in the unambiguous default: perrywood's page has "ITEM)£0.00 GBP" and
+      that was the one amount on the page, so 0.00 was stored as a price. Zero is a placeholder, not a
+      price; `extract_price` now drops anything <= 0, the row was deleted, and the suite has a check.

@@ -34,6 +34,27 @@ NAME = "Kent Garden Centre (demo)"
 OWNER = "kent-demo"
 MEMBER = "kent-demo-buyer"
 
+# Two category pages with a "From £X.XX" entry price, so /prices has something real to show. The rule
+# takes the number out of that line; the same page printed "From £8.99" on the day this was written.
+PRICE_WATCHES = [
+    ("crocus-perennials", "https://www.crocus.co.uk/plants/_/perennials/plcid.2/", 360,
+     r"From £([\d,.]+)", "the perennials entry price, tracked against our own bench price"),
+    ("crocus-shrubs", "https://www.crocus.co.uk/plants/_/shrubs/plcid.1/", 360,
+     r"From £([\d,.]+)", "the shrub range's starting price before the spring season"),
+]
+
+
+def ensure_price_watches(con, cid):
+    t = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for sid, url, every, rule, note in PRICE_WATCHES:
+        con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, note,
+                       price_rule, active, created) VALUES (?,?,?,?,?,?,?,?,1,?)
+                       ON CONFLICT(client_id, sid) DO UPDATE SET price_rule = excluded.price_rule,
+                       url = excluded.url, interval_min = excluded.interval_min""",
+                    (cid, sid, url, every, "price|from|offer|sale", "cookie|newsletter|basket",
+                     note, rule, t))
+    con.commit()
+
 
 def ensure_client(con):
     row = con.execute("SELECT * FROM clients WHERE slug = ?", (SLUG,)).fetchone()
@@ -87,6 +108,7 @@ def main():
                   for (m, _who, body, lvl, q, st, res) in R.D.REQUESTS]
     D.EVENTS = R.build_events()
     rc = D.fill(con)
+    ensure_price_watches(con, cid)
     pw = ensure_owner(con, cid)
     if pw:
         print(f"  owner account signed in as {OWNER}: {pw}")

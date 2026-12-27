@@ -646,6 +646,7 @@ check("a page with two prices is left alone without a rule",
       _tg3.extract_price(["£9.00", "Now £12.50 incl VAT"]) is None, "")
 check("one amount repeated is the page's price",
       _tg3.extract_price(["£12.50", "Buy for £12.50"])[0] == 12.5, "")
+check("a zero placeholder is not a price", _tg3.extract_price(["ITEM)£0.00 GBP"]) is None, "")
 _cp = csrf(req(op, "/sources")[1])
 _s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "uk-consultations", "rule": r"£([\d.]+)"})
 check("a price pattern can be set on a watch by its client",
