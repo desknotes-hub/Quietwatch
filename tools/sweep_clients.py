@@ -517,7 +517,7 @@ def links_for(lines, links):
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
 from tagging import (flags_for as tags_for, extract_price, promo_until,  # noqa: E402
-                     structured_price)
+                     structured_price, visible_mismatch)
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 
 
@@ -597,6 +597,11 @@ def record_price(con, r, lines, raw=None):
                 outlier = (f" (check this: {len(others)} other shops read between "
                            f"\u00a3{others[0]:,.2f} and \u00a3{others[-1]:,.2f})")
                 line = (line or "") + outlier
+    # a second opinion that does not need a rival shop: the page's own visible text. Only speaks when the
+    # page repeats a figure and that figure is not the one we read.
+    mismatch = visible_mismatch(lines, value) if not rule else ""
+    if mismatch:
+        line = (line or "") + f" (check this: {mismatch}, not this figure)"
     last = con.execute("SELECT id, value, line, until FROM prices WHERE source_id = ? "
                        "ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9:
@@ -618,7 +623,7 @@ def record_price(con, r, lines, raw=None):
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value,
                  (line or "")[:200], until))
     con.commit()
-    if not outlier:
+    if not outlier and not mismatch:
         _price_alert(con, r, value, prev_value)
 
 

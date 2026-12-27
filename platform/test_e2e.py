@@ -1191,6 +1191,34 @@ check("the end of a promotion is named as the reason the price moved",
 con.execute("DELETE FROM prices WHERE source_id=?", (_prsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_prsid,))
 con.commit()
+# ---- one source, two opinions: the page's own text against the page's own data
+check("a page repeating a figure that is not the price we read is caught",
+      _tg3.visible_mismatch(["£170.00", "£170.00", "Delivery £4.95"], 1328.0)
+      == "the page itself shows £170.00", "")
+check("a page repeating the price we read is not flagged",
+      _tg3.visible_mismatch(["£170.00", "£170.00"], 170.0) == "", "")
+check("a single figure in a delivery line is not a product price to argue with",
+      _tg3.visible_mismatch(["Free delivery over £70"], 1328.0) == "", "")
+_smsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                     "created, alert_above) VALUES (?, 'mismatch-probe', 'https://example.org/m', 60, '', "
+                     "'', '2026-12-27T00:00:00+00:00', 50)", (_ph,)).lastrowid
+con.commit()
+_mraw = ('<script type="application/ld+json">{"@type":"Product","name":"Boot",'
+         '"offers":{"@type":"Offer","price":"1328.00"}}</script>')
+_mrow = con.execute("SELECT * FROM sources WHERE id=?", (_smsid,)).fetchone()
+_sw.record_price(con, _mrow, ["Boot", "£170.00", "£170.00"], raw=_mraw)
+_mv = con.execute("SELECT value, line FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                  (_smsid,)).fetchone()
+_mal = con.execute("SELECT COUNT(*) c FROM events WHERE source_id=? AND flags LIKE '%price%'",
+                   (_smsid,)).fetchone()["c"]
+check("a reading its own page contradicts is stored with the flag, not overwritten",
+      _mv and _mv["value"] == 1328.0 and "the page itself shows" in _mv["line"],
+      dict(_mv) if _mv else None)
+check("and it does not fire the client's alert while two sources disagree",
+      _mal == 0, _mal)
+con.execute("DELETE FROM prices WHERE source_id=?", (_smsid,))
+con.execute("DELETE FROM sources WHERE id=?", (_smsid,))
+con.commit()
 _psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
                     "VALUES (?, 'price-structured-probe', 'https://example.org/p', 60, '', '', "
                     "'2026-12-22T00:00:00+00:00')", (_ph,)).lastrowid

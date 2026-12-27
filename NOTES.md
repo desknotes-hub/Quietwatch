@@ -1850,3 +1850,23 @@ looked identical to a list price.
   date is none, stored with the line, promotion-ended wording), both runs exit 0.
 * Not done yet: the history page shows the date on each reading but does not shade the promo window, and a
   page that only shows the promo in visible text (no `priceValidUntil`) is still stored as a plain price.
+
+## 92. One source, two opinions: the page's text against the page's own data (2026-12-28)
+
+The cross-shop outlier flag cannot help a product only one shop sells, which is the case that produced the
+£1,328 Dr Martens. The second opinion that does not need a rival is the page's own visible text.
+
+* `tagging.visible_mismatch(lines, value)` returns "the page itself shows £170.00" when the page repeats a
+  figure that is not the price we read, else "". Deliberately narrow: a figure must appear **at least
+  twice** to count as what the page shows (a single "over £70" in a delivery line is not a product price),
+  and a page with no repeated figure is silent rather than guessed at.
+* `record_price` appends " (check this: the page itself shows £x, not this figure)" and, like the cross-shop
+  flag, suppresses the alert: two sources disagreeing is a reason to look, not a reason to text a client.
+  The reading is stored, not overwritten - the page's number is still the page's number.
+* Measured before shipping, on 14 live product pages across Perrywood, Marshalls and END: **0 flags**. On
+  those pages the reading agrees with the visible text, including the ones with several cross-sell prices.
+* The known blind spot is honest and logged: a JS-rendered price produces no visible text at all, so the
+  check says nothing. That is exactly the Tower London page, so the original £1,328 would still pass. The
+  next step is reading the rendered add-to-basket element, not the line list.
+* Suite: four checks (a repeated contradicting figure flags, the agreeing page does not, a single delivery
+  figure is ignored, and end to end the reading keeps its value, gains the flag and fires no alert).

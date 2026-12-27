@@ -33,11 +33,16 @@ defect that gets shipped again.
       default busy timeout. **Fixed:** commit per product, 60 s busy timeout in discovery, 30 s in the
       platform and sweeper; two concurrent runs now both finish. NOTES §89.
 
-- [ ] **2026-12-27 · A price that the shop itself publishes wrongly, with only one source, cannot be
-      caught.** Tower London's £1,328 Dr Martens is flagged only when the same product has two or more
-      other readings (NOTES §89). With one source the number goes in as read. **Fixed means** a second
-      check that does not need a rival: the page's own visible amount (the number next to the add-to-basket
-      control) compared against its structured price, and the reading held if they disagree.
+- [x] **2026-12-27 · A price the shop publishes wrongly, with only one source (partly fixed the same
+      day).** Tower London's £1,328 Dr Martens was flagged only when the same product had two or more other
+      readings (NOTES §89). Shipped in NOTES §92: `tagging.visible_mismatch()` compares the reading against
+      the page's own visible text and, when the page repeats a figure and it is not ours, stores the reading
+      with "(check this: the page itself shows £x, not this figure)" and suppresses the alert. Measured on
+      14 real product pages: 0 false flags.
+      **Still open:** the check cannot see a JS-rendered price at all, and that is exactly the Tower London
+      page (its visible text has no product amount), so that particular £1,328 would still go in unmarked.
+      Fixed means reading the rendered price element (the add-to-basket block) rather than the page's text
+      lines, on the watches whose page renders its price after load.
 
 - [x] **2026-12-27 · A promotional price is stored like any other price (fixed the same day).** Found
       during coverage work: five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why

@@ -340,3 +340,37 @@ def structured_price(raw_html, want=None, want_size=None):
                                    f'product the page lists)')
     return distinct[0], (f"from £{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
                          f"for the product)")
+
+
+_MONEY = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
+
+
+def visible_mismatch(lines, value):
+    """"the page itself shows £170.00" when the page's text never mentions the price we read, or "".
+
+    Some pages keep a correct structured price; some publish a wrong one in their own data (tower-london:
+    £1,328 for a £170 boot). With one shop selling a product there is nothing to compare against, so the
+    page's own visible text is the second opinion. The rule is deliberately narrow: only a figure that
+    appears at least twice counts as "what the page shows", because a single £70 in a delivery line is not
+    a product price, and a page with no repeated figure is left alone (a JS-rendered price shows nothing
+    at all, and guessing from that would flag every Shopify product page).
+    """
+    if value is None:
+        return ""
+    seen = {}
+    for line in lines or []:
+        for m in _MONEY.finditer(line):
+            try:
+                v = round(float(m.group(1).replace(",", "")), 2)
+            except ValueError:
+                continue
+            if v > 1:
+                seen[v] = seen.get(v, 0) + 1
+    if not seen:
+        return ""
+    if any(abs(v - value) < 0.01 for v in seen):
+        return ""
+    repeats = sorted((v for v, n in seen.items() if n >= 2), key=lambda v: -seen[v])
+    if not repeats:
+        return ""
+    return f"the page itself shows £{repeats[0]:,.2f}"
