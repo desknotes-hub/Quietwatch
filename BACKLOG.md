@@ -26,10 +26,14 @@ defect that gets shipped again.
       lost their apostrophes to the entity bug fixed in NOTES §49. Fix = a clean demo account seeded from real
       pages, and keep the messy history on a separate account for internal testing. Deleting it from the demo
       is not the fix: the record would lie.
-- [ ] **2026-12-27 · Admin test rows are visible to the client.** The Bramble requests list contains
-      "Test 123 :)" and "Test from admin while looking as the client". Fix = either a `visible_to_client` flag
-      or an operator-only marker on requests raised while impersonating, and a rule that demo data is created
-      on the demo account only.
+- [x] **2026-12-27 · Admin test rows are visible to the client (done).** `requests.visible_to_client`:
+      a request raised by the operator while looking as a client is stored with 0 and is filtered out of the
+      client's Requests page, the dashboard count, `/search` and `/numbers`; the operator sees it in the All
+      clients queue marked "internal, hidden from client" and it is left out of `/admin/today`'s classify
+      list. The two live Bramble rows ("Test 123 :)", "Test from admin while looking as the client") were
+      flagged by `asked_by`, not deleted, so the record stays. What is not done is the second half of the
+      fix as written: a rule that new demo/test data goes on the demo account only. That is a habit, not
+      something the code can enforce; it is recorded here so the next session does not remake the row.
 - [x] **2026-12-27 · Two brief pages (decided: stay separate, cross-linked both ways).** `/brief` is live and
       can differ from what was sent; `/digest?day=` is the dated record of the 07:30 text. Merging them would
       put a live view and an immutable one on the same page and make "what we said that morning" unfalsifiable,

@@ -804,6 +804,14 @@ check("back to all clients", s == 200, str(s))
 s, b, _ = req(op2, "/admin")
 check("the request shows in the operator queue", s == 200 and "operator, as" in b, str(s))
 check("and is attributed to the operator, not the client", "raised while testing as the client" in b.lower(), "")
+check("and is marked internal so it is not mistaken for a client request",
+      "internal, hidden from client" in b, "")
+s, b, _ = req(op, "/requests")
+check("a request raised by the operator while looking as the client is hidden from the client",
+      s == 200 and "raised while testing as the client" not in b.lower(), str(s)[:120])
+s, b, _ = req(op2, "/admin/today")
+check("and is not in the operator's classify list either",
+      s == 200 and "raised while testing as the client" not in b.lower(), "")
 
 # ---- the setup wizard: a client and its owner account without a shell
 s, b, _ = req(op2, "/admin/client/new")

@@ -1336,3 +1336,15 @@ shortcut around that. A reasonable next probe for common products would be the h
     * two test messages sit in #clients now (the wiring check and that "hello"); a webhook cannot delete
       its own history through the API, so they are Jonas's to remove.
     * posts: new client, client request, watch first failing (or permanently), brief that needs a person.
+
+68. **A request raised while impersonating is not the client's request (2026-12-27).** Section 0 defect:
+    the Bramble demo's Requests page showed "Test 123 :)" and "Test from admin while looking as the
+    client". `requests.visible_to_client` (default 1) is set to 0 when `asked_by` is an operator
+    impersonation, and the filter is applied server-side wherever a client reads requests: view_requests,
+    the dashboard's open count, /search and /numbers. The operator still sees them in the All clients
+    queue with a tag saying they are internal, and /admin/today's "Requests to classify" skips them so
+    the screen only lists things a real person is waiting on.
+    * the two live rows were updated in place (`asked_by LIKE '%(operator, as %'`), not deleted: the
+      record keeps them and the client no longer sees them.
+    * 3 new checks: internal marker in the admin queue, hidden from the client's /requests, not in
+      /admin/today. Suite green twice.

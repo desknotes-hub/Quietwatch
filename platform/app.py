@@ -130,6 +130,12 @@ def ensure_schema(con):
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
                    UNIQUE (client_id, name))""")
+    # a request raised by the operator while looking as a client is a test of the flow, not something
+    # the client asked for; it is kept on the record but hidden from their pages (item 0, 2026-12-27)
+    rcols = {r[1] for r in con.execute("PRAGMA table_info(requests)")}
+    if "visible_to_client" not in rcols:
+        con.execute("ALTER TABLE requests ADD COLUMN visible_to_client INTEGER NOT NULL DEFAULT 1")
+        con.commit()
     scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
     for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
                       ("last_error", "TEXT"), ("error_kind", "TEXT"),
@@ -613,8 +619,8 @@ def view_dashboard(con, u):
     n_sent = con.execute("SELECT COUNT(*) c FROM events WHERE client_id = ? AND sent = 1", (cid,)).fetchone()["c"]
     n_held = con.execute("SELECT COUNT(*) c FROM events WHERE client_id = ? AND sent = 0", (cid,)).fetchone()["c"]
     n_ev = n_sent + n_held
-    open_req = con.execute("SELECT COUNT(*) c FROM requests WHERE client_id = ? AND status IN ('new','quoted','accepted')",
-                           (cid,)).fetchone()["c"]
+    open_req = con.execute("SELECT COUNT(*) c FROM requests WHERE client_id = ? AND visible_to_client = 1 "
+                           "AND status IN ('new','quoted','accepted')", (cid,)).fetchone()["c"]
     last = max((s["last_sweep"] or "" for s in srcs), default="")
     fastest = min((s["interval_min"] or 60 for s in srcs), default=60)
 
@@ -1117,7 +1123,8 @@ def view_search(con, u, qs):
                                 OR e.note LIKE ? OR e.url LIKE ? OR s.sid LIKE ?) {ev_base}
                          ORDER BY e.detected_at DESC LIMIT 40""", [like] * 7 + ev_args).fetchall()
     reqs = con.execute(f"""SELECT * FROM requests WHERE (body LIKE ? OR resolution LIKE ? OR asked_by LIKE ?)
-                           {base} ORDER BY asked_at DESC LIMIT 20""", [like] * 3 + args).fetchall()
+                           {base}{" AND visible_to_client = 1" if cid else ""}
+                           ORDER BY asked_at DESC LIMIT 20""", [like] * 3 + args).fetchall()
     notes = con.execute(f"""SELECT * FROM client_notes WHERE body LIKE ? {base}
                             ORDER BY at DESC LIMIT 20""", [like] + args).fetchall()
     total = len(ev) + len(reqs) + len(notes)
@@ -1187,11 +1194,12 @@ def view_numbers(con, u, qs):
                  f'<td>{st["s"]}</td><td>{st["c"] - st["s"]}</td><td>{rate}</td><td>{share}</td>'
                  f'<td>{esc(last)}</td></tr>')
 
+    rbase = base + (" AND visible_to_client = 1" if cid else "")
     req = con.execute(f"""SELECT COUNT(*) c, SUM(CASE WHEN status IN ('new','quoted','accepted') THEN 1 ELSE 0 END) o
-                          FROM requests WHERE {base}""", args).fetchone()
+                          FROM requests WHERE {rbase}""", args).fetchone()
     closed = [datetime.fromisoformat(r["closed_at"]) - datetime.fromisoformat(r["asked_at"])
               for r in con.execute(f"""SELECT asked_at, closed_at FROM requests
-                                       WHERE {base} AND closed_at IS NOT NULL""", args) if r["closed_at"]]
+                                       WHERE {rbase} AND closed_at IS NOT NULL""", args) if r["closed_at"]]
     median = "—"
     if closed:
         secs = sorted(d.total_seconds() for d in closed)
@@ -1587,7 +1595,8 @@ add it and show you what we found.</p>
 
 def view_requests(con, u, msg="", err="", draft=""):
     cid = cid_of(u)
-    rows = con.execute("SELECT * FROM requests WHERE client_id = ? ORDER BY asked_at DESC", (cid,)).fetchall()
+    rows = con.execute("SELECT * FROM requests WHERE client_id = ? AND visible_to_client = 1 "
+                       "ORDER BY asked_at DESC", (cid,)).fetchall()
     open_statuses = ("new", "quoted", "accepted")
     open_rows = [r for r in rows if r["status"] in open_statuses]
     done_rows = [r for r in rows if r["status"] not in open_statuses]
@@ -1921,6 +1930,9 @@ def view_admin_today(con, u):
             stale.append(r)
     reqs = con.execute("""SELECT r.*, c.slug FROM requests r JOIN clients c ON c.id = r.client_id
                           WHERE r.status = 'new' ORDER BY r.asked_at""").fetchall()
+    # a request raised by us while looking as the client is not one the client asked for: keep it out of
+    # "Requests to classify" so the operator screen only shows things a real person is waiting on
+    reqs = [r for r in reqs if (r["visible_to_client"] if "visible_to_client" in r.keys() else 1)]
     unread = con.execute("""SELECT d.day, c.slug, c.name FROM digests d JOIN clients c ON c.id = d.client_id
                             WHERE d.opened_at IS NULL AND d.day <= date('now', '-2 day')
                             ORDER BY d.day""").fetchall()
@@ -2156,7 +2168,9 @@ def view_admin(con, u):
         ("by", "Raised by", lambda r: esc(r["asked_by"] or "client")),
         ("body", "Request", lambda r: esc(r["body"][:90])),
         ("level", "Level", lambda r: esc(r["level"] or "—")),
-        ("status", "Status", lambda r: esc(r["status"])),
+        ("status", "Status", lambda r: esc(r["status"])
+         + (' <span class="tag">internal, hidden from client</span>'
+            if "visible_to_client" in r.keys() and not r["visible_to_client"] else "")),
         ("act", "", lambda r: f'''<form method=post action="/admin/request" style="display:flex;gap:.3rem;margin:0">
 <input type=hidden name=csrf value="{u['csrf']}"><input type=hidden name=id value="{r['id']}">
 <select name=level style="width:6rem"><option></option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select>
@@ -2475,8 +2489,9 @@ class App(BaseHTTPRequestHandler):
                         draft=body))
                 asked_by = (f'{u["username"]} (operator, as {u["view_slug"]})' if u["view_as"]
                             else u["username"])
-                con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body)
-                               VALUES (?,?,?,?)""", (cid_of(u), now(), asked_by, body[:4000]))
+                con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body, visible_to_client)
+                               VALUES (?,?,?,?,?)""", (cid_of(u), now(), asked_by, body[:4000],
+                                                        0 if u["view_as"] else 1))
                 con.commit()
                 _crow = con.execute("SELECT slug FROM clients WHERE id = ?", (cid_of(u),)).fetchone()
                 _notify.send(f"request from {_crow['slug'] if _crow else 'a client'}: {body[:160]}")
