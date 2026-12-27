@@ -1628,3 +1628,17 @@ check("and every client route has an isolation case", not _unguarded, _unguarded
 print()
 print(f"{len(fails)} failed" if fails else "all checks passed")
 sys.exit(1 if fails else 0)
+
+# ---- the prefilter must not lose a match it used to make
+_cands_pref = [{"title": "Westland Farmyard Manure 50L", "url": "https://pf.test/1"},
+               {"title": "Bark Nuggets 60L", "url": "https://pf.test/2"},
+               {"title": "Cement 25kg", "url": "https://pf.test/3"}]
+check("a numeric token still decides on its own after the prefilter",
+      _mt.best("Westland Farmyard Manure 50L", _cands_pref)[0]["url"] == "https://pf.test/1", "")
+check("a code match survives when no words are shared",
+      _mt.best("Something Else Entirely", _cands_pref, code="Cement")[0]["url"] == "https://pf.test/3", "")
+check("a product the catalogue cannot place is still not placed",
+      _mt.best("Rose feed 1kg", _cands_pref)[0] is None, _mt.best("Rose feed 1kg", _cands_pref))
+check("the same title scored twice answers the same",
+      _mt.score("Bark Nuggets 60L", "Bark Nuggets 60L") == 1.0 and
+      _mt.score("Bark Nuggets 60L", "Bark Nuggets 40L") is None, "")

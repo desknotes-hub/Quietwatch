@@ -1914,3 +1914,23 @@ a number with a caveat.
   £1,328 for that variant.
 * Suite: one new check (a flat single-price page asked for a size returns the price with the caveat), both
   runs exit 0. Live: the Nike Air Force 1 watch now reads £110.00 with the caveat and no note outstanding.
+
+## 95. Matching at 500 products, 37x cheaper without changing an answer (2026-12-28)
+
+NOTES §86 measured 57.7 s to match 500 products against one 10,862-title catalogue, and ten target sites a
+week would have made that ten minutes of CPU. Two changes, neither of which alters a score:
+
+* `matching._tok` caches tokenisation with `functools.lru_cache`. The same catalogue title was being
+  re-tokenised once per product: 5.4 million regex passes for one site. `tokens()` hands back copies, so a
+  caller that mutates its result cannot poison the cache.
+* `best()` skips a candidate before scoring it when it shares **no word** with the product and the product's
+  code is not in its title. That is safe by construction: the score is the share of the product's own words
+  found in the title, so a title with none of them scores 0, and the only other way to clear 0.4 is the
+  exact-code rule, which is checked in the prefilter too.
+* Measured with the new `tools/bench_match.py` (synthetic catalogue, because a bench that needs the network
+  stops being run): 500 products x 10,862 titles, **87.5 s -> 2.4 s, 37x**, 16.1 us per pair down to 0.44 us,
+  and the same number of products placed. The 87.5 s reproduction clears the cache per pair, which is what
+  the old code did.
+* Suite: four checks that the prefilter cannot lose a match (numeric token decisive, code match without a
+  shared word, an unplaceable product still unplaced, and a title scored twice answers the same), both runs
+  exit 0.

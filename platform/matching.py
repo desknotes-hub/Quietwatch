@@ -13,6 +13,7 @@ Nothing is accepted on a score alone: a candidate at or above the threshold is a
 confirms once (platform /grid), and below it the row is recorded not found and retried on the weekly
 refresh. Never guessed.
 """
+import functools
 import re
 
 STOP = {"the", "a", "an", "and", "with", "of", "for", "in", "to", "on", "by", "at", "or", "from",
@@ -31,10 +32,10 @@ def _num(v):
     return v.lstrip("0") or "0"
 
 
-def tokens(text):
-    """(words, numbers) for a product name or a candidate title.
-
-    Numbers are glued to their unit ('40l'), and a bare number is kept too so a pack count still counts."""
+@functools.lru_cache(maxsize=200000)
+def _tok(text):
+    """frozensets, cached: the same catalogue title is scored against every product in the list, and at
+    500 products x 10,862 titles that was 5.4 million re-tokenisations for one week's discovery (NOTES §95)."""
     t = (text or "").lower()
     nums = set()
     for m in _SIZE.finditer(t):
@@ -47,13 +48,26 @@ def tokens(text):
         if not w or len(w) < 2 or w in STOP or w.isdigit():
             continue
         words.add(w)
-    return words, nums
+    return frozenset(words), frozenset(nums)
+
+
+def tokens(text):
+    """(words, numbers) for a product name or a candidate title.
+
+    Numbers are glued to their unit ('40l'), and a bare number is kept too so a pack count still counts.
+    Copies of the cached frozensets, so a caller that mutates its result cannot poison the cache."""
+    w, n = _tok(text)
+    return set(w), set(n)
 
 
 def score(product_name, candidate_title, code=None):
     """0..1, or None when the numeric tokens rule the candidate out."""
-    pw, pn = tokens(product_name)
-    cw, cn = tokens(candidate_title)
+    return _score(_tok(product_name), _tok(candidate_title), candidate_title, code)
+
+
+def _score(ptok, ctok, candidate_title, code=None):
+    pw, pn = ptok
+    cw, cn = ctok
     if pn and not pn.issubset(cn):
         return None
     title_l = (candidate_title or "").lower()
@@ -70,9 +84,19 @@ def best(product_name, candidates, code=None, threshold=0.8):
 
     `candidates` are dicts with at least title and url. A suggestion is the top candidate when it clears
     the threshold; alternatives are the next two distinct titles, for a person to pick from."""
+    ptok = _tok(product_name)
+    pw, pn = ptok
+    c = (code or "").strip().lower()
     scored = []
     for cand in candidates:
-        s = score(product_name, cand.get("title", ""), code)
+        title = cand.get("title", "")
+        ctok = _tok(title)
+        # a cheap way past most of the catalogue before any scoring: the score is the share of the
+        # product's words found in the title, so a title sharing none of them can only win on the code.
+        # Without this every product still tokenised (and scored) every title on the site.
+        if pw and not (ctok[0] & pw) and not (c and len(c) >= 3 and c in (title or "").lower()):
+            continue
+        s = _score(ptok, ctok, title, code)
         if s and s >= 0.4:
             scored.append((s, cand))
     scored.sort(key=lambda x: (-x[0], len(x[1].get("title", ""))))

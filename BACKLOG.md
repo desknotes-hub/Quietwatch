@@ -58,10 +58,11 @@ defect that gets shipped again.
       full price is not read as a rival's choice. Live on six Perrywood lines the same evening. Still open in
       spirit: the history page does not yet draw the promo window, only the date on each reading.
 
-- [ ] **2026-12-27 · At 500+ products, two things will bite before the grid does.** Measured in NOTES §86.
-      (a) Matching is 57.7 s for 500 products x one 10,862-candidate catalogue, so ten sites is ten minutes
-      of CPU a week: fine on cron, but it should score against a word index (candidates that share a rare
-      token first) rather than every pair. (b) Politeness is serial only: the sweeper already waits 5 s
+- [ ] **2026-12-27 · At 500+ products, one thing left will bite before the grid does.** Measured in
+      NOTES §86. (a) **fixed 2026-12-28, NOTES §95:** matching was 57.7 s for 500 products x one
+      10,862-candidate catalogue; tokens are now cached and a title sharing no word with the product is
+      skipped before it is scored, measured 87.5 s -> 2.4 s (37x) in `tools/bench_match.py` with the same
+      products placed. (b) Politeness is serial only: the sweeper already waits 5 s
       between two reads on the same host (`HOST_SPACING_S`), which holds for one pass, but it serialises the
       whole run, so 2,000 watches on a 60-minute interval is a single-threaded walk of an hour rather than
       33 fetches a minute. **Fixed means** (a) a token prefilter in `matching.best` with the same
