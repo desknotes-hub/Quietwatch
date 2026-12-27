@@ -9,6 +9,15 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [ ] **2026-12-27 · At 500+ products, two things will bite before the grid does.** Measured in NOTES §86.
+      (a) Matching is 57.7 s for 500 products x one 10,862-candidate catalogue, so ten sites is ten minutes
+      of CPU a week: fine on cron, but it should score against a word index (candidates that share a rare
+      token first) rather than every pair. (b) There is no per-host pacing in the sweeper: 2,000 watches on
+      a 60-minute interval is ~33 fetches a minute across however few hosts those watches sit on, which one
+      site will treat as abuse. **Fixed means** (a) a token prefilter in `matching.best` with the same
+      results, and (b) a per-host concurrency/spacing limit read from the host, with the interval suggestion
+      in the UI scaled to how many watches that host already has.
+
 - [x] **2026-12-27 · Discovery can suggest a URL that no longer exists (fixed the same day).** Squires
       Garden Centres' sitemap still lists `plant_finder/<plant>/` pages, but they 301 to the homepage.
       **Fixed:** `discover.verify_url` fetches each suggested URL before it is offered: 200 at its own
