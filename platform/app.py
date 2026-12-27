@@ -117,12 +117,21 @@ def ensure_schema(con):
                    kind TEXT NOT NULL, ref TEXT NOT NULL, token TEXT NOT NULL UNIQUE,
                    created_by TEXT, created TEXT NOT NULL, expires_at TEXT NOT NULL,
                    opened INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0)""")
+    # one row per price MOVEMENT, not per sweep: a product that sits at 12.50 for a month is one row,
+    # and the table stays small enough to keep in the same file as everything else. The first reading
+    # is stored too, so "we have a price" and "it changed" are both answerable.
+    con.execute("""CREATE TABLE IF NOT EXISTS prices (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+                   at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
+    con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
     con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
                    UNIQUE (client_id, name))""")
     scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
-    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("last_error", "TEXT"), ("error_kind", "TEXT"),
+    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
+                      ("last_error", "TEXT"), ("error_kind", "TEXT"),
                       ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
                       ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0")):
         if col not in scols:
@@ -156,7 +165,8 @@ def check_pw(pw, salt, expected):
 # ---------------------------------------------------------------- html shell
 
 NAV = [("/", "Overview"), ("/brief", "Brief"), ("/events", "Changes"), ("/sources", "Watches"),
-       ("/numbers", "Numbers"), ("/requests", "Requests"), ("/team", "Team"), ("/docs", "Your data")]
+       ("/prices", "Prices"), ("/numbers", "Numbers"), ("/requests", "Requests"), ("/team", "Team"),
+       ("/docs", "Your data")]
 
 
 def asset_version(name):
@@ -306,6 +316,15 @@ def view_login(err=""):
 </form>
 <p class="hint">Lost your passphrase? Ask us and we will set a new one. There is no reset email, on purpose.</p>"""
     return page("Sign in", body, nav=False)
+
+
+def fmt_price(v):
+    """A price as a person writes it: 12.50, 1,299.00, 0.1385 for the sub-pound ones."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return ""
+    return f"{v:,.2f}" if v >= 1 else f"{v:.4f}"
 
 
 def human_when(iso):
@@ -1375,10 +1394,63 @@ def client_max_sources(con, cid):
     return 25
 
 
+def view_prices(con, u):
+    """The price grid: one row per watch that tracks a price, its current figure and last move.
+
+    Item 1's first slice: the sweeper writes one row per movement into `prices` and this reads the
+    newest two per watch. Client-filtered server-side unless the operator has no client selected,
+    which is the same branch every other list uses."""
+    cid = cid_of(u)
+    base, args = ("s.client_id = ?", [cid]) if cid else ("1=1", [])
+    rows = con.execute(f"""SELECT s.id, s.sid, s.client_id, s.url, s.price_rule,
+                                  (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS cur,
+                                  (SELECT at FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS at,
+                                  (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1 OFFSET 1) AS prev,
+                                  (SELECT COUNT(*) FROM prices p WHERE p.source_id = s.id) AS moves
+                           FROM sources s WHERE {base} AND s.active = 1
+                           ORDER BY s.sid""", args).fetchall()
+    tracked = [r for r in rows if r["cur"] is not None]
+    untracked = [r for r in rows if r["cur"] is None]
+    body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
+            f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} tracking a price. '
+            f'Each figure is the last number the page showed, and the time is when it last moved.</p></div>'
+            f'<div class="badges"><span class="pill">{len(tracked)} tracked</span></div></section>')
+    if tracked:
+        trs = ""
+        for r in tracked:
+            delta, cls = "", ""
+            if r["prev"]:
+                pct = 100 * (r["cur"] / r["prev"] - 1) if r["prev"] else 0
+                cls = "up" if pct > 0 else "down" if pct < 0 else ""
+                delta = f'{pct:+.1f}%'
+            trs += (f'<tr><td><b>{esc(r["sid"])}</b></td>'
+                    f'<td>{fmt_price(r["cur"])}</td>'
+                    f'<td class="{cls}">{delta or "—"}</td>'
+                    f'<td>{fmt_price(r["prev"]) if r["prev"] else "—"}</td>'
+                    f'<td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
+                    f'<td>{r["moves"]}</td></tr>')
+        body += ('<table class="summary"><thead><tr><th>Watch</th><th>Now</th><th>Moved</th><th>Before</th>'
+                 '<th>Last move</th><th>Moves</th></tr></thead><tbody>' + trs + "</tbody></table>")
+    else:
+        body += ('<p class="empty">No watch tracks a price yet. On <a href="/sources">Watches</a>, give one a '
+                 'price pattern and the sweeper starts recording the number.</p>')
+    if untracked:
+        body += (f'<p class="hintline">{len(untracked)} other watch{"" if len(untracked) == 1 else "es"} do not '
+                 f'track a price. <a href="/sources">Set a price pattern</a> on one to add it here.</p>')
+    return page("Prices", body, u)
+
+
 def view_sources(con, u, notice="", err="", suggest=None):
     cid = cid_of(u)
     rows = con.execute("SELECT * FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall()
     states = {r["id"]: watch_state(r) for r in rows}
+    # the newest two readings per watch: the price and what it was before, for the delta
+    pxs = {}
+    for r in rows:
+        two = con.execute("SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 2",
+                          (r["id"],)).fetchall()
+        if two:
+            pxs[r["id"]] = two
     bad = [r for r in rows if states[r["id"]] != "ok"]
     good = [r for r in rows if states[r["id"]] == "ok"]
 
@@ -1445,12 +1517,30 @@ not a rebuild.</p></div><div class="badges">
                                   f'<input type=hidden name=sid value="{esc(r["sid"])}">'
                                   f'<button class="small" name=days value="7">Pause for a week</button>'
                                   f'<button class="small" name=days value="1">a day</button></form>')
+            price_html, price_form = "", ""
+            if pxs.get(r["id"]):
+                cur = pxs[r["id"]][0]
+                prev = pxs[r["id"]][1] if len(pxs[r["id"]]) > 1 else None
+                delta = ""
+                if prev and prev["value"]:
+                    delta = f' <span class="mut">({100 * (cur["value"] / prev["value"] - 1):+.1f}%)</span>'
+                price_html = (f'<p class="kv"><span>Price</span><b>{fmt_price(cur["value"])}</b>{delta}'
+                              f'<span class="mut"> · {(cur["at"] or "").replace("T", " ")[:16]}</span></p>')
+            price_form = (f'<form method=post action=/watch/price class="inline">'
+                          f'<input type=hidden name=csrf value="{u['csrf']}">'
+                          f'<input type=hidden name=sid value="{esc(r["sid"])}">'
+                          f'<input name=rule value="{esc(r["price_rule"] or "")}" maxlength=200 '
+                          f'placeholder="regex for the price, group 1 is the number" '
+                          f'aria-label="price pattern for {esc(r["sid"])}">'
+                          f'<button class="small">Track price</button></form>')
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
 <header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
 <p class="url"><a href="{esc(r["url"])}" rel="noopener">{esc(r["url"])}</a></p>
 <p class="kv"><span>Keep</span><code>{esc(r["keep_rule"] or ".")}</code></p>
 <p class="kv"><span>Drop</span><code>{esc(r["drop_rule"] or "—")}</code></p>
+{price_html}
+{price_form}
 {f'<p class="why">{esc(r["note"])}</p>' if r["note"] else ""}
 <p class="kv"><span>Last checked</span><b>{esc((r["last_sweep"] or "never").replace("T", " ")[:16])}</b></p>
 {problem}
@@ -2223,6 +2313,8 @@ class App(BaseHTTPRequestHandler):
                 return self.send(200, view_search(con, u, qs))
             if path == "/digest":
                 return self.send(200, view_digest(con, u, qs))
+            if path == "/prices":
+                return self.send(200, view_prices(con, u))
             if path == "/numbers":
                 return self.send(200, view_numbers(con, u, qs))
             if path == "/snapshot":
@@ -2579,6 +2671,24 @@ class App(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send(200, view_sources(con, u, notice=f"{sid} now only reports lines containing "
                                                f"“{word}”."))
+            if path == "/watch/price":
+                cid = cid_of(u)
+                sid = (f.get("sid") or "").strip()
+                rule = (f.get("rule") or "").strip()[:200]
+                row = con.execute("SELECT * FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, sid)).fetchone()
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such watch</h1>", u))
+                if rule:
+                    try:
+                        re.compile(rule)
+                    except re.error as e:
+                        return self.send(400, view_sources(con, u, err=f"that price pattern does not "
+                                                                       f"compile: {e}"))
+                con.execute("UPDATE sources SET price_rule = ? WHERE id = ?", (rule or None, row["id"]))
+                con.commit()
+                return self.send(200, view_sources(con, u, notice=(
+                    f"{sid}: tracking the price" if rule else f"{sid}: price tracking off")))
             if path == "/share/new":
                 cid = cid_of(u)
                 try:

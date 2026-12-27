@@ -80,12 +80,19 @@ def ensure_columns(con):
     if "last_lines" not in cols:
         con.execute("ALTER TABLE sources ADD COLUMN last_lines TEXT")
         con.commit()
-    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("last_error", "TEXT"),
+    for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
+                      ("last_error", "TEXT"),
                       ("error_kind", "TEXT"), ("error_count", "INTEGER NOT NULL DEFAULT 0"),
                       ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT")):
         if col not in cols:
             con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
             con.commit()
+    con.execute("""CREATE TABLE IF NOT EXISTS prices (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+                   at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
+    con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
+    con.commit()
     ecols = {r["name"] for r in con.execute("PRAGMA table_info(events)")}
     if "links" not in ecols:
         con.execute("ALTER TABLE events ADD COLUMN links TEXT NOT NULL DEFAULT '{}'")
@@ -408,7 +415,28 @@ def links_for(lines, links):
 # the labeller lives in platform/tagging.py, shared with the platform and the brief: one definition of
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
-from tagging import flags_for as tags_for  # noqa: E402
+from tagging import flags_for as tags_for, extract_price  # noqa: E402
+
+
+def record_price(con, r, lines):
+    """One row per price MOVEMENT, from the lines just read (item 1, first slice).
+
+    A watch with no price_rule is not touched; one with a rule (or, with no rule, the first currency
+    amount on the page) gets a row only when the number differs from the last one stored, so the table
+    holds a history of moves rather than a row every ten minutes. The first reading is stored too.
+    """
+    rule = (r["price_rule"] if "price_rule" in r.keys() else None) or ""
+    found = extract_price(lines, rule or None)
+    if not found:
+        return
+    value, line = found
+    last = con.execute("SELECT value FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 1",
+                       (r["id"],)).fetchone()
+    if last and abs(float(last["value"]) - value) < 1e-9:
+        return
+    con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
+                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value, (line or "")[:200]))
+    con.commit()
 
 
 def digest(lines):
@@ -594,6 +622,12 @@ def sweep_one(con, r, dry=False):
         return record_failure(con, r, e, dry)
     except Exception as e:
         return record_failure(con, r, FetchError("unknown", f"{e.__class__.__name__}: {str(e)[:120]}", 1), dry)
+
+    if not dry:
+        try:
+            record_price(con, r, lines)
+        except Exception as e:
+            log(f'{sid}: price not recorded ({e})')   # a price is a bonus, never the reason a sweep fails
 
     h = digest(lines)
     prev_lines = []

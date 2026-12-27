@@ -71,3 +71,41 @@ def words(kind, n):
              "date": ("dated line", "dated lines")}
     one, many = names.get(kind, (kind, kind + "s"))
     return f"{n} {one if n == 1 else many}"
+
+
+# ---------------------------------------------------------------- price of a line (item 1, first slice)
+
+PRICE_TAKE = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
+
+
+def extract_price(lines, rule=None):
+    """The first price in a page's lines, as (value, line), or None.
+
+    A watch can give its own `price_rule` regex (group 1 is the number) because a page that prints three
+    prices needs to say which one is the product's. Without a rule, the first line with a currency
+    amount is taken, which is right for a product page and wrong for a range listing: the reason the
+    rule exists. The number is parsed here and stored as a float, never as the text.
+    """
+    rx = None
+    if rule:
+        try:
+            rx = re.compile(rule, re.I)
+        except re.error:
+            rx = None
+    for line in lines:
+        if rx is not None:
+            m = rx.search(line)
+            if not m:
+                continue
+            raw = m.group(1) if m.groups() else m.group(0)
+            raw = re.sub(r"[^\d.,]", "", raw).replace(",", "")
+        else:
+            m = PRICE_TAKE.search(line)
+            if not m:
+                continue
+            raw = m.group(1).replace(",", "")
+        try:
+            return float(raw), line
+        except (TypeError, ValueError):
+            continue
+    return None

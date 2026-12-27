@@ -307,7 +307,8 @@ ISO_GETS = (("/digest?day=2026-12-22", "second-co private morning brief"),
             ("/requests", "second-co private request"),
             ("/docs", "tok2"),
             # your own account page names the signed-in user, so it must never name the other client
-            ("/account", "second-co"))
+            ("/account", "second-co"),
+            ("/prices", "second-co price watch"))
 for route, expect in ISO_GETS:
     _s, _b, _ = req(op, route)
     check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
@@ -320,6 +321,10 @@ _foreign_ev = con.execute("""INSERT INTO events (client_id, detected_at, url, ad
                            VALUES (?, '2026-12-22T10:00:00+00:00', 'https://example.invalid/z',
                                    '[\"a line only second-co should see\"]', '[]', 1, 'isolation probe')""",
                           (cid2,)).lastrowid
+con.commit()
+_src2p = con.execute("SELECT id FROM sources WHERE id=?", (_src2,)).fetchone()["id"]
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
+            (cid2, _src2p, "2026-12-22T09:00:00+00:00", 99.5, "second-co price watch £99.50"))
 con.commit()
 _s, _b, _ = req(op, "/event/note", {"csrf": _c, "id": str(_foreign_ev), "note": "planted"})
 check("isolation: a note cannot be written on another client's change", _s in (403, 404) and
@@ -621,6 +626,41 @@ con.execute("DELETE FROM digests WHERE client_id=? AND day='1999-01-04'", (_ph,)
 con.execute("DELETE FROM events WHERE why IN ('e2e price fixture', 'e2e deadline fixture')")
 con.commit()
 
+# ---- item 1, first slice: a watch can track a price, and /prices is the grid
+import importlib.util as _ilu3
+_tg3_spec = _ilu3.spec_from_file_location(
+    "qw_tagging3", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "platform", "tagging.py"))
+_tg3 = _ilu3.module_from_spec(_tg3_spec)
+_tg3_spec.loader.exec_module(_tg3)
+check("a price is taken from a currency line", _tg3.extract_price(["Sale", "Now £12.50 incl VAT"])[0] == 12.5, "")
+check("a price rule picks the right number on a range page",
+      _tg3.extract_price(["£9.00", "£12.50"], r"now £([\d.]+)") is None, "")
+check("and a rule whose line is there wins",
+      _tg3.extract_price(["£9.00", "Now £12.50"], r"now £([\d.]+)")[0] == 12.5, "")
+check("a page with no price gives nothing", _tg3.extract_price(["nothing here"]) is None, "")
+_cp = csrf(req(op, "/sources")[1])
+_s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "uk-consultations", "rule": r"£([\d.]+)"})
+check("a price pattern can be set on a watch by its client",
+      _s == 200 and con.execute("SELECT price_rule FROM sources WHERE sid='uk-consultations'")
+      .fetchone()["price_rule"] == r"£([\d.]+)", _s)
+_s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "split-demo", "rule": "(["})
+check("a pattern that does not compile is refused in words", _s == 400 and "compile" in _b, _s)
+_s, _b, _ = req(op, "/watch/price", {"csrf": csrf(req(op, "/sources")[1]),
+                                     "sid": "second-co-secret-watch", "rule": "x"})
+check("isolation: another client's watch cannot be given a price rule", _s == 404, _s)
+_s, _b, _ = req(op, "/prices")
+check("/prices answers 200 and shows the tracked watch", _s == 200 and "What it costs today" in _b, _s)
+check("isolation: /prices shows nothing of the other client", "second-co price watch" not in _b, "")
+_s, _b, _ = req(op, "/watch/price", {"csrf": csrf(req(op, "/sources")[1]),
+                                     "sid": "uk-consultations", "rule": ""})
+check("an empty pattern turns price tracking off",
+      con.execute("SELECT price_rule FROM sources WHERE sid='uk-consultations'").fetchone()["price_rule"] is None, "")
+con.execute("UPDATE sources SET price_rule = NULL WHERE sid = 'uk-consultations'")
+con.commit()
+con.execute("DELETE FROM prices WHERE client_id=?", (cid2,))
+con.commit()
+
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
 check("/numbers answers 200", s == 200 and "What the watches are doing" in b, str(s))
@@ -878,6 +918,7 @@ _routes = set()
 for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
     _routes.update(re.findall(r'"([^"]+)"', _m.group(0)))
 ROUTE_SCOPE = {
+    "/prices": "client", "/watch/price": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -893,7 +934,7 @@ ROUTE_SCOPE = {
 }
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
-                      "/share/new",
+                      "/share/new", "/watch/price",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))
