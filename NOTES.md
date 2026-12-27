@@ -1934,3 +1934,10 @@ week would have made that ten minutes of CPU. Two changes, neither of which alte
 * Suite: four checks that the prefilter cannot lose a match (numeric token decisive, code match without a
   shared word, an unplaceable product still unplaced, and a title scored twice answers the same), both runs
   exit 0.
+
+Checked on real data the same evening, because a synthetic bench proves speed and not correctness: the live
+Thompson-Morgan catalogue (10,862 real titles) scored against the 27 products on kent-garden-demo, old code
+and new, gave **0 differences** in what was placed (1 suggestion either way) in 0.24 s against 0.37 s. The
+gap is smaller there than in the bench because the old code now shares the token cache; without it, that is
+where the 37x comes from. A full discovery run for that site (catalogue + 30 search fallbacks) took 1m24s
+wall and 16.8 s of CPU.

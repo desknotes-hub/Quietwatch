@@ -45,10 +45,13 @@ defect that gets shipped again.
       the page's own visible text and, when the page repeats a figure and it is not ours, stores the reading
       with "(check this: the page itself shows £x, not this figure)" and suppresses the alert. Measured on
       14 real product pages: 0 false flags.
-      **Still open:** the check cannot see a JS-rendered price at all, and that is exactly the Tower London
-      page (its visible text has no product amount), so that particular £1,328 would still go in unmarked.
-      Fixed means reading the rendered price element (the add-to-basket block) rather than the page's text
-      lines, on the watches whose page renders its price after load.
+      **Still open, and smaller than it looked:** the check cannot see a JS-rendered price at all, so the
+      Tower London page (visible text has no product amount) goes in unmarked. Checked further on 2026-12-28:
+      that page's own script data says `"price":132800` in 45 places, consistently, so there is no second
+      representation on the page to disagree with - the £1,328 is simply what the shop publishes. Detecting it
+      needs a rival shop (the cross-shop flag, which needs two) or someone who knows the product. Fixed means
+      reading the rendered add-to-basket element on the watches whose page renders its price after load, which
+      widens the check to more pages but cannot settle this one.
 
 - [x] **2026-12-27 · A promotional price is stored like any other price (fixed the same day).** Found
       during coverage work: five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why
