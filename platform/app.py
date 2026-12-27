@@ -39,6 +39,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # the one place a line is given a kind; the sweeper writes the same labels at capture time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tagging import tag_line, flags_for, count_kinds, words, KINDS  # noqa: E402
+import notify as _notify  # noqa: E402  # the #clients channel; never raises, never in the repo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRODUCT = os.path.dirname(HERE)   # assets/ and fonts/ live beside platform/, shared with the public site
@@ -2477,6 +2478,8 @@ class App(BaseHTTPRequestHandler):
                 con.execute("""INSERT INTO requests (client_id, asked_at, asked_by, body)
                                VALUES (?,?,?,?)""", (cid_of(u), now(), asked_by, body[:4000]))
                 con.commit()
+                _crow = con.execute("SELECT slug FROM clients WHERE id = ?", (cid_of(u),)).fetchone()
+                _notify.send(f"request from {_crow['slug'] if _crow else 'a client'}: {body[:160]}")
                 return self.send(200, view_requests(con, u, "Request received. We classify it before starting."))
             if path == "/views/save":
                 cid = cid_of(u)
@@ -2839,6 +2842,9 @@ class App(BaseHTTPRequestHandler):
                                 (cid, wsid, wurl, wevery, wkeep, wdrop, now()))
                 con.commit()
                 base = "http://" + (self.headers.get("Host") or "localhost")
+                # #clients, item 9: a new client is a client-facing event. No passphrase, no token.
+                _notify.send(f"new client: {slug} ({name}), created by {u['username']}"
+                             + (f", first watch {wsid}" if (wsid and wurl) else ""))
                 return self.send(200, view_admin_client(con, u, cid, created={
                     "user": user, "pw": pw, "base": base.rstrip("/"),
                     "token": con.execute("SELECT api_token FROM clients WHERE id=?",

@@ -416,6 +416,7 @@ def links_for(lines, links):
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
 from tagging import flags_for as tags_for, extract_price  # noqa: E402
+import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 
 
 def record_price(con, r, lines):
@@ -593,6 +594,10 @@ def record_failure(con, r, e, dry=False):
     hours = min(24.0, max(e.retry_hours, e.retry_hours * (2 ** min(count - 1, 4))))
     until = (now() + timedelta(hours=hours if not e.permanent else 168)).isoformat(timespec="seconds")
     log(f'{sid}: {e.kind}: {e.detail} (retrying in {int(hours) if not e.permanent else 168}h)')
+    # tell #clients once, on the transition from working to not: a watch that has been failing for a
+    # week is already on the dashboard, and repeating it every sweep would make the channel noise.
+    if (count == 1 or e.permanent) and not dry:
+        _notify.send(f"{sid} cannot be read ({e.kind}): {e.detail[:120]}")
     if not dry:
         con.execute("""UPDATE sources SET last_attempt = ?, last_error = ?, error_kind = ?, error_count = ?,
                        paused_until = ? WHERE id = ?""",

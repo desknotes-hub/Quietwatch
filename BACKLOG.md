@@ -48,8 +48,8 @@ defect that gets shipped again.
       now" button. It runs the real sweeper for that one watch, not a probe, so the answer is the one the cron
       will give: first read and baseline, changed, nothing changed, or could not read it, plus the first six
       lines it read. A client is now known working before the handover sheet is copied.
-- [ ] **2026-12-27 · Onboarding says nothing about the Discord side.** No `clients` webhook ping when a client
-      is created or a first watch is swept. Small, and only matters once there is a second client. See item 9.
+- [x] **2026-12-27 · Onboarding says nothing about the Discord side (done).** `notify.send` on client create
+      and on a watch going from working to unreadable; see item 9. Four checks, offline in the suite.
 
 ## 1. Price watching at CSV scale (raised 2026-12-22)
 
@@ -186,13 +186,19 @@ current passphrase required, twelve characters minimum, typed twice, and every o
 when it changes. Owners still reset a member's from Team, and `seed.py --reset-user` still exists for the
 operator's own account. What is left of this item is nothing.
 
-## 9. A #clients Discord channel (small; Jonas 2026-12-26)
+## 9. A #clients Discord channel (shipped 2026-12-27)
 
-Jonas asked for this to be written down: a channel where client-facing events land, separate from the
-personal trading alerts. Natural contents: a watch that started failing, a change sent to a client, a
-request waiting to be quoted, a brief that went out. Same mechanism as the paper desk uses: a
-`clients_webhook` in ~/.config/goose/notify.json and a channel name resolved in one send helper, so no
-URL is ever hard-coded in the repo. Build it when there is a second client; with one demo it is noise.
+Jonas supplied the webhook on 2026-12-27 and asked for it to be built though there is no client yet.
+`platform/notify.py` is the one helper: channel name -> key in `~/.config/goose/notify.json`
+(`clients_webhook`), never a URL in the repo or the database, and it refuses any message containing a
+passphrase, password or token. Sending is best-effort: a failed post never fails the thing it reports on.
+Under `QW_PROBE_FAKE=1` (the suite) it posts nothing, and `selftest.sh` also points `QW_NOTIFY_JSON` at a
+path that does not exist, so a test run cannot reach the real channel.
+
+What posts to it now: a new client created (slug, name, who created it, first watch if any — no
+passphrase, no token); a request raised by a client; a watch that cannot be read, once, on the transition
+from working to failing (a permanent failure posts too, a watch failing for a week does not repeat); a
+morning brief that needs a person ("2 things need you today").
 
 ## Research, not code
 

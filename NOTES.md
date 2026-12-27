@@ -1323,3 +1323,16 @@ shortcut around that. A reasonable next probe for common products would be the h
     case that forced the opt-in: "£4.4 million government funding" now answers None rather than 4.40, and
     a page with two prices answers None rather than picking the first. The sweeper records either way, so a
     single-product page lands in `/prices` without anyone setting a pattern; a range listing still needs one.
+
+67. **The #clients channel (2026-12-27).** Item 9, built early because Jonas had the webhook and asked.
+    `platform/notify.py`: `clients` -> `clients_webhook` in ~/.config/goose/notify.json, no URL in code,
+    no credentials in messages (a message containing "passphrase", "password", "token=" or "qw_sid" is
+    refused before it is sent), and every failure swallowed: a notification must never fail the action it
+    reports on.
+    * the suite trap: the first test run posted a real message ("hello") to the channel, because
+      `QW_PROBE_FAKE=1` was set for the scratch server and not for the test process, and the check that
+      "send reports not-sent" is what caught it. `selftest.sh` now passes `QW_PROBE_FAKE=1` and a
+      nonexistent `QW_NOTIFY_JSON` to both, so nothing in a suite run can reach Discord.
+    * two test messages sit in #clients now (the wiring check and that "hello"); a webhook cannot delete
+      its own history through the API, so they are Jonas's to remove.
+    * posts: new client, client request, watch first failing (or permanently), brief that needs a person.

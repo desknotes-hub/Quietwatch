@@ -11,6 +11,7 @@ Run it against a scratch database, never the live one: it inserts a second clien
 import http.cookiejar
 import json
 import os
+import tempfile
 import re
 import sqlite3
 import sys
@@ -666,6 +667,30 @@ con.execute("UPDATE sources SET price_rule = NULL WHERE sid = 'uk-consultations'
 con.commit()
 con.execute("DELETE FROM prices WHERE client_id=?", (cid2,))
 con.commit()
+
+# ---- item 9: the #clients channel, one helper, no URL in the repo, quiet in the suite
+import importlib.util as _ilu4
+_nt_spec = _ilu4.spec_from_file_location(
+    "qw_notify", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "platform", "notify.py"))
+_nt = _ilu4.module_from_spec(_nt_spec)
+_nt_spec.loader.exec_module(_nt)
+check("the suite never reaches the real channel", _nt.webhook() is None, "")
+check("and send reports not-sent rather than raising", _nt.send("hello") is False, "")
+_tmpj = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+json.dump({"clients_webhook": "https://discord.com/api/webhooks/1/x"}, _tmpj)
+_tmpj.close()
+_old = os.environ.get("QW_NOTIFY_JSON")
+os.environ["QW_NOTIFY_JSON"] = _tmpj.name
+os.environ.pop("QW_PROBE_FAKE", None)
+check("a message with a passphrase in it is refused before it is sent",
+      _nt.send("the passphrase is hunter2") is False, "")
+os.environ["QW_PROBE_FAKE"] = "1"
+if _old is not None:
+    os.environ["QW_NOTIFY_JSON"] = _old
+else:
+    os.environ.pop("QW_NOTIFY_JSON", None)
+os.unlink(_tmpj.name)
 
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")

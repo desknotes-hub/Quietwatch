@@ -133,6 +133,14 @@ def build(con, client, now_local, day=None):
             lines.append(f"{n} other change{'s' if n != 1 else ''} matched nothing you asked to keep, so "
                          f"nothing was sent. {'They are' if n != 1 else 'It is'} under Changes, held.")
     body = "\n".join(lines)
+    if needs:
+        try:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                            "platform"))
+            import notify
+            notify.send(f"morning brief for {client['slug']}: {verdict} — read it in Quiet Watch")
+        except Exception:
+            pass
     con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?,?,?,?)
                    ON CONFLICT(client_id, day) DO UPDATE SET body = excluded.body, at = excluded.at""",
                 (client["id"], day, datetime.now(timezone.utc).isoformat(timespec="seconds"), body))
