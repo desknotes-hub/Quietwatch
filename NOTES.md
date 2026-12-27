@@ -1582,3 +1582,19 @@ shortcut around that. A reasonable next probe for common products would be the h
       the browser, structured price out.
     * Dobbies found nothing for the demo's garden-centre product names, which is honest: it stocks
       different brands.
+
+82. **Each cell now leads to its own history, and the grid exports (2026-12-27).** Jonas asked what else
+    the grid wants. Three things, all built:
+    * `/price?sid=<watch>`: one pair's whole price history, oldest first: the current figure and the
+      change since the first reading, an inline SVG sparkline (no JavaScript, no library, `price_spark`
+      with an aria-label saying the readings and the two ends), and a table of every movement with the
+      line it was read from. A watch that is not this client's is a 404, not an empty page. Every price
+      in a grid cell links here, with the time of the last move in the tooltip.
+    * `/grid.csv`: the grid as a spreadsheet (product, code, site, price, previous, change %, last move,
+      watch), client-filtered, linked from the "CSV" pill on the grid. This is the shape a buyer sends on
+      to a colleague.
+    * `.up`/`.down` colours and `svg.spark` added to `platform/theme.css` (the platform stamps its own
+      asset hash, so no bump).
+    * checks: history page shows both readings and the sparkline, an unknown watch 404s, the CSV has the
+      right header and carries the linked pair, and the two new routes are in ROUTE_SCOPE with isolation
+      cases (`/price?sid=isolation-watch` and `/grid.csv` walked as the wrong client).

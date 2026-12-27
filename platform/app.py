@@ -20,6 +20,7 @@ import csv
 import hashlib
 import hmac
 import html
+import io
 import json
 import os
 import re
@@ -1424,6 +1425,106 @@ def client_max_sources(con, cid):
     return 25
 
 
+def price_spark(rows, width=220, height=44):
+    """An inline SVG of the price history, newest last. No library, no JavaScript, no request."""
+    vals = [r["value"] for r in rows]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or (hi * 0.01) or 1
+    step = width / (len(vals) - 1)
+    pts = " ".join(f"{i * step:.1f},{height - 4 - (v - lo) / span * (height - 8):.1f}"
+                   for i, v in enumerate(vals))
+    up = vals[-1] >= vals[0]
+    cls = "up" if up else "down"
+    return (f'<svg class="spark {cls}" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+            f'role="img" aria-label="price history, {len(vals)} readings, from {fmt_price(vals[0])} '
+            f'to {fmt_price(vals[-1])}"><polyline points="{pts}" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linejoin="round"/></svg>')
+
+
+def view_price_one(con, u, qs):
+    """One pair's price history: every recorded movement, the line it was read from, a sparkline.
+
+    The cell in the grid is the last number; this is where a buyer checks whether 12.99 is a rise or
+    the price it has always been. Client-filtered like everything else: a watch that is not on this
+    client's list is a 404, not an empty page."""
+    cid = cid_of(u)
+    sid = (qs.get("sid") or [""])[0].strip()
+    w = con.execute("SELECT * FROM sources WHERE client_id = ? AND sid = ?", (cid, sid)).fetchone() if cid else None
+    if not w:
+        return None
+    prod = None
+    if "product_id" in w.keys() and w["product_id"]:
+        prod = con.execute("SELECT name, code FROM products WHERE client_id = ? AND id = ?",
+                           (cid, w["product_id"])).fetchone()
+    rows = con.execute("SELECT value, at, line FROM prices WHERE client_id = ? AND source_id = ? "
+                       "ORDER BY id", (cid, w["id"])).fetchall()
+    name = f'“{prod["name"]}”' if prod else esc(w["sid"])
+    head = (f'<section class="hero"><div><p class="eyebrow">price history</p><h1>{name}</h1>'
+            f'<p class="sub">{esc(_host(w["url"]))} · {esc(w["sid"])} · '
+            f'<a href="{esc(w["url"])}" rel="noopener">the page</a>. '
+            f'Every movement the sweeper recorded, oldest first.</p></div>'
+            f'<div class="badges"><span class="pill">{len(rows)} movement{"" if len(rows) == 1 else "s"}'
+            f'</span></div></section>')
+    if not rows:
+        body = head + ('<p class="empty">No price has been read from this page yet. The next sweep will '
+                       'record the first one if it can find a price.</p>')
+        return page("Price history", body, u, here="/grid")
+    cur, first = rows[-1]["value"], rows[0]["value"]
+    pct = 100 * (cur / first - 1) if first else 0
+    cls = "up" if pct > 0 else "down" if pct < 0 else ""
+    body = head + (f'<p class="kv"><span>Now</span><b>{fmt_price(cur)}</b> '
+                   f'<span class="{cls}">{pct:+.1f}% since the first reading</span> '
+                   f'<span class="mut">· last moved {(rows[-1]["at"] or "").replace("T", " ")[:16]}</span></p>'
+                   f'<p>{price_spark(rows)}</p>')
+    trs = ""
+    prev = None
+    for r in rows:
+        delta = ""
+        if prev:
+            p = 100 * (r["value"] / prev - 1) if prev else 0
+            delta = f'{p:+.1f}%'
+        prev = r["value"]
+        trs += (f'<tr><td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
+                f'<td><b>{fmt_price(r["value"])}</b></td><td>{delta or "first"}</td>'
+                f'<td class="mut">{esc(r["line"] or "")}</td></tr>')
+    body += ('<table class="summary"><thead><tr><th>When</th><th>Price</th><th>Change</th>'
+             '<th>Read from</th></tr></thead><tbody>' + trs + "</tbody></table>"
+             '<p class="hint">One row per movement, not per sweep: a price that sits still is a gap in '
+             'this table, not a missing reading. A reading with several prices on the page is the '
+             "shop's own structured data where it has it.</p>"
+             f'<p><a href="/grid">Back to the grid</a> · <a href="/sources#w-{esc(w["sid"])}">the watch</a></p>')
+    return page("Price history", body, u, here="/grid")
+
+
+def view_grid_csv(con, u):
+    """The grid as CSV: what a buyer actually does with it (and a second answer for a spreadsheet)."""
+    cid = cid_of(u)
+    base, args = ("client_id = ?", [cid]) if cid else ("1=1", [])
+    rows = con.execute(f"SELECT * FROM products WHERE {base} ORDER BY lower(name)", args).fetchall()
+    watches = con.execute(f"SELECT * FROM sources WHERE {base}", args).fetchall()
+    out = io.StringIO()
+    wr = csv.writer(out)
+    wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch"])
+    for p in rows:
+        for w in watches:
+            if w["product_id"] != p["id"]:
+                continue
+            two = con.execute("SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 2",
+                              (w["id"],)).fetchall()
+            if not two:
+                wr.writerow([p["name"], p["code"] or "", _host(w["url"]), "", "", "", "", w["sid"]])
+                continue
+            cur = two[0]["value"]
+            prev = two[1]["value"] if len(two) > 1 else None
+            pct = f"{100 * (cur / prev - 1):+.1f}" if prev else ""
+            wr.writerow([p["name"], p["code"] or "", _host(w["url"]), f"{cur:.2f}",
+                         f"{prev:.2f}" if prev is not None else "", pct,
+                         (two[0]["at"] or "").replace("T", " ")[:16], w["sid"]])
+    return out.getvalue()
+
+
 def view_prices(con, u):
     """The price grid: one row per watch that tracks a price, its current figure and last move.
 
@@ -1569,7 +1670,8 @@ def view_grid(con, u, notice="", err=""):
             f'{len(hosts)} site{"" if len(hosts) == 1 else "s"} with a watch on a product. Each cell is the '
             f'last number the page showed; a move in the last day is flagged.</p></div>'
             f'<div class="badges"><span class="pill">{len(linked)} linked watch'
-            f'{"" if len(linked) == 1 else "es"}</span></div></section>')
+            f'{"" if len(linked) == 1 else "es"}</span>'
+            f'<a class="pill" href="/grid.csv">CSV</a></div></section>')
     if notice:
         body += f'<p class="ok">{esc(notice)}</p>'
     if err:
@@ -1594,7 +1696,10 @@ def view_grid(con, u, notice="", err=""):
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
                     delta = f' <span class="{cls}">{pct:+.1f}%</span>'
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
-                tds += f'<td><b>{fmt_price(cur["value"])}</b>{delta}{moved}</td>'
+                wsid = ws[0]["sid"] if ws else ""
+                tds += (f'<td><a href="/price?sid={urllib.parse.quote(wsid)}" '
+                        f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
+                        f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}</td>')
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
             trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
         body += (f'<div class="sect"><h2>The grid</h2><span class="tag">{len(products)} x {len(hosts)}</span></div>'
@@ -2586,6 +2691,14 @@ class App(BaseHTTPRequestHandler):
                 return self.send(200, view_prices(con, u))
             if path == "/grid":
                 return self.send(200, view_grid(con, u))
+            if path == "/price":
+                page_ = view_price_one(con, u, qs)
+                if page_ is None:
+                    return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                return self.send(200, page_)
+            if path == "/grid.csv":
+                return self.send(200, view_grid_csv(con, u), ctype="text/csv; charset=utf-8",
+                                 extra={"Content-Disposition": 'attachment; filename="price-grid.csv"'})
             if path == "/numbers":
                 return self.send(200, view_numbers(con, u, qs))
             if path == "/snapshot":

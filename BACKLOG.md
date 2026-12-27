@@ -158,7 +158,8 @@ pulled from (`matches.via`), and the product paste takes spreadsheet cells, CSV 
 two products nobody sells both not found, three sites have no product catalogue at all (sitemap filter:
 product-ish paths only). NOTES.md §76. Discovery also uses the browser ladder now and reads Thompson-Morgan
 (`/p/<slug>/<code>`) and Dobbies (`<slug>/<id>.c`) product URLs; the sitemap URL cap (3,000) truncates
-large catalogues (Thompson-Morgan is ~50k), so raise or paginate it for full recall. NOTES.md §81.
+large catalogues (Thompson-Morgan is ~50k), so raise or paginate it for full recall. NOTES.md §81. Each cell links to that pair's price history
+(`/price?sid=`) with an inline sparkline, and the grid exports as `/grid.csv`. NOTES.md §82.
 
 **Structured price scraping shipped 2026-12-27.** Product pages print many amounts (delivery, related
 items, old price), so the unambiguous-text default found nothing. The sweeper now reads the page's own

@@ -755,3 +755,11 @@ ul.needlist li:last-child,ul.brieflist li:last-child{border-bottom:0}
 /* .tag is a pill everywhere else; inside these lists it is provenance, not a badge */
 ul.needlist li .tag,ul.brieflist li .tag{border:0;border-radius:0;padding:0;background:none;
   display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;color:var(--muted);margin-top:.15rem}
+
+/* a price that moved: green up, ember down, and the history line in the same colours */
+.up{color:#8fd4a6}
+.down{color:#ffb198}
+svg.spark{display:block;margin:.35rem 0 .2rem;max-width:100%;height:auto}
+svg.spark.up{color:#8fd4a6}
+svg.spark.down{color:#ffb198}
+a.pill{text-decoration:none}

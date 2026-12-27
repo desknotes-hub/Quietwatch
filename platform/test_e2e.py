@@ -309,7 +309,9 @@ ISO_GETS = (("/digest?day=2026-12-22", "second-co private morning brief"),
             ("/docs", "tok2"),
             # your own account page names the signed-in user, so it must never name the other client
             ("/account", "second-co"),
-            ("/prices", "second-co price watch"))
+            ("/prices", "second-co price watch"),
+            ("/price?sid=isolation-watch", "second-co price watch"),
+            ("/grid.csv", "second-co price watch"))
 for route, expect in ISO_GETS:
     _s, _b, _ = req(op, route)
     check(f"isolation: {route} shows nothing of the other client", expect not in _b, (_s, _b[:120]))
@@ -724,6 +726,17 @@ check("isolation: another client's watch cannot be linked to a product", _s == 4
     "SELECT product_id FROM sources WHERE sid='grid-foreign-watch'").fetchone()["product_id"] is None, _s)
 _s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str(_cid2_prod)})
 check("isolation: a watch cannot be linked to another client's product", _s == 404, _s)
+_s, _b, _ = req(op, "/price?sid=uk-consultations")
+check("one pair's price history shows both readings and a sparkline",
+      _s == 200 and "Price history" in _b and "22.00" in _b and "24.50" in _b and 'class="spark' in _b, _s)
+_s, _b, _ = req(op, "/price?sid=no-such-watch")
+check("a watch that is not yours is a 404, not an empty page", _s == 404, _s)
+req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str(_gprod)})
+_s, _b, _ = req(op, "/grid.csv")
+check("the grid exports as CSV with the price columns",
+      _s == 200 and _b.splitlines()[0] == "product,code,site,price,previous,change_pct,last_move,watch", _b[:120])
+check("and the export carries the linked pair", "22.00" in _b and "uk-consultations" in _b, _b[:200])
+req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
 _s, _b, _ = req(op, "/prices")
 check("/prices points at the grid", "/grid" in _b, "")
 # discovery: matching a product name to a competitor title, then one click to accept
@@ -1201,7 +1214,7 @@ for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
 ROUTE_SCOPE = {
     "/prices": "client", "/watch/price": "client",
     "/grid": "client", "/grid/link": "client", "/grid/import": "client", "/grid/match": "client",
-    "/grid/product/remove": "client",
+    "/grid/product/remove": "client", "/price": "client", "/grid.csv": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -1218,7 +1231,7 @@ ROUTE_SCOPE = {
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
                       "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import", "/grid/match",
-                      "/grid/product/remove",
+                      "/grid/product/remove", "/price", "/grid.csv",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))
