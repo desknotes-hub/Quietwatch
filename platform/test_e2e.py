@@ -709,6 +709,19 @@ check("a site is named by its host without the www",
       "<th>www." not in _b and ("<th>gov.uk</th>" in _b or "<th>consultations" in _b or "<th>" in _b), "")
 check("a product with no watch is an honest dash", "Peat-free compost 40L" in _b and
       '<td class="mut">—</td>' in _b, "")
+check("one reading inside the window is not called a move", "Biggest moves" not in _b, "")
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
+            (_ph, _gwatch["id"], __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc).isoformat(timespec="seconds"), 20.00,
+             "Perennial border pack £20.00"))
+con.commit()
+_s, _b, _ = req(op, "/grid")
+_ul = _b[_b.find("Biggest moves"):] if "Biggest moves" in _b else ""
+check("the grid opens with the biggest move in the last week",
+      _s == 200 and _ul and "Perennial border pack" in _ul[:900] and "-9.1%" in _ul[:900],
+      _ul[:300])
+con.execute("DELETE FROM prices WHERE source_id=? AND value=20.00", (_gwatch["id"],))
+con.commit()
 _s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
 check("a watch can be unlinked again", con.execute(
     "SELECT product_id FROM sources WHERE sid='uk-consultations'").fetchone()["product_id"] is None, _s)
@@ -939,10 +952,60 @@ _sw.record_price(con, _prow2, ["Was £15.99", "Delivery £4.95"], raw=_ld)
 _pv2 = con.execute("SELECT value FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
 check("a watch's own price pattern still beats the structured price", _pv2 and _pv2["value"] == 4.95,
       dict(_pv2) if _pv2 else None)
+_cq = csrf(req(op, "/sources")[1])
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "19.99", "above": ""})
+check("a price alert can be set from the pair's history page", _s == 200 and con.execute(
+    "SELECT alert_below FROM sources WHERE sid='uk-consultations'").fetchone()["alert_below"] == 19.99, _s)
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "lots", "above": ""})
+check("a non-number alert is refused in words", _s == 400 and "not a number" in _b, _s)
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "second-co-secret-watch", "below": "1"})
+check("isolation: another client's watch cannot be given an alert", _s == 404, _s)
+_s, _b, _ = req(op, "/price?sid=uk-consultations")
+check("the alert shows on the history page", "alert set: under 19.99" in _b, "")
+req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "", "above": ""})
+check("clearing both fields turns the alert off", con.execute(
+    "SELECT alert_below, alert_above FROM sources WHERE sid='uk-consultations'").fetchone()["alert_below"] is None, "")
+con.execute("UPDATE sources SET price_rule=NULL WHERE id=?", (_psid,))
+con.commit()
+_prow = con.execute("SELECT * FROM sources WHERE id=?", (_psid,)).fetchone()
 _sw.record_price(con, _prow, ["One clear price £12.50"], raw=None)
 _pv3 = con.execute("SELECT value FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
 check("with no structured data the unambiguous-text default still works", _pv3 and _pv3["value"] == 12.50,
       dict(_pv3) if _pv3 else None)
+# threshold crossing: a change in the feed, sent outside quiet hours and held inside them
+_qh = con.execute("SELECT quiet_from, quiet_to FROM clients WHERE id=?", (_ph,)).fetchone()
+con.execute("UPDATE clients SET quiet_from='00:00', quiet_to='00:01' WHERE id=?", (_ph,))
+con.execute("UPDATE sources SET alert_below=10 WHERE id=?", (_psid,))
+con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
+con.execute("DELETE FROM events WHERE source_id=?", (_psid,))
+con.commit()
+_aprow = con.execute("""SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to
+                        FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?""",
+                     (_psid,)).fetchone()
+_sw.record_price(con, _aprow, ["price £12.00"])
+_sw.record_price(con, _aprow, ["price £9.00"])
+_ev = con.execute("SELECT * FROM events WHERE source_id=? AND why LIKE 'the price alert%' ORDER BY id DESC "
+                  "LIMIT 1", (_psid,)).fetchone()
+check("a threshold crossing becomes a change in the feed", _ev is not None and _ev["sent"] == 1 and
+      "9.00" in _ev["added"], dict(_ev) if _ev else None)
+_sw.record_price(con, _aprow, ["price £9.20"])
+_n2 = con.execute("SELECT COUNT(*) c FROM events WHERE source_id=? AND why LIKE 'the price alert%'",
+                  (_psid,)).fetchone()["c"]
+check("a price that stays on the same side of the alert is not repeated", _n2 == 1, _n2)
+con.execute("UPDATE clients SET quiet_from='00:00', quiet_to='23:59' WHERE id=?", (_ph,))
+con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
+con.commit()
+_aprow = con.execute("""SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to
+                        FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?""",
+                     (_psid,)).fetchone()
+_sw.record_price(con, _aprow, ["price £12.00"])
+_sw.record_price(con, _aprow, ["price £9.00"])
+_ev2 = con.execute("SELECT * FROM events WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
+check("a crossing inside quiet hours is held, not sent", _ev2 is not None and _ev2["sent"] == 0 and
+      "quiet hours" in (_ev2["why"] or ""), dict(_ev2) if _ev2 else None)
+con.execute("UPDATE clients SET quiet_from=?, quiet_to=? WHERE id=?",
+            (_qh["quiet_from"], _qh["quiet_to"], _ph))
+con.execute("DELETE FROM events WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM sources WHERE id=?", (_psid,))
 con.commit()
@@ -1215,6 +1278,7 @@ ROUTE_SCOPE = {
     "/prices": "client", "/watch/price": "client",
     "/grid": "client", "/grid/link": "client", "/grid/import": "client", "/grid/match": "client",
     "/grid/product/remove": "client", "/price": "client", "/grid.csv": "client",
+    "/watch/alert": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -1231,7 +1295,7 @@ ROUTE_SCOPE = {
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
                       "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import", "/grid/match",
-                      "/grid/product/remove", "/price", "/grid.csv",
+                      "/grid/product/remove", "/price", "/grid.csv", "/watch/alert",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))

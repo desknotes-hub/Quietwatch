@@ -763,3 +763,11 @@ svg.spark{display:block;margin:.35rem 0 .2rem;max-width:100%;height:auto}
 svg.spark.up{color:#8fd4a6}
 svg.spark.down{color:#ffb198}
 a.pill{text-decoration:none}
+
+/* the week's biggest move: one line at the top of the grid, because a table is not a verdict */
+ul.movers{list-style:none;padding:0;margin:.4rem 0 .2rem}
+ul.movers li{border-bottom:1px solid var(--hair);padding:.4rem .1rem;display:flex;gap:.5rem;
+  flex-wrap:wrap;align-items:baseline}
+ul.movers li:last-child{border-bottom:0}
+ul.movers li a{font-weight:600}
+ul.movers li .mut{font-size:.8rem}

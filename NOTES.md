@@ -1598,3 +1598,33 @@ shortcut around that. A reasonable next probe for common products would be the h
     * checks: history page shows both readings and the sparkline, an unknown watch 404s, the CSV has the
       right header and carries the linked pair, and the two new routes are in ROUTE_SCOPE with isolation
       cases (`/price?sid=isolation-watch` and `/grid.csv` walked as the wrong client).
+
+83. **A number that crosses a line, the week's biggest move, and discovery on a timer (2026-12-27).** The
+    first three of the grid improvements Jonas approved.
+    * **Threshold alerts.** `sources.alert_below` / `alert_above` (one pair, one or both bounds, blank
+      clears it), set from a two-field form on the pair's history page and posted to `/watch/alert`
+      (404 for another client's watch, 400 "That is not a number." for junk, positive figures only, and it
+      redirects back with "Alert saved"). `_price_alert` fires on a **crossing**: the previous reading on
+      the other side, or no previous reading at all and the first number already on that side. That way a
+      product that sits under the line is one event, not one per sweep. The event goes through the same
+      quiet-hours rule as every other change (`in_quiet_hours` from the client's own timezone and window:
+      recorded, `sent=0`, `why` says "held inside quiet hours"), and the INSERT is built from the columns
+      the `events` table actually has, because older databases lack `flags`/`links`.
+    * **Biggest moves.** `grid_movers` compares each linked watch's newest reading with the oldest inside
+      seven days and shows the top four above half a percent, one line each (name, host, %, from-to), as a
+      strip above the grid. A watch with one reading in the window is not a move and is left out: the
+      demo's eleven linked watches all have exactly one reading today, so the strip is correctly absent
+      live and will fill itself in as second readings land.
+    * **Weekly discovery on cron.** `10 4 * * 1` runs `tools/discover.py --client kent-demo` under
+      `timeout 3000`, logging to `platform/data/discover.log`. Rejected pairs are left alone, not found
+      pairs are retried, so a weekly run costs nothing but the fetch.
+    * **Sitemap window raised 3,000 -> 20,000 URLs** (crawl ceiling 40,000 -> 60,000). Measured on
+      Thompson-Morgan: 10,862 product candidates in 8.4 s, against the 3,000 that recall used to stop at
+      (its map is 7.4 MB, roughly 50k URLs, so the old cap ended inside the A's).
+    * Suite: every client route still has an isolation case; new checks for the alert form (set, junk
+      refused, another client's watch 404, shown on the history page, cleared), the crossing (fires once,
+      not on a second move on the same side, held in quiet hours), and the movers strip (absent with one
+      reading, present with a labelled percentage). Two test bugs fixed on the way: the probe watch kept
+      its `price_rule='Delivery £([\d.]+)'` from the precedence check, so nothing was recorded at all, and
+      the crossing block read the client row before changing its quiet window, so the held-in-quiet-hours
+      case was never actually inside one.

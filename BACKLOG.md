@@ -106,6 +106,11 @@ Every automatic match is confirmed once by the client; unmatched rows are record
 weekly, never guessed. Variants come from the feed where it exists, otherwise from the CSV's size/pack against
 the variant title.
 
+**Shipped 2026-12-27 (see NOTES §82-83).** Per-pair price history with a sparkline and the source line of
+each reading, CSV export, movement colours; per-pair threshold alerts (`alert_below`/`alert_above`) that fire
+on a crossing and obey quiet hours; a "biggest moves, last 7 days" strip above the grid; weekly discovery on
+cron; the sitemap window raised to 20,000 URLs (10,862 Thompson-Morgan candidates now, measured).
+
 **Scale ladder (estimated).** ~50-100 pairs: current engine as is. ~100-2,000: batch queue, per-host
 concurrency and spacing, interval per host, a budget for JS-rendered targets (free reader is 20 req/min for
 the whole workload). 2,000+: paid unblocking, normalisation (VAT, member prices, currency), charge per pair.

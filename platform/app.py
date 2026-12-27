@@ -159,7 +159,8 @@ def ensure_schema(con):
         con.commit()
     scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
     for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
-                      ("product_id", "INTEGER"), ("last_error", "TEXT"), ("error_kind", "TEXT"),
+                      ("product_id", "INTEGER"), ("alert_below", "REAL"), ("alert_above", "REAL"),
+                      ("last_error", "TEXT"), ("error_kind", "TEXT"),
                       ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
                       ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0")):
         if col not in scols:
@@ -1467,14 +1468,32 @@ def view_price_one(con, u, qs):
             f'Every movement the sweeper recorded, oldest first.</p></div>'
             f'<div class="badges"><span class="pill">{len(rows)} movement{"" if len(rows) == 1 else "s"}'
             f'</span></div></section>')
+    notice = ('<p class="ok">Alert saved. It fires when the price crosses, not on every sweep.</p>'
+              if (qs.get("saved") or [""])[0] == "1" else "<!---->")
+    below = w["alert_below"] if "alert_below" in w.keys() else None
+    above = w["alert_above"] if "alert_above" in w.keys() else None
+    told = ", ".join(x for x in (f"under {fmt_price(below)}" if below is not None else "",
+                                 f"over {fmt_price(above)}" if above is not None else "") if x)
+    alert_html = (f'<div class="sect"><h2>Tell me when it moves</h2>'
+                  f'<span class="tag">{("alert set: " + told) if told else "no alert"}</span></div>'
+                  f'<form method=post action=/watch/alert class="card">'
+                  f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                  f'<input type=hidden name=sid value="{esc(w["sid"])}">'
+                  f'<label>Tell me when the price is under <span class="mut">(£, leave empty for none)</span></label>'
+                  f'<input name=below type=number step=0.01 min=0 value="{below if below is not None else ""}">'
+                  f'<label>And when it is over</label>'
+                  f'<input name=above type=number step=0.01 min=0 value="{above if above is not None else ""}">'
+                  f'<p class="hint">A crossing becomes a change in your feed, sent outside quiet hours like '
+                  f'any other. A price that stays on the same side is not repeated.</p>'
+                  f'<p><button>Save alert</button></p></form>')
     if not rows:
-        body = head + ('<p class="empty">No price has been read from this page yet. The next sweep will '
-                       'record the first one if it can find a price.</p>')
+        body = notice + head + ('<p class="empty">No price has been read from this page yet. The next sweep '
+                                'will record the first one if it can find a price.</p>') + alert_html
         return page("Price history", body, u, here="/grid")
     cur, first = rows[-1]["value"], rows[0]["value"]
     pct = 100 * (cur / first - 1) if first else 0
     cls = "up" if pct > 0 else "down" if pct < 0 else ""
-    body = head + (f'<p class="kv"><span>Now</span><b>{fmt_price(cur)}</b> '
+    body = notice + head + (f'<p class="kv"><span>Now</span><b>{fmt_price(cur)}</b> '
                    f'<span class="{cls}">{pct:+.1f}% since the first reading</span> '
                    f'<span class="mut">· last moved {(rows[-1]["at"] or "").replace("T", " ")[:16]}</span></p>'
                    f'<p>{price_spark(rows)}</p>')
@@ -1489,6 +1508,7 @@ def view_price_one(con, u, qs):
         trs += (f'<tr><td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
                 f'<td><b>{fmt_price(r["value"])}</b></td><td>{delta or "first"}</td>'
                 f'<td class="mut">{esc(r["line"] or "")}</td></tr>')
+    body += alert_html
     body += ('<table class="summary"><thead><tr><th>When</th><th>Price</th><th>Change</th>'
              '<th>Read from</th></tr></thead><tbody>' + trs + "</tbody></table>"
              '<p class="hint">One row per movement, not per sweep: a price that sits still is a gap in '
@@ -1648,6 +1668,39 @@ def _fresh(iso, hours=24):
         return False
 
 
+def grid_movers(con, products, watches, days=7, limit=4):
+    """The few prices that moved most in the window, newest reading against the oldest inside it.
+
+    The grid shows every cell, which answers "what is it now" but not "what changed". One line of
+    verdict at the top is the difference between a table and a report: a product only appears when
+    the watch actually has two readings inside the window, so a single reading is never a move."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    pname = {p["id"]: p["name"] for p in products}
+    out = []
+    for w in watches:
+        rows = con.execute("SELECT value, at FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 60",
+                           (w["id"],)).fetchall()
+        inside = []
+        for r in rows:
+            try:
+                t = datetime.fromisoformat(r["at"])
+            except (TypeError, ValueError):
+                continue
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+            if t >= cutoff and r["value"]:
+                inside.append(float(r["value"]))
+        if len(inside) < 2 or not inside[-1]:
+            continue
+        pct = 100 * (inside[0] / inside[-1] - 1)
+        if abs(pct) < 0.5:
+            continue
+        out.append({"pct": pct, "cur": inside[0], "was": inside[-1], "sid": w["sid"],
+                    "name": pname.get(w["product_id"], w["sid"]), "host": _host(w["url"])})
+    out.sort(key=lambda m: -abs(m["pct"]))
+    return out[:limit]
+
+
 def view_grid(con, u, notice="", err=""):
     """The price grid: the client's products down the side, the competitor sites across the top.
 
@@ -1678,6 +1731,17 @@ def view_grid(con, u, notice="", err=""):
         body += f'<p class="problem"><b>Not added.</b> {esc(err)}</p>'
 
     if products and hosts:
+        top = grid_movers(con, products, linked)
+        if top:
+            items = "".join(
+                f'<li><a href="/price?sid={urllib.parse.quote(m["sid"])}">{esc(m["name"])}</a> '
+                f'<span class="mut">{esc(m["host"])}</span> '
+                f'<span class="{"up" if m["pct"] > 0 else "down"}">{m["pct"]:+.1f}%</span> '
+                f'<span class="mut">{fmt_price(m["was"])} to {fmt_price(m["cur"])}</span></li>'
+                for m in top)
+            body += (f'<div class="sect"><h2>Biggest moves, last 7 days</h2>'
+                     f'<span class="tag">{len(top)}</span></div>'
+                     f'<ul class="movers">{items}</ul>')
         th = "".join(f"<th>{esc(h)}</th>" for h in hosts)
         trs = ""
         for p in products:
@@ -3123,6 +3187,32 @@ class App(BaseHTTPRequestHandler):
                 con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
                 con.commit()
                 return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product."))
+            if path == "/watch/alert":
+                cid = cid_of(u)
+                sid = (f.get("sid") or "").strip()
+                row = con.execute("SELECT id FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, sid)).fetchone() if cid else None
+                if not row:
+                    return self.send(404, page("Not found", "<h1>No such watch.</h1>", u))
+                vals = {}
+                for key in ("below", "above"):
+                    raw = (f.get(key) or "").strip().replace(",", ".")
+                    if raw:
+                        try:
+                            v = float(raw)
+                        except ValueError:
+                            return self.send(400, page("Prices", "<h1>That is not a number.</h1>"
+                                                       "<p>Give an amount like 19.99, or leave it empty.</p>", u))
+                        if v <= 0:
+                            return self.send(400, page("Prices", "<h1>That is not a price.</h1>"
+                                                       "<p>An alert is a positive amount, or empty.</p>", u))
+                        vals[key] = v
+                    else:
+                        vals[key] = None
+                con.execute("UPDATE sources SET alert_below = ?, alert_above = ? WHERE id = ?",
+                            (vals["below"], vals["above"], row["id"]))
+                con.commit()
+                return self.redirect(f"/price?sid={urllib.parse.quote(sid)}&saved=1")
             if path == "/grid/product/remove":
                 cid = cid_of(u)
                 try:

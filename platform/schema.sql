@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS sources (
   last_lines    TEXT,                                -- the previous page, so a diff is possible
   kind          TEXT NOT NULL DEFAULT 'html',        -- html | feed | reader | render
   product_id    INTEGER,                             -- the product this watch is a price for (the grid)
+  alert_below   REAL,                                -- tell me when the price goes under this
+  alert_above   REAL,                                -- ... or over this
   etag          TEXT,                                -- conditional GET: an unchanged page costs a 304
   last_attempt  TEXT,                                -- the last try, successful or not
   last_error    TEXT,

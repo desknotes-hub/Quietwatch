@@ -85,7 +85,8 @@ def ensure_columns(con):
     for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
                       ("last_error", "TEXT"),
                       ("error_kind", "TEXT"), ("error_count", "INTEGER NOT NULL DEFAULT 0"),
-                      ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT")):
+                      ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT"),
+                      ("alert_below", "REAL"), ("alert_above", "REAL")):
         if col not in cols:
             con.execute(f"ALTER TABLE sources ADD COLUMN {col} {decl}")
             con.commit()
@@ -541,8 +542,54 @@ def record_price(con, r, lines, raw=None):
                        (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9:
         return
+    prev_value = float(last["value"]) if last else None
     con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value, (line or "")[:200]))
+    con.commit()
+    _price_alert(con, r, value, prev_value)
+
+
+def _money(v):
+    try:
+        return f"\u00a3{float(v):,.2f}"
+    except (TypeError, ValueError):
+        return ""
+
+
+def _price_alert(con, r, value, prev):
+    """A crossing of the client's own threshold becomes a change in the feed, through the same rules as
+    everything else: recorded always, sent unless it lands inside quiet hours.
+
+    Crossing, not "is over": the row fires when the price moves from one side of the number to the other
+    (or on the first reading, if that is already the side they asked about), so a product that sits under
+    the alert for a week is one event, not one every sweep."""
+    below = r["alert_below"] if "alert_below" in r.keys() else None
+    above = r["alert_above"] if "alert_above" in r.keys() else None
+    if below is None and above is None:
+        return
+    why = None
+    if below is not None and value <= float(below) and (prev is None or prev > float(below)):
+        why = f"at or under your alert of {_money(below)}"
+    elif above is not None and value >= float(above) and (prev is None or prev < float(above)):
+        why = f"at or over your alert of {_money(above)}"
+    if not why:
+        return
+    text = f"Now {_money(value)}, {why}" + (f" (was {_money(prev)})" if prev is not None else "")
+    quiet = in_quiet_hours(r)
+    reason = "price alert; held inside quiet hours" if quiet else "the price alert you asked for"
+    # write only the columns this database has: `flags`/`links` arrived after the first database existed,
+    # and an alert must not fail on an old one
+    cols = {c[1] for c in con.execute("PRAGMA table_info(events)")}
+    row = {"client_id": r["client_id"], "source_id": r["id"],
+           "detected_at": now().isoformat(timespec="seconds"), "url": r["url"],
+           "added": json.dumps([text]), "removed": "[]", "held": "[]",
+           "sent": 0 if quiet else 1, "why": reason}
+    if "links" in cols:
+        row["links"] = json.dumps({text: r["url"]})
+    if "flags" in cols:
+        row["flags"] = json.dumps(["price"])
+    con.execute(f"INSERT INTO events ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                tuple(row.values()))
     con.commit()
 
 

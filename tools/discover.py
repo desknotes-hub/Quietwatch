@@ -36,7 +36,7 @@ DB = os.environ.get("QW_DB") or os.path.join(PRODUCT, "platform", "data", "quiet
 UA = "QuietWatch/0.2 (+client watcher; contact techyyy000@gmail.com)"
 TIMEOUT = 20
 SHOPIFY_PAGES = 8          # 250 a page: 2,000 products, enough for a garden centre's whole range
-SITEMAP_URLS = 3000
+SITEMAP_URLS = 20000
 FETCH_GAP_S = 1.0
 PRODUCT_SEGMENTS = {"product", "products", "plant_finder", "shop", "item", "items", "buy", "p"}
 
@@ -160,7 +160,7 @@ def sitemap_candidates(site):
     via = maps[0]
     urls, seen = [], set()
     queue = list(maps[:20])
-    while queue and len(urls) < 40000:
+    while queue and len(urls) < 60000:
         m = queue.pop(0)
         try:
             raw = get(m)
