@@ -228,7 +228,7 @@ def _lines_from_markdown(text, url):
     body = re.sub(r"(?m)^\s*#{1,6}\s*", "", body)
     body = re.sub(r"(?m)^\s*[-*+]\s+", "", body)
     lines = [re.sub(r"\s+", " ", l).strip() for l in body.split("\n")]
-    return [l for l in lines if len(l) > 2][:MAX_LINES], links, None
+    return [l for l in lines if len(l) > 2 and not _boilerplate(l)][:MAX_LINES], links, None
 
 
 class SameSiteRedirects(urllib.request.HTTPRedirectHandler):
@@ -338,7 +338,24 @@ def fetch(url, kind="html", etag=None):
         text = _html.unescape(text)
     # numeric entities were surviving into the feed as "children&#39;s", which looks like a bug because it is
     lines = [_strip_entities(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
-    return [l for l in lines if len(l) > 2][:MAX_LINES], links, new_etag
+    return [l for l in lines if len(l) > 2 and not _boilerplate(l)][:MAX_LINES], links, new_etag
+
+
+# Navigation furniture is on every page, so when it changes (or a page is read differently) it arrives
+# as "news" that nobody wants in a morning brief. A line that IS one of these labels is dropped at
+# normalisation, before the diff even sees it; the drop rule on a watch is for its own words. Two Dobbies
+# events on 24-25 December went out as "Skip to main content / Search / My FavouritesCart items" this way.
+BOILERPLATE_LINES = {
+    "skip to main content", "skip to content", "skip navigation", "search", "site search", "menu",
+    "close", "home", "back to top", "my account", "sign in", "log in", "basket", "your basket",
+    "shopping basket", "my favourites", "wishlist", "accept all", "accept cookies", "toggle navigation",
+}
+BOILERPLATE_PARTS = ("my favouritescart", "cart items\")", "javascript is disabled")
+
+
+def _boilerplate(line):
+    low = (line or "").strip().lower()
+    return low in BOILERPLATE_LINES or any(p in low for p in BOILERPLATE_PARTS)
 
 
 def _lines_from_html(page, url):
@@ -356,7 +373,7 @@ def _lines_from_html(page, url):
     text = re.sub(r"(?s)<[^>]+>", "\n", text)
     text = _html.unescape(text)
     lines = [_strip_entities(re.sub(r"\s+", " ", l)).strip() for l in text.split("\n")]
-    return [l for l in lines if len(l) > 2][:MAX_LINES], links, None
+    return [l for l in lines if len(l) > 2 and not _boilerplate(l)][:MAX_LINES], links, None
 
 
 def fetch_feed(url):

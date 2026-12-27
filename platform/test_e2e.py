@@ -693,6 +693,19 @@ else:
     os.environ.pop("QW_NOTIFY_JSON", None)
 os.unlink(_tmpj.name)
 
+# ---- section 0: navigation boilerplate never becomes a change
+_sw_spec = _ilu3.spec_from_file_location(
+    "qw_sweep", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             "tools", "sweep_clients.py"))
+_sw = _ilu3.module_from_spec(_sw_spec)
+_sw_spec.loader.exec_module(_sw)
+_html = ('<html><body><a href="/">Skip to main content</a><h1>Half Price Christmas Sale</h1>'
+         '<a href="/b">My FavouritesCart items")</a><a href="/s">Search</a></body></html>')
+_lines, _links, _ = _sw._lines_from_html(_html, "https://example.org/")
+check("navigation furniture is dropped from a page's lines",
+      "Half Price Christmas Sale" in _lines and "Search" not in _lines and
+      "Skip to main content" not in _lines, _lines)
+
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
 check("/numbers answers 200", s == 200 and "What the watches are doing" in b, str(s))

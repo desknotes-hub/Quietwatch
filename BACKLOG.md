@@ -21,13 +21,19 @@ defect that gets shipped again.
       client and every client route has an isolation case. Proved by adding a throwaway route: the suite failed
       naming it, and passed again once removed. Three routes were missing a case when it first ran
       (`/sources`, `/requests`, `/docs`), which is exactly the drift it exists to catch.
-- [ ] **2026-12-27 · Dobbies navigation text went out as news (found while correcting the wall rows).** Events
+- [x] **2026-12-27 · Dobbies navigation text went out as news (fixed the same day).** Events
       90 and 103 on Bramble are `sent` with the raw reader boilerplate ("Skip to main content", "Search",
       "My FavouritesCart items", "Promotion b..."), and 79 is sent with no added lines at all. They predate
       the reader/normaliser work. Fix = either extend `dobbies-offers`'s drop rule to the nav words or add a
       boilerplate filter in `fetch()` (`skip to main content`, `basket`, `my favourites`), and decide whether
       a change with zero added lines should ever be sent. What "fixed" means: no sent event on that watch has
       nav boilerplate in `added`, and the two old rows carry a correction note like the wall rows now do.
+      **Fixed:** `_boilerplate()` in `tools/sweep_clients.py` drops a line whose whole content is a
+      navigation label (search, menu, skip to main content, my favourites, basket, accept cookies, ...) or
+      the Dobbies "My FavouritesCart items" glue, in all three normalisers, before the diff. Events 90 and
+      103 carry the correction note. Event 79 (sent with only removals) is left as it is on purpose: a
+      section that came off the page is a change, and the card shows what disappeared. Check added for the
+      filter.
 - [x] **2026-12-27 · The demo account is full of our own history (done: a clean account).** Dobbies bot walls ("Just a moment...")
       still sit in the newest changes, badged SENT, captured before the wall check existed; older rows also
       lost their apostrophes to the entity bug fixed in NOTES §49. Fix = a clean demo account seeded from real

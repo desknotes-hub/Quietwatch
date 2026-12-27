@@ -1382,3 +1382,10 @@ shortcut around that. A reasonable next probe for common products would be the h
     * the same sweep caught a hole in the unambiguous default: perrywood's page has "ITEM)£0.00 GBP" and
       that was the one amount on the page, so 0.00 was stored as a price. Zero is a placeholder, not a
       price; `extract_price` now drops anything <= 0, the row was deleted, and the suite has a check.
+
+72. **Navigation furniture is dropped before the diff (2026-12-27).** Section 0's Dobbies item. The reader
+    yields "Skip to main content", "Search", "My FavouritesCart items" as lines; when a page was re-read
+    after a wall those went out as sent news. `_boilerplate()` in `tools/sweep_clients.py` drops a line
+    whose entire content is one of a short list of navigation labels (plus two glue patterns), applied in
+    all three normalisers so the diff never sees them. Events 90 and 103 carry a correction note; event 79
+    (sent with additions empty and removals only) stays: a section coming off a page is a change.
