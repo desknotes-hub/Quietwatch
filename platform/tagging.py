@@ -193,6 +193,43 @@ def _offer_prices(obj, out, name=None):
 _SIZE_SYS = re.compile(r"(?i)\b(UK|EU|US|CM)\s*(\d+(?:\.\d+)?)\b")
 
 
+_DATE_ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+
+
+def promo_until(raw_html):
+    """The last day a quoted price holds ("2026-12-28"), from the page's own priceValidUntil, or None.
+
+    A garden centre advertising five lines at £6.99 that revert the next morning is not wrong and not a
+    scraping fault: it is a different fact from a list price, and a buyer acting on it needs the date.
+    Read separately from the price itself so the reading stays what it is, with a date attached."""
+    if not raw_html:
+        return None
+    if isinstance(raw_html, bytes):
+        raw_html = raw_html.decode("utf-8", "replace")
+    best = None
+    for m in _LDJSON.finditer(raw_html):
+        body = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
+        if not body or "priceValidUntil" not in body:
+            continue
+        try:
+            data = __import__("json").loads(body)
+        except ValueError:
+            continue
+        stack = [data]
+        while stack:
+            o = stack.pop()
+            if isinstance(o, list):
+                stack.extend(o)
+            elif isinstance(o, dict):
+                v = o.get("priceValidUntil")
+                if isinstance(v, str):
+                    d = _DATE_ISO.search(v)
+                    if d and (best is None or d.group(0) > best):
+                        best = d.group(0)
+                stack.extend(o.values())
+    return best
+
+
 def size_key(text):
     """{("UK","9")} for "UK 9" or a variant called "... - UK 9 / EU 43 / US 10".
 

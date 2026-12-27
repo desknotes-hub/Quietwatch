@@ -764,7 +764,8 @@ check("a watch that is not yours is a 404, not an empty page", _s == 404, _s)
 req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str(_gprod)})
 _s, _b, _ = req(op, "/grid.csv")
 check("the grid exports as CSV with the price columns",
-      _s == 200 and _b.splitlines()[0] == "product,code,site,price,previous,change_pct,last_move,watch", _b[:120])
+      _s == 200 and _b.splitlines()[0]
+      == "product,code,site,price,previous,change_pct,last_move,watch,promo_until", _b[:140])
 check("and the export carries the linked pair", "22.00" in _b and "uk-consultations" in _b, _b[:200])
 req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
 # the testing pass of 2026-12-27: things a client would hit before we did
@@ -1161,6 +1162,34 @@ _note = con.execute("SELECT price_note FROM sources WHERE id=?", (_szsid,)).fetc
 check("a watch set to a size the page has records that size's price and clears the note",
       _pv and _pv["value"] == 175.0 and not _note, (dict(_pv) if _pv else None, _note))
 con.execute("DELETE FROM sources WHERE id=?", (_szsid,))
+con.commit()
+# ---- a promotion is a fact with an end date
+_promo = ('<script type="application/ld+json">{"@type":"Product","name":"Westland feed",'
+          '"offers":{"@type":"Offer","price":"6.99","priceValidUntil":"2026-12-28"}}</script>')
+check("a page's priceValidUntil is read as a date",
+      _tg3.promo_until(_promo) == "2026-12-28", _tg3.promo_until(_promo))
+check("a page with no end date has none",
+      _tg3.promo_until('<script type="application/ld+json">{"offers":{"price":"6.99"}}</script>') is None, "")
+_prsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                     "VALUES (?, 'promo-probe', 'https://example.org/feed', 60, '', '', "
+                     "'2026-12-27T00:00:00+00:00')", (_ph,)).lastrowid
+con.commit()
+_prow = con.execute("SELECT * FROM sources WHERE id=?", (_prsid,)).fetchone()
+_sw.record_price(con, _prow, ["£6.99"], raw=_promo)
+_pv = con.execute("SELECT value, line, \"until\" FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                  (_prsid,)).fetchone()
+check("a promo price is stored with its end date and says so in the line",
+      _pv and _pv["value"] == 6.99 and _pv["until"] == "2026-12-28" and "promo until" in _pv["line"],
+      dict(_pv) if _pv else None)
+_plain = '<script type="application/ld+json">{"offers":{"price":"9.99"}}</script>'
+_sw.record_price(con, _prow, ["£9.99"], raw=_plain)
+_pv = con.execute("SELECT value, line, \"until\" FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                  (_prsid,)).fetchone()
+check("the end of a promotion is named as the reason the price moved",
+      _pv and _pv["value"] == 9.99 and not _pv["until"] and "promotion has ended" in _pv["line"],
+      dict(_pv) if _pv else None)
+con.execute("DELETE FROM prices WHERE source_id=?", (_prsid,))
+con.execute("DELETE FROM sources WHERE id=?", (_prsid,))
 con.commit()
 _psid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
                     "VALUES (?, 'price-structured-probe', 'https://example.org/p', 60, '', '', "

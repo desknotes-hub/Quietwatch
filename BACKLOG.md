@@ -39,21 +39,23 @@ defect that gets shipped again.
       check that does not need a rival: the page's own visible amount (the number next to the add-to-basket
       control) compared against its structured price, and the reading held if they disagree.
 
-- [ ] **2026-12-27 · A promotional price is stored like any other price.** Found during coverage work:
-      five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why (`priceValidUntil` the
-      next day). A price that expires tomorrow is not the same fact as a list price, and a client asking
-      "who is undercutting me" needs to know which one they are looking at. **Fixed means** storing
-      `priceValidUntil` when the page gives it, showing "promo until 28 Dec" in the cell and the history
-      line, and not treating the end of a promotion as a price movement without saying so.
+- [x] **2026-12-27 · A promotional price is stored like any other price (fixed the same day).** Found
+      during coverage work: five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why
+      (`priceValidUntil` the next day). Shipped as NOTES §91: `prices.until` holds the date,
+      `tagging.promo_until()` reads it, the line and the grid cell say "promo until 28 Dec", the CSV has a
+      `promo_until` column, and a reading that loses its date says "(the promotion has ended)" so a jump to
+      full price is not read as a rival's choice. Live on six Perrywood lines the same evening. Still open in
+      spirit: the history page does not yet draw the promo window, only the date on each reading.
 
 - [ ] **2026-12-27 · At 500+ products, two things will bite before the grid does.** Measured in NOTES §86.
       (a) Matching is 57.7 s for 500 products x one 10,862-candidate catalogue, so ten sites is ten minutes
       of CPU a week: fine on cron, but it should score against a word index (candidates that share a rare
-      token first) rather than every pair. (b) There is no per-host pacing in the sweeper: 2,000 watches on
-      a 60-minute interval is ~33 fetches a minute across however few hosts those watches sit on, which one
-      site will treat as abuse. **Fixed means** (a) a token prefilter in `matching.best` with the same
-      results, and (b) a per-host concurrency/spacing limit read from the host, with the interval suggestion
-      in the UI scaled to how many watches that host already has.
+      token first) rather than every pair. (b) Politeness is serial only: the sweeper already waits 5 s
+      between two reads on the same host (`HOST_SPACING_S`), which holds for one pass, but it serialises the
+      whole run, so 2,000 watches on a 60-minute interval is a single-threaded walk of an hour rather than
+      33 fetches a minute. **Fixed means** (a) a token prefilter in `matching.best` with the same
+      results, and (b) a small worker pool with the per-host spacing enforced across workers (not one
+      thread per watch), plus the interval suggestion in the UI scaled to how many watches that host has.
 
 - [x] **2026-12-27 · Discovery can suggest a URL that no longer exists (fixed the same day).** Squires
       Garden Centres' sitemap still lists `plant_finder/<plant>/` pages, but they 301 to the homepage.

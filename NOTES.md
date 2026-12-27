@@ -1831,3 +1831,22 @@ sizes, and a page prices each one separately (or, worse, quotes one price for th
 * Suite: six checks over a three-size run (a wanted size, the first size, an absent size, record with an
   absent size writing nothing but the note, record with a present size writing the size's price, and the
   grid rendering the note plus the product's size tag). Both runs exit 0.
+
+## 91. A promotion is a price with an end date (2026-12-27)
+
+Perrywood's five Westland lines at £6.99 were real promotions, not a scraping fault, and the page said so
+in its own `priceValidUntil`. The old model had nowhere to put that, so a figure that reverts at midnight
+looked identical to a list price.
+
+* `tagging.promo_until(raw)` walks the JSON-LD for `priceValidUntil` and returns the latest ISO date.
+* `prices.until` stores it, the line reads "£6.99 from the page's own product data (promo until 28 Dec)",
+  the grid cell shows "promo until 28 Dec" under the figure, and the CSV gained a `promo_until` column.
+* When a new reading arrives with no end date and the previous row had one, the line says "(the promotion
+  has ended)": the number moved because the sale did, and a client reading a jump to full price should not
+  have to work that out from the calendar.
+* The same-price refresh now also updates the date, so a promotion extended without a price change is not
+  left showing yesterday's end date.
+* Live: six Perrywood watches carry the 28 Dec date after one sweep. Suite: four checks (date read, no
+  date is none, stored with the line, promotion-ended wording), both runs exit 0.
+* Not done yet: the history page shows the date on each reading but does not shade the promo window, and a
+  page that only shows the promo in visible text (no `priceValidUntil`) is still stored as a plain price.

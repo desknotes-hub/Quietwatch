@@ -130,6 +130,11 @@ def ensure_schema(con):
                    source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
                    at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
     con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
+    prcols = {r[1] for r in con.execute("PRAGMA table_info(prices)")}
+    if "until" not in prcols:
+        # the last day a quoted price holds, when the page says so (a promotion is a fact with a date)
+        con.execute("ALTER TABLE prices ADD COLUMN until TEXT")
+        con.commit()
     # item 1, the CSV half: a client's own product list, and a link from a watch to one product. A cell
     # of the price grid is "this product, on this competitor's host", so the link is what makes a watch
     # a cell; a watch with no product stays a plain watch and only shows on /prices.
@@ -1556,7 +1561,8 @@ def view_grid_csv(con, u):
     watches = con.execute(f"SELECT * FROM sources WHERE {base}", args).fetchall()
     out = io.StringIO()
     wr = csv.writer(out)
-    wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch"])
+    wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch",
+                 "promo_until"])
     latest = grid_latest(con, [w["id"] for w in watches])
     for p in rows:
         paired = False
@@ -1567,18 +1573,22 @@ def view_grid_csv(con, u):
             two = latest.get(w["id"], [])
             if not two:
                 wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), "", "", "",
-                             "", w["sid"]])
+                             "", w["sid"], ""])
                 continue
             cur = two[0]["value"]
             prev = two[1]["value"] if len(two) > 1 else None
             pct = f"{100 * (cur / prev - 1):+.1f}" if prev else ""
+            try:
+                until = two[0]["until"] or ""
+            except (KeyError, IndexError):
+                until = ""
             wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), f"{cur:.2f}",
                          f"{prev:.2f}" if prev is not None else "", pct,
-                         (two[0]["at"] or "").replace("T", " ")[:16], w["sid"]])
+                         (two[0]["at"] or "").replace("T", " ")[:16], w["sid"], until])
         if not paired:
             # the grid shows this product with a dash across it; the export says the same thing rather
             # than quietly dropping the row (found 2026-12-27: a client's unlinked products vanished)
-            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), "", "", "", "", "", ""])
+            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), "", "", "", "", "", "", ""])
     return out.getvalue()
 
 
@@ -1788,12 +1798,29 @@ def grid_latest(con, watch_ids, per_watch=2):
     out = {}
     for i in range(0, len(ids), 400):
         part = ids[i:i + 400]
-        q = ("WITH r AS (SELECT source_id, value, at, ROW_NUMBER() OVER (PARTITION BY source_id "
-             f"ORDER BY id DESC) AS rn FROM prices WHERE source_id IN ({','.join('?' * len(part))})) "
-             f"SELECT source_id, value, at FROM r WHERE rn <= {int(per_watch)} ORDER BY source_id, rn")
+        q = ("WITH r AS (SELECT source_id, value, at, \"until\", ROW_NUMBER() OVER "
+             f"(PARTITION BY source_id ORDER BY id DESC) AS rn FROM prices "
+             f"WHERE source_id IN ({','.join('?' * len(part))})) "
+             f"SELECT source_id, value, at, \"until\" FROM r WHERE rn <= {int(per_watch)} "
+             "ORDER BY source_id, rn")
         for row in con.execute(q, part):
             out.setdefault(row["source_id"], []).append(row)
     return out
+
+
+def _until_note(row):
+    """ "promo until 28 Dec" under a price, when the page said the figure expires."""
+    try:
+        u = row["until"]
+    except (KeyError, IndexError):
+        return ""
+    if not u:
+        return ""
+    try:
+        d = datetime.fromisoformat(u)
+        return f'<br><small class="mut">promo until {d.strftime("%-d %b")}</small>'
+    except ValueError:
+        return f'<br><small class="mut">promo until {esc(u)}</small>'
 
 
 def _pages(n, per):
@@ -1911,7 +1938,8 @@ def view_grid(con, u, notice="", err="", qs=None):
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
                 tds += (f'<td><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
-                        f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}</td>')
+                        f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}'
+                        + _until_note(cur) + '</td>')
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
             if "size" in p.keys() and p["size"]:
                 code += f' <span class="tag">{esc(p["size"])}</span>'

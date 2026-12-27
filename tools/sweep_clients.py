@@ -100,6 +100,10 @@ def ensure_columns(con):
                    source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
                    at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
     con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
+    pcols = {r["name"] for r in con.execute("PRAGMA table_info(prices)")}
+    if "until" not in pcols:
+        # the last day a quoted price holds, when the page says (a promotion is a fact with an end date)
+        con.execute("ALTER TABLE prices ADD COLUMN until TEXT")
     con.commit()
     ecols = {r["name"] for r in con.execute("PRAGMA table_info(events)")}
     if "links" not in ecols:
@@ -512,7 +516,8 @@ def links_for(lines, links):
 # the labeller lives in platform/tagging.py, shared with the platform and the brief: one definition of
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
-from tagging import flags_for as tags_for, extract_price, structured_price  # noqa: E402
+from tagging import (flags_for as tags_for, extract_price, promo_until,  # noqa: E402
+                     structured_price)
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 
 
@@ -563,6 +568,14 @@ def record_price(con, r, lines, raw=None):
     if not found:
         return
     value, line = found
+    until = promo_until(raw) if raw else None
+    if until:
+        try:
+            from datetime import date
+            d = date.fromisoformat(until)
+            line = (line or "") + f" (promo until {d.strftime('%-d %b')})"
+        except ValueError:
+            until = None
     if "price_note" in r.keys() and r["price_note"]:
         con.execute("UPDATE sources SET price_note = NULL WHERE id = ?", (r["id"],))
         con.commit()
@@ -584,19 +597,26 @@ def record_price(con, r, lines, raw=None):
                 outlier = (f" (check this: {len(others)} other shops read between "
                            f"\u00a3{others[0]:,.2f} and \u00a3{others[-1]:,.2f})")
                 line = (line or "") + outlier
-    last = con.execute("SELECT id, value, line FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 1",
-                       (r["id"],)).fetchone()
+    last = con.execute("SELECT id, value, line, until FROM prices WHERE source_id = ? "
+                       "ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9:
         # the price did not move, so it is not a new row; but the line that explains it can change
         # ("£1,328 for UK 6" when yesterday's row said the page's default size), and a label nobody
         # updates is how a size reading gets misread later. Same price, better words, same row.
-        if (line or "")[:200] != (last["line"] or ""):
-            con.execute("UPDATE prices SET line = ? WHERE id = ?", ((line or "")[:200], last["id"]))
+        if (line or "")[:200] != (last["line"] or "") or (until or None) != (last["until"] or None):
+            con.execute("UPDATE prices SET line = ?, until = ? WHERE id = ?",
+                        ((line or "")[:200], until, last["id"]))
             con.commit()
         return
     prev_value = float(last["value"]) if last else None
-    con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
-                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value, (line or "")[:200]))
+    if last and last["until"] and not until:
+        # the previous reading was a promotion and this one is not: that is why the number moved, so
+        # say it rather than letting a silent jump to full price look like a rival's choice today
+        line = (line or "") + " (the promotion has ended)"
+    con.execute("INSERT INTO prices (client_id, source_id, at, value, line, until) "
+                "VALUES (?,?,?,?,?,?)",
+                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value,
+                 (line or "")[:200], until))
     con.commit()
     if not outlier:
         _price_alert(con, r, value, prev_value)
