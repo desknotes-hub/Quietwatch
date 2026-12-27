@@ -1645,3 +1645,29 @@ shortcut around that. A reasonable next probe for common products would be the h
       covered by unit checks (11.99 for the 60L, 8.49 for the 40 litre, labelled lowest for a size the page
       does not list). No live page with named 40L/60L variants has been observed yet, so the first one
       that appears will be worth a look in the sweep log.
+
+85. **The shop's own search as a third discovery route (2026-12-27).** The route that does not need a
+    feed or a readable sitemap.
+    * `search_candidates(site, product_name)` tries the common search paths in order
+      (`/search?q=`, `/search?query=`, `/search/?q=`, `/search?search=`, `/catalogsearch/result/?q=`,
+      `/?s=...&post_type=product`), through the same `get()` ladder the catalogue uses, and reads the
+      result page's same-host product links. The path list is a guess, not per-vendor configuration: the
+      first one that comes back with usable links wins.
+    * `_cand_for(url)` is now one function shared by the sitemap route and the search route, so the blog,
+      tag, machine-id and file filters cannot drift apart between them.
+    * `_relevant(hits, name, floor=0.5)` keeps only hits sharing half the product's words before the 0.8
+      suggestion bar applies. Needed, not decorative: asking Crocus for "Melcourt Bark Nuggets 60L"
+      returned two nesting baskets from its WordPress search, which would otherwise have seeded the
+      matcher with nonsense.
+    * It is per product, so `run()` only calls it when the catalogue could not place that product, at most
+      `SEARCH_PER_SITE` (30) fetches a site, and after `SEARCH_MISSES` (2) fruitless searches in a row the
+      site's search is left alone for the rest of the run. The run line says how many searches were spent.
+    * The matched suggestion records `via` = the search URL, and `/grid` labels it "found in the search".
+    * A search results page that comes back as a JavaScript shell gets one browser render per product
+      (`_render`), because that page is the likeliest of any on a site to need it.
+    * **Measured, 2026-12-27:** Crocus 403s its search to both a plain fetch and the headless browser
+      (the `?s=` WordPress fallback answers 200 but with nav links only); British Garden Centres answered
+      none of the six paths with product links in 32 s. So the route is built and unit-tested end to end
+      (a product the catalogue cannot place is found, labelled search, and shown on the grid), but no live
+      site has yet been won by it. Thompson-Morgan, Perrywood and Dobbies are already covered by the feed
+      or the sitemap, so the search route's real value is the next vendor, not these three.

@@ -1798,7 +1798,8 @@ def view_grid(con, u, notice="", err=""):
             via_l, via_txt = None, ""
             if m["via"]:
                 via_l = m["via"]
-                via_txt = ("product feed" if "/products.json" in m["via"] else "sitemap")
+                via_txt = ("product feed" if "/products.json" in m["via"]
+                           else "search" if "/search" in m["via"] else "sitemap")
             via_html = (f'<br><span class="mut">found in the <a href="{esc(via_l)}" rel="noopener">{via_txt}</a>'
                         f'</span>' if via_l else "")
             trs += (f'<tr><td><b>{esc(m["pname"])}</b></td><td>{esc(m["site"])}{via_html}</td>'

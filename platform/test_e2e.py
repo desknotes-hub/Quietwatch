@@ -862,6 +862,51 @@ _canem = con.execute("SELECT * FROM matches WHERE client_id=? AND site='rival3.t
                      (_ph, _canep)).fetchone()
 check("and when every candidate is gone the pair is recorded not found, not suggested",
       _canem and _canem["state"] == "not_found", _canem)
+# the shop's own search as a third route, for the pages a catalogue cannot name
+_hits = _ds._search_hits(
+    b'<a href="/product/melcourt-bark-nuggets-60l">x</a><a href="/blog/compost-guide">b</a>'
+    b'<a href="https://other.test/product/thing">o</a><a href="/products/peat-free-compost-40l">c</a>',
+    "https://rival4.test/search?q=compost")
+check("a results page gives its product links and nothing else",
+      _hits and [h["url"].rsplit("/", 1)[-1] for h in _hits] ==
+      ["melcourt-bark-nuggets-60l", "peat-free-compost-40l"], _hits)
+check("a search hit that shares almost none of the product's words is dropped",
+      _ds._relevant([{"title": "Weaver nest basket", "url": "https://rival4.test/product/nest-basket"},
+                     {"title": "Melcourt Bark Nuggets 60L", "url": "https://rival4.test/product/bark-60l"}],
+                    "Melcourt Bark Nuggets 60L") ==
+      [{"title": "Melcourt Bark Nuggets 60L", "url": "https://rival4.test/product/bark-60l"}], "")
+check("a search that only returns unrelated pages is no candidates at all",
+      _ds._relevant([{"title": "Weaver nest basket", "url": "https://rival4.test/product/nest"}],
+                    "Melcourt Bark Nuggets 60L") is None, "")
+check("an off-site or listing link on a results page is not a candidate",
+      _hits and all("other.test" not in h["url"] and "/blog/" not in h["url"] for h in _hits), _hits)
+_ds.verify_url = lambda url: ("ok", "")
+_ds.catalogue = lambda site, cap=None: ([{"title": "Lawn seed 20kg", "url": "https://rival4.test/products/lawn-seed",
+                                          "price": 12.0, "sku": None}], "sitemap", "https://rival4.test/sitemap.xml")
+_ds.SEARCH_MISSES = 99   # this block needs one product reached past the ones the stub cannot place
+_ds.search_candidates = lambda site, name: (
+    ([{"title": "Rose feed 1kg", "url": "https://rival4.test/product/rose-feed-1kg"}], "https://rival4.test/search?q=rose")
+    if "Rose" in name else (None, None))
+_ds.run(con, "phantom-accountant", ["https://rival4.test"])
+_rose = con.execute("SELECT id FROM products WHERE client_id=? AND name='Rose feed 1kg'", (_ph,)).fetchone()["id"]
+_rm = con.execute("SELECT * FROM matches WHERE client_id=? AND site='rival4.test' AND product_id=?",
+                  (_ph, _rose)).fetchone()
+check("a product the catalogue cannot place is found through the site's own search",
+      _rm and _rm["state"] == "suggested" and _rm["url"].endswith("/product/rose-feed-1kg"), _rm)
+check("and the suggestion says it came from the search, not the sitemap",
+      _rm and _rm["via"] == "https://rival4.test/search?q=rose", _rm["via"] if _rm else None)
+_s, _b, _ = req(op, "/grid")
+check("the search route is named on the grid too", '>search</a>' in _b and "/search?q=rose" in _b, "")
+_ds.SEARCH_MISSES = 2
+con.execute("DELETE FROM matches WHERE client_id=? AND site='rival4.test'", (_ph,))
+con.commit()
+_calls = []
+_ds.search_candidates = lambda site, name: (_calls.append(name), (None, None))[1]
+_ds.run(con, "phantom-accountant", ["https://rival4.test"])
+check("a site whose search finds nothing is not searched for every product in turn",
+      len(_calls) == _ds.SEARCH_MISSES, _calls)
+con.execute("DELETE FROM matches WHERE client_id=? AND site='rival4.test'", (_ph,))
+con.commit()
 _fm = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
                   "VALUES (?,?,'second-co-rival', 'https://second-co-rival.test/p', 'theirs', 0.9, 'suggested', "
                   "'2026-12-22T00:00:00+00:00')", (cid2, _cid2_prod)).lastrowid
