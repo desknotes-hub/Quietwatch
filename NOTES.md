@@ -1941,3 +1941,23 @@ and new, gave **0 differences** in what was placed (1 suggestion either way) in 
 gap is smaller there than in the bench because the old code now shares the token cache; without it, that is
 where the 37x comes from. A full discovery run for that site (catalogue + 30 search fallbacks) took 1m24s
 wall and 16.8 s of CPU.
+
+## 96. The sweep spent most of its hour asleep (2026-12-28)
+
+The sweeper was serial with a 5 s gap between any two reads. That gap is a per-host rule, but it was applied
+between every pair of watches, so a run across thirty shops waited on the one it had just read while
+twenty-nine sat idle. At 2,000 watches on a 60-minute interval, that is a walk an hour long.
+
+* `sweep_rows()` reads `SWEEP_WORKERS` watches at once (default 4, `--workers`, `QW_SWEEP_WORKERS`), one
+  sqlite connection per worker, because a connection belongs to the thread that made it.
+* `HostGate` enforces `HOST_SPACING_S` **across** workers: `try_take(host)` reserves the next slot
+  atomically, so four workers cannot between them read one host twice inside five seconds.
+* A worker takes the first watch whose host is free, not simply the next row. The first cut walked the list
+  in order and put all four workers to sleep on the same three shops (measured 16.5 s where the floor was
+  2 s); after the change the same bench lands on the floor.
+* `tools/bench_sweep.py` (network replaced by a fixed delay, so the number is the scheduler's): 96 watches
+  on 24 hosts went 14.4 s -> 4.5 s at 4 workers; 600 watches on 30 hosts 30.1 s -> 10.5 s, against a
+  spacing floor of 9.5 s per host, i.e. it stops exactly where politeness says it must.
+* Live: two sweeps running at the same time, four workers each (eight readers, eight writers), both finished
+  with **0 errors and 0 "database is locked"**, which is the failure mode that adding writers invites.
+* Suite: both runs exit 0. The per-watch failure path is unchanged and covered since NOTES §93.

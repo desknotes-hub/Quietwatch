@@ -24,6 +24,7 @@ Usage:
 """
 import argparse
 import gzip
+import threading
 import subprocess
 import tempfile
 import hashlib
@@ -49,6 +50,7 @@ SNAPSHOTS = os.environ.get("QW_SNAPSHOT_DIR") or os.path.join(HERE, "..", "platf
 SNAPSHOT_MAX_BYTES = 1_000_000     # one page, not a mirror
 KEEP_PER_WATCH = 50                # snapshots kept per watch, newest first
 HOST_SPACING_S = 5
+SWEEP_WORKERS = 4         # how many watches are read at once; spacing per host still holds across them
 MAX_LINES = 4000          # what we remember per watch: enough for a listing page, small enough for a row
 FETCH_TIMEOUT = 30
 
@@ -988,12 +990,118 @@ def sweep_one(con, r, dry=False):
     return "changed"
 
 
+class HostGate:
+    """One read per host per HOST_SPACING_S, enforced across every worker.
+
+    Politeness is per host, not per run: five seconds between two requests to the same shop is the thing
+    that keeps an IP unblocked, and it says nothing about two different shops. The old loop slept between
+    every pair of watches and so spent most of a large sweep asleep waiting on a host it was not reading.
+    """
+
+    def __init__(self, spacing=None):
+        self.spacing = HOST_SPACING_S if spacing is None else spacing
+        self.next_at = {}
+        self.lock = threading.Lock()
+
+    def take(self, host):
+        """Block until this host may be read, then reserve the next slot. Returns at once when free."""
+        while True:
+            if self.try_take(host):
+                return
+            with self.lock:
+                wait = self.next_at.get(host, 0.0) - time.time()
+            time.sleep(min(max(wait, 0.01), 0.25))   # short naps, so a freed slot is picked up promptly
+
+    def try_take(self, host):
+        """Reserve the next slot for this host if it is free right now; False if it is not."""
+        with self.lock:
+            now_s = time.time()
+            if self.next_at.get(host, 0.0) > now_s:
+                return False
+            self.next_at[host] = now_s + self.spacing
+            return True
+
+
+def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
+    """Read every due watch, up to `workers` at a time, with one connection per worker.
+
+    A connection is not shared between threads (sqlite3 objects belong to the thread that made them), so
+    each worker opens its own; the writes are short and WAL plus the 30 s busy timeout handles the overlap.
+    A watch that fails is recorded and does not end the run (NOTES §93).
+    """
+    workers = max(1, int(workers or SWEEP_WORKERS))
+    opener = opener or connect
+    gate = HostGate(spacing)
+    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0, "other": 0}
+    lock = threading.Lock()
+    queue = list(rows)
+    taken = [False] * len(queue)
+    pos_lock = threading.Lock()
+
+    def next_job():
+        """The first watch whose host is free right now, or None when the queue is empty.
+
+        First-come order inside a host, but a worker never sits on a host it has just read: it moves on to
+        another shop and comes back, which is the whole point of having workers (the first cut walked the
+        list in order and put four workers to sleep on the same three shops).
+        """
+        with pos_lock:
+            for i, r in enumerate(queue):
+                if taken[i]:
+                    continue
+                host = urllib.parse.urlsplit(r["url"]).netloc
+                if gate.try_take(host):
+                    taken[i] = True
+                    return r
+            return None
+
+    def work():
+        con = opener()
+        try:
+            idle = 0
+            while True:
+                r = next_job()
+                if r is None:
+                    with pos_lock:
+                        if all(taken):
+                            return
+                    idle += 1
+                    time.sleep(min(0.05 * idle, 0.5))
+                    continue
+                idle = 0
+                try:
+                    out = sweep_one(con, r, dry)
+                except Exception as e:                  # one watch, never the run
+                    log(f'{r["client_slug"]}/{r["sid"]}: sweep failed ({e.__class__.__name__}: {e})')
+                    out = "error"
+                with lock:
+                    counts[out if out in counts else "other"] += 1
+        finally:
+            try:
+                con.close()
+            except Exception:
+                pass
+
+    if workers == 1:
+        work()
+    else:
+        threads = [threading.Thread(target=work, daemon=True) for _ in range(min(workers, len(queue)))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    return counts
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true", help="ignore intervals and sweep every active watch")
     ap.add_argument("--client", default=None, help="only this client slug")
     ap.add_argument("--limit", type=int, default=None, help="at most this many watches")
     ap.add_argument("--dry", action="store_true", help="fetch and report, write nothing")
+    ap.add_argument("--workers", type=int, default=None,
+                    help=f"watches read at once (default {SWEEP_WORKERS}, QW_SWEEP_WORKERS); "
+                         f"{HOST_SPACING_S}s between two reads on the same host always applies")
     a = ap.parse_args()
 
     if not os.path.exists(DB):
@@ -1004,21 +1112,13 @@ def main():
     rows = due_sources(con, a.all, a.client, a.limit)
     if not rows:
         log("nothing due")
+        con.close()
         return 0
+    con.close()
 
-    by_host = {}
-    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0}
-    for r in rows:
-        host = urllib.parse.urlsplit(r["url"]).netloc
-        wait = by_host.get(host, 0) - time.time()
-        if wait > 0:
-            time.sleep(wait)
-        counts[sweep_one(con, r, a.dry)] += 1
-        by_host[host] = time.time() + HOST_SPACING_S
-
+    counts = sweep_rows(rows, a.workers, a.dry)
     log(f"swept {len(rows)} watches: {counts['changed']} changed, {counts['no change']} unchanged, "
         f"{counts['baseline']} baseline, {counts['error']} errors")
-    con.close()
     return 0
 
 
