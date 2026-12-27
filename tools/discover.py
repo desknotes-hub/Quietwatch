@@ -165,6 +165,34 @@ def sitemap_candidates(site):
     return (out or None), via
 
 
+def verify_url(url):
+    """('ok'|'gone'|'unknown', detail) for a suggested page.
+
+    A sitemap can outlive the pages it lists: Squires' plant_finder URLs now 301 to the homepage. A
+    suggestion is only offered when its URL answers at its own path. 'unknown' (rate limit, timeout)
+    keeps the suggestion rather than throwing away a good match on a bad minute; 'gone' (404/410, or a
+    redirect that lands somewhere else) drops it, and its alternatives are tried in order."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*",
+                                               "Accept-Language": "en-GB,en;q=0.9"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            final = r.geturl()
+            r.read(2048)
+        up, uf = urllib.parse.urlsplit(url), urllib.parse.urlsplit(final)
+        if re.sub(r"^www\.", "", (up.hostname or "")) != re.sub(r"^www\.", "", (uf.hostname or "")):
+            return "gone", f"redirected off-site to {uf.hostname}"
+        p1, p2 = up.path.rstrip("/"), uf.path.rstrip("/")
+        if p1 and p2 != p1:
+            return "gone", f"redirected to {p2 or '/'}"
+        return "ok", ""
+    except urllib.error.HTTPError as e:
+        if e.code in (404, 410):
+            return "gone", f"HTTP {e.code}"
+        return "unknown", f"HTTP {e.code}"
+    except Exception as e:
+        return "unknown", str(e)[:80]
+
+
 def catalogue(site, cap=None):
     """(candidates, route, via). Shopify feed first, sitemap second; (None, why, None) if neither."""
     c, via = shopify_candidates(site)
@@ -212,7 +240,7 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
             print(f"{h}: {route}, nothing to match against", flush=True)
             continue
         t = now()
-        n_sug = n_nf = n_keep = 0
+        n_sug = n_nf = n_keep = n_gone = 0
         for p in products:
             old = con.execute("SELECT state FROM matches WHERE client_id = ? AND product_id = ? AND site = ?",
                               (cid, p["id"], h)).fetchone()
@@ -220,6 +248,26 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
                 n_keep += 1
                 continue
             sug, alts = best(p["name"], cands, p["code"], MATCH_THRESHOLD)
+            if sug and not dry:
+                verdict, _why = verify_url(sug["url"])
+                if verdict == "gone":
+                    n_gone += 1
+                    picked = None
+                    for a in alts:
+                        if not a.get("url"):
+                            continue
+                        v2, _w2 = verify_url(a["url"])
+                        if v2 == "ok":
+                            picked = {"title": a.get("title", ""), "url": a["url"], "price": a.get("price"),
+                                      "sku": None, "score": a.get("score")}
+                            break
+                        if v2 == "gone":
+                            continue
+                    if picked:
+                        alts = [a for a in alts if a.get("url") != picked["url"]]
+                        sug = picked
+                    else:
+                        sug = None
             state = "suggested" if sug else "not_found"
             if not dry:
                 if old:
@@ -242,7 +290,7 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
         if not dry:
             con.commit()
         print(f"{h}: {route}, {len(cands)} candidates; {n_sug} suggested, {n_nf} not found, "
-              f"{n_keep} already decided", flush=True)
+              f"{n_keep} already decided" + (f", {n_gone} page(s) gone" if n_gone else ""), flush=True)
     return 0
 
 

@@ -1500,3 +1500,21 @@ shortcut around that. A reasonable next probe for common products would be the h
       the sweeper already treats as a retryable `http` error.
     * found while checking: Squires' plant_finder URLs redirect to the homepage now; recorded in
       BACKLOG section 0 (discovery should verify a candidate URL exists before suggesting it).
+
+78. **Numbers on the demo, and the 429 that was an HTTP version (2026-12-27).** Jonas: get numbers
+    flowing. Accepting the 8 Perrywood suggestions as `kent-demo` created watches, but the sweep got
+    HTTP 429 on every one. The 429 is Cloudflare's "local_rate_limited", and it is aimed at HTTP/1.1:
+    `curl --http2` with the same UA answers 200 every time, `curl --http1.1` and Python's urllib (no
+    HTTP/2 in the stdlib) both get 429. The sweeper now retries a 429 on an html watch once through
+    `curl --http2` (`_curl_http2`, temp files, only when curl is on the box, only on 429); the page
+    then parses like any other fetch, and `structured_price` gives the product's own number.
+    * first readings: Koda pizza oven 499.00, Traveler barbecue 399.00, Melcourt bark nuggets 13.99,
+      ornamental bark mulch 12.99, Levington 7.99, Westland landscape bark 10.99, farmyard manure 6.99,
+      soil improver 6.99. `/grid` shows them in the cells (with the `moved` tag, since they are new
+      today) and `/prices` says 10 watches with a price.
+    * discovery now verifies a suggested URL before offering it (`verify_url`): Squires' plant_finder
+      pages 301 to the homepage, so all 5 Squires suggestions were dropped and recorded as not found
+      (5 gone), and the BACKLOG §0 item is closed. Rate limits count as "unknown" and keep the
+      suggestion.
+    * the 8 watches had one hour of pause written by the first 429 runs; cleared along with their error
+      state before the real sweep, since the fault was ours (HTTP/1.1), not the page's.

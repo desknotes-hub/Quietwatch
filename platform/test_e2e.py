@@ -813,6 +813,29 @@ _thing = con.execute("SELECT id FROM products WHERE client_id=? AND name='thing'
 _nf = con.execute("SELECT state FROM matches WHERE client_id=? AND site='rival2.test' AND product_id=?",
                   (_ph, _thing)).fetchone()
 check("a product with no clear match is recorded not found, not suggested", _nf and _nf["state"] == "not_found", _nf)
+# a suggestion whose page no longer exists is dropped, and a live alternative is suggested instead
+_ds.verify_url = lambda url: ("gone", "301") if "dead" in url else ("ok", "")
+_ds.catalogue = lambda site, cap=None: ([
+    {"title": "Bamboo Cane 1.2m", "url": "https://rival3.test/products/bamboo-cane-12m-dead", "price": 3.99,
+     "sku": None},
+    {"title": "Bamboo Cane 1.2m pack", "url": "https://rival3.test/products/bamboo-cane-12m-pack", "price": 9.99,
+     "sku": None},
+], "sitemap", "https://rival3.test/sitemap.xml")
+req(op, "/grid/import", {"csrf": _cg, "csv": "KGC-900,Bamboo Cane 1.2m"})
+_canep = con.execute("SELECT id FROM products WHERE client_id=? AND code='KGC-900'", (_ph,)).fetchone()["id"]
+_ds.run(con, "phantom-accountant", ["https://rival3.test"])
+_canem = con.execute("SELECT * FROM matches WHERE client_id=? AND site='rival3.test' AND product_id=?",
+                     (_ph, _canep)).fetchone()
+check("a suggestion whose page has gone is replaced by its live alternative",
+      _canem and _canem["state"] == "suggested" and _canem["url"].endswith("bamboo-cane-12m-pack"), _canem)
+_ds.verify_url = lambda url: ("gone", "301")
+con.execute("DELETE FROM matches WHERE client_id=? AND site='rival3.test'", (_ph,))
+con.commit()
+_ds.run(con, "phantom-accountant", ["https://rival3.test"])
+_canem = con.execute("SELECT * FROM matches WHERE client_id=? AND site='rival3.test' AND product_id=?",
+                     (_ph, _canep)).fetchone()
+check("and when every candidate is gone the pair is recorded not found, not suggested",
+      _canem and _canem["state"] == "not_found", _canem)
 _fm = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
                   "VALUES (?,?,'second-co-rival', 'https://second-co-rival.test/p', 'theirs', 0.9, 'suggested', "
                   "'2026-12-22T00:00:00+00:00')", (cid2, _cid2_prod)).lastrowid
@@ -826,7 +849,8 @@ con.execute("DELETE FROM matches WHERE client_id=?", (cid2,))
 con.commit()
 
 con.execute("DELETE FROM products WHERE client_id IN (?,?) AND (code LIKE 'G-%' OR code='X-1' "
-            "OR name IN ('Slug pellets 1kg','Lawn seed 20kg','Rose feed 1kg','thing'))", (_ph, cid2))
+            "OR code='KGC-900' OR name IN ('Slug pellets 1kg','Lawn seed 20kg','Rose feed 1kg','thing'))",
+            (_ph, cid2))
 con.execute("DELETE FROM prices WHERE source_id=?", (_gwatch["id"],))
 con.execute("DELETE FROM sources WHERE sid IN ('grid-foreign-watch')")
 con.commit()

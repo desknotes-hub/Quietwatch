@@ -24,6 +24,8 @@ Usage:
 """
 import argparse
 import gzip
+import subprocess
+import tempfile
 import hashlib
 import html as _html
 import json
@@ -254,6 +256,32 @@ _opener = urllib.request.build_opener(SameSiteRedirects,
 LAST_PAGE = {"raw": None, "url": None}   # set by fetch(); read right after, never relied on across calls
 
 
+def _curl_http2(url):
+    """(raw bytes, final url, content type) through curl --http2, or None if curl is missing or fails.
+
+    curl is on the box already (the publish script uses it) and is the one HTTP/2 client the sweeper has;
+    it is used only as a retry after a 429 on an html page, never as the first choice."""
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            body = os.path.join(td, "body")
+            hdrs = os.path.join(td, "hdrs")
+            out = subprocess.run(
+                ["curl", "-sS", "--http2", "-L", "--compressed", "-m", str(FETCH_TIMEOUT),
+                 "-A", UA, "-H", "Accept: */*", "-H", "Accept-Language: en-GB,en;q=0.9",
+                 "-D", hdrs, "-o", body, "-w", "%{http_code} %{url_effective} %{content_type}", url],
+                capture_output=True, text=True, timeout=FETCH_TIMEOUT + 5)
+            parts = (out.stdout or "").strip().split(" ", 2)
+            if len(parts) < 2 or parts[0] != "200":
+                return None
+            final = parts[1]
+            ctype = parts[2] if len(parts) > 2 else ""
+            with open(body, "rb") as f:
+                raw = f.read(4_000_000)
+            return raw, final, ctype
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
 def fetch(url, kind="html", etag=None):
     LAST_PAGE["raw"] = None
     ctx = ssl.create_default_context()
@@ -280,26 +308,37 @@ def fetch(url, kind="html", etag=None):
             final = r.geturl()
             new_etag = r.headers.get("ETag")
     except urllib.error.HTTPError as e:
-        body = ""
-        try:
-            body = e.read(8000).decode("utf-8", "replace")
-        except Exception:
-            pass
-        if e.code == 304:
-            return None, {}, etag
-        # a redirect to another host is a moved watch, whatever the destination answers with
-        want = urllib.parse.urlsplit(url).netloc.lower().lstrip("www.")
-        got = urllib.parse.urlsplit(getattr(e, "url", url) or url).netloc.lower().lstrip("www.")
-        if got and want != got:
-            raise FetchError("moved", f"redirected off-site to {got}", 168, True)
-        if e.code in (404, 410):
-            raise FetchError("not_found", f"HTTP {e.code}", 168, True)
-        if e.code in (401, 403, 429, 503) and _looks_like_challenge(e.headers, body):
-            raise FetchError("challenge", f"HTTP {e.code} bot challenge ({e.headers.get('server') or 'unknown'})",
-                             6, False)
-        if e.code in (401, 403):
-            raise FetchError("blocked", f"HTTP {e.code}", 12, False)
-        raise FetchError("http", f"HTTP {e.code}", 1, False)
+        if e.code == 429 and kind == "html":
+            # Cloudflare answers 429 "local_rate_limited" to plain HTTP/1.1 clients on perrywood.co.uk
+            # (a Shopify host) and 200 over HTTP/2: curl --http2 with the same UA gets the page. Python's
+            # stdlib has no HTTP/2, so an html watch gets one retry through curl if curl is on the box.
+            # Only on 429: a 403 wall or a 404 is the same answer over either protocol.
+            got = _curl_http2(url)
+            if got is not None:
+                raw, final, ctype = got
+                new_etag = None
+                e = None
+        if e is not None:
+            body = ""
+            try:
+                body = e.read(8000).decode("utf-8", "replace")
+            except Exception:
+                pass
+            if e.code == 304:
+                return None, {}, etag
+            # a redirect to another host is a moved watch, whatever the destination answers with
+            want = urllib.parse.urlsplit(url).netloc.lower().lstrip("www.")
+            got = urllib.parse.urlsplit(getattr(e, "url", url) or url).netloc.lower().lstrip("www.")
+            if got and want != got:
+                raise FetchError("moved", f"redirected off-site to {got}", 168, True)
+            if e.code in (404, 410):
+                raise FetchError("not_found", f"HTTP {e.code}", 168, True)
+            if e.code in (401, 403, 429, 503) and _looks_like_challenge(e.headers, body):
+                raise FetchError("challenge", f"HTTP {e.code} bot challenge ({e.headers.get('server') or 'unknown'})",
+                                 6, False)
+            if e.code in (401, 403):
+                raise FetchError("blocked", f"HTTP {e.code}", 12, False)
+            raise FetchError("http", f"HTTP {e.code}", 1, False)
     except ssl.SSLError as e:
         raise FetchError("tls", f"TLS: {str(e)[:100]}", 12, False)
     except urllib.error.URLError as e:

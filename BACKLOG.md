@@ -9,13 +9,12 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
-- [ ] **2026-12-27 · Discovery can suggest a URL that no longer exists.** Squires Garden Centres'
-      sitemap still lists `plant_finder/<plant>/` pages, but every one fetched today redirects (301) to
-      the homepage; accepting one would create a watch that watches the homepage and never finds a
-      price. Found while checking why the Squires suggestions had no prices. Fix = verify the
-      candidate once when discovery runs or when the suggestion is accepted (a plain fetch, status 200
-      on the same path, not a redirect to the root), and record the pair as not found if it is gone.
-      What "fixed" means: a suggestion on `/grid` answers 200 at its own URL, or is not offered.
+- [x] **2026-12-27 · Discovery can suggest a URL that no longer exists (fixed the same day).** Squires
+      Garden Centres' sitemap still lists `plant_finder/<plant>/` pages, but they 301 to the homepage.
+      **Fixed:** `discover.verify_url` fetches each suggested URL before it is offered: 200 at its own
+      path is ok; 404/410 or a redirect that lands elsewhere is gone and the alternatives are tried in
+      order; a rate limit or timeout is "unknown" and the suggestion is kept. Squires now records 5
+      gone pages as not found and offers none; Perrywood's 8 still verify.
 
 - [x] **2026-12-27 · Tenant isolation audit (done) and its guard.** Every client-facing query must remember
       `client_id`, and nothing in the code stops a new route from forgetting. Audited: `view_event`,
