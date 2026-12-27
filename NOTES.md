@@ -1348,3 +1348,14 @@ shortcut around that. A reasonable next probe for common products would be the h
       record keeps them and the client no longer sees them.
     * 3 new checks: internal marker in the admin queue, hidden from the client's /requests, not in
       /admin/today. Suite green twice.
+
+69. **Correcting the demo's wall rows without deleting them (2026-12-27).** Section 0's demo defect, the
+    narrow honest part. Four Bramble events were bot walls captured before the wall check existed; two were
+    recorded `sent` (99 on 24 Dec, 104 on 25 Dec) and two `held`. All four now carry a correction note
+    ("this was a bot wall ... it was not a change and was not news"), and the two sent ones are `sent=0`
+    with the note saying they were originally recorded as sent. The garbled apostrophe-loss row (108) says
+    why it reads badly and points at the readable re-read an hour later (111). Nothing was deleted, so the
+    record still says what happened; it just no longer claims a wall went out as news.
+    * found on the way, filed in BACKLOG section 0 rather than fixed in this pass: two Dobbies events were
+      `sent` with raw reader boilerplate ("Skip to main content", "My FavouritesCart items"), and one sent
+      event has zero added lines. That is a normaliser/drop-rule job, not a data correction.

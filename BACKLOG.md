@@ -21,11 +21,23 @@ defect that gets shipped again.
       client and every client route has an isolation case. Proved by adding a throwaway route: the suite failed
       naming it, and passed again once removed. Three routes were missing a case when it first ran
       (`/sources`, `/requests`, `/docs`), which is exactly the drift it exists to catch.
-- [ ] **2026-12-27 · The demo account is full of our own history.** Dobbies bot walls ("Just a moment...")
+- [ ] **2026-12-27 · Dobbies navigation text went out as news (found while correcting the wall rows).** Events
+      90 and 103 on Bramble are `sent` with the raw reader boilerplate ("Skip to main content", "Search",
+      "My FavouritesCart items", "Promotion b..."), and 79 is sent with no added lines at all. They predate
+      the reader/normaliser work. Fix = either extend `dobbies-offers`'s drop rule to the nav words or add a
+      boilerplate filter in `fetch()` (`skip to main content`, `basket`, `my favourites`), and decide whether
+      a change with zero added lines should ever be sent. What "fixed" means: no sent event on that watch has
+      nav boilerplate in `added`, and the two old rows carry a correction note like the wall rows now do.
+- [ ] **2026-12-27 · The demo account is full of our own history (narrow part done, seeding still open).** Dobbies bot walls ("Just a moment...")
       still sit in the newest changes, badged SENT, captured before the wall check existed; older rows also
       lost their apostrophes to the entity bug fixed in NOTES §49. Fix = a clean demo account seeded from real
       pages, and keep the messy history on a separate account for internal testing. Deleting it from the demo
       is not the fix: the record would lie.
+      **Done 2026-12-27 (narrow):** the four wall events (74, 99, 102, 104) carry a correction note, and the
+      two that were recorded `sent` (99, 104) are now `held` with the note saying they were originally sent;
+      the garbled row 108 says what happened to it and points at the readable re-read (111). **Still open:**
+      seeding a clean demo account from `demo_retail.py` and leaving Bramble's live-sweep history on an
+      internal account. That is a decision about which account prospects are shown, so it waits for Jonas.
 - [x] **2026-12-27 · Admin test rows are visible to the client (done).** `requests.visible_to_client`:
       a request raised by the operator while looking as a client is stored with 0 and is filtered out of the
       client's Requests page, the dashboard count, `/search` and `/numbers`; the operator sees it in the All
