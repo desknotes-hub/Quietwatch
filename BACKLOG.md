@@ -218,8 +218,9 @@ morning brief that needs a person ("2 things need you today").
 
 ## Research, not code
 
-- **UK and GBP is decided** (2026-12-23, recorded in the market note). Not an open question. The only
-  remaining follow-up is cosmetic: the marketing footer still says Copenhagen.
+- **UK and GBP is decided** (2026-12-23, recorded in the market note). Not an open question. The
+  Copenhagen footer is settled too (NOTES §48): it stays as the workshop, not the market, and `watch.html`
+  says so in a line. Nothing to do here.
 - **Should the no-login link be the entry tier?** The market numbers say the smallest businesses want no login;
   the platform is login-first. Half a page of thinking before item 4 is designed.
 - **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
