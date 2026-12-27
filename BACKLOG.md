@@ -90,6 +90,19 @@ for Shopping only serves a merchant's own account. A paid SERP API is the only w
 search. Big UK retailers measured the same day: Argos and Currys 403; John Lewis, Screwfix and B&Q publish
 sitemaps. Details in NOTES.md §40.
 
+**First slice shipped 2026-12-27 (not the CSV scale).** A watch can now track a price: an optional
+`price_rule` regex on the watch card (group 1 is the number, set/cleared by the client), one row per
+*movement* into `prices(client_id, source_id, at, value, line)` written by the sweeper, and a `/prices`
+page (new nav entry) showing each tracked watch: now, % moved, before, when it last moved, how many moves.
+The card on Watches shows the current price and delta. Ten checks, including isolation of the POST and
+of the grid.
+
+It is opt-in on purpose: the no-rule fallback ("the first currency amount on the page") read a gov.uk
+line about "£4.4 million government funding" as a price of 4.40 on its first live sweep, so a watch with
+no rule stores nothing. A friendlier default (offer the first price when the page has exactly one currency
+amount and no million/billion words) is the next small thing, and the CSV grid, matching and thresholds
+remain as described below.
+
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 
 **Shipped:** the client pastes a URL on `/sources` and the watch exists. Validation is server-side and

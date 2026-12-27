@@ -1300,3 +1300,19 @@ shortcut around that. A reasonable next probe for common products would be the h
       3 price changes, 1 product"), which is the sentence item 5 asked for.
     * `build_digests.build()` still windows on a 24-hour cutoff, which the test discovered the honest way:
       a fixture dated four days back produces "Nothing needs you today". The fixture now uses now().
+
+65. **Price watching, first slice (2026-12-27).** Item 1 is a product, not a build; this is the smallest
+    honest vertical slice of it: `sources.price_rule` (optional regex, group 1 is the number), a `prices`
+    table with one row per MOVEMENT (not per sweep: a product at 12.50 for a month is one row), the
+    sweeper writing it after every successful read, `/prices` as the grid, and the price with its delta on
+    the watch card.
+    * the label of the change and the price of the page come from the same line: item 5's `price` tag and
+      `extract_price()` live in `platform/tagging.py` next to each other.
+    * opt-in, and the first live sweep proved it had to be: with no rule, "the first currency amount on
+      the page" turned "£4.4 million government funding" on a uk-announcements page into a price of 4.40.
+      `record_price()` returns immediately when there is no rule, and that row was deleted. A price that is
+      wrong is worse than no price.
+    * a price that fails to record never fails the sweep: the call is wrapped and logged.
+    * `/watch/price` is client-scoped like `/watch/pause`: another client's sid is 404, a pattern that does
+      not compile is a 400 in words, an empty pattern turns tracking off. Route guard and isolation walk
+      updated for both the new GET and the new POST.

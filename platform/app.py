@@ -1410,7 +1410,8 @@ def view_prices(con, u):
                            FROM sources s WHERE {base} AND s.active = 1
                            ORDER BY s.sid""", args).fetchall()
     tracked = [r for r in rows if r["cur"] is not None]
-    untracked = [r for r in rows if r["cur"] is None]
+    untracked = [r for r in rows if not r["price_rule"]]
+    pending = [r for r in rows if r["price_rule"] and r["cur"] is None]
     body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
             f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} tracking a price. '
             f'Each figure is the last number the page showed, and the time is when it last moved.</p></div>'
@@ -1434,6 +1435,10 @@ def view_prices(con, u):
     else:
         body += ('<p class="empty">No watch tracks a price yet. On <a href="/sources">Watches</a>, give one a '
                  'price pattern and the sweeper starts recording the number.</p>')
+    if pending:
+        body += (f'<p class="hintline">{len(pending)} watch{"" if len(pending) == 1 else "es"} ha'
+                 f'{"s" if len(pending) == 1 else "ve"} a price pattern and no reading yet: the next sweep fills '
+                 f'{"it" if len(pending) == 1 else "them"} in.</p>')
     if untracked:
         body += (f'<p class="hintline">{len(untracked)} other watch{"" if len(untracked) == 1 else "es"} do not '
                  f'track a price. <a href="/sources">Set a price pattern</a> on one to add it here.</p>')

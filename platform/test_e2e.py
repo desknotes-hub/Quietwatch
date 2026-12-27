@@ -644,7 +644,7 @@ _s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "uk-consultations", "ru
 check("a price pattern can be set on a watch by its client",
       _s == 200 and con.execute("SELECT price_rule FROM sources WHERE sid='uk-consultations'")
       .fetchone()["price_rule"] == r"£([\d.]+)", _s)
-_s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "split-demo", "rule": "(["})
+_s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "uk-consultations", "rule": "(["})
 check("a pattern that does not compile is refused in words", _s == 400 and "compile" in _b, _s)
 _s, _b, _ = req(op, "/watch/price", {"csrf": csrf(req(op, "/sources")[1]),
                                      "sid": "second-co-secret-watch", "rule": "x"})
