@@ -130,11 +130,25 @@ the caller's own account, so a day belonging to another client is a 404 there ex
 `/digest?day=`, and it has the same expiry, noindex header and revocation as a change link. Tested
 (open with no account, noindex, another client refused).
 
-## 5. Change tags beyond deadlines (half a session)
+## 5. Change tags beyond deadlines (shipped 2026-12-27)
 
-The deadline heuristic already labels a line with a date. Extend the same idea to `price`, `stock/availability`,
-`new item`, `page moved`, so the brief can say "3 price changes, 1 new product, 1 deadline" instead of a flat
-list, and `/events?show=price` works. Feeds directly into the price work.
+Lines now carry one kind each, from one labeller in `platform/tagging.py` that the sweeper (at capture),
+the platform (on read) and the brief (for counts) all share; the two copies it used to have were already
+one edit from disagreeing. Kinds, in the order they win: `deadline`, `stock` (out of stock, sold out, in
+stock, low stock, discontinued), `price` (£/$/€ amounts and "1200 gbp"), `new` (new range, new arrival,
+newly listed), `opens`, `moved` (has moved, moved to), `date`. The labels sort a list; they never hide a
+line.
+
+* `/events` has one chip per kind that has rows (price 53, has a date 23, deadline 2, opens 1 on today's
+  database) and `?show=price` / `?show=stock` / ... filter on them; the card shows the kind as a badge, with
+  deadline staying the loud pill.
+* the brief, live and written, counts them: "In the 4 changes we sent: 3 price changes, 1 new product."
+* `tools/retag.py` recomputes the labels for rows captured before the new kinds existed (idempotent, the
+  flags are a pure function of the lines stored on the event); 18 rows changed on the live database.
+* ten checks: the labeller on each kind and on a plain line, the wording helper, the badge, the filter, the
+  live brief's count line and the written brief's. Suite green twice on the same scratch database.
+* not done, on purpose: matching a price *change* (old value to new value) is the price engine in item 1,
+  this is only the label of a line that contains a price.
 
 ## 6. RSS feed per client (shipped 2026-12-27)
 

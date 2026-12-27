@@ -586,6 +586,41 @@ s, b, _ = req(op, "/brief?hours=168")
 check("the brief puts a dated line where it can be acted on", "Needs you" in b and
       ("e2e deadline fixture" in b or "deadline" in b.lower()), str(b[:200]))
 
+# ---- item 5: kinds beyond deadlines, one labeller shared by sweeper, platform and brief
+import importlib.util as _ilu2
+_tg_spec = _ilu2.spec_from_file_location(
+    "qw_tagging", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "platform", "tagging.py"))
+_tg = _ilu2.module_from_spec(_tg_spec)
+_tg_spec.loader.exec_module(_tg)
+check("a price line is labelled price", _tg.tag_line("Now £12.50 incl VAT") == "price", _tg.tag_line("Now £12.50"))
+check("an availability line is labelled stock", _tg.tag_line("Out of stock") == "stock", "")
+check("a new product is labelled new", _tg.tag_line("New range of terracotta pots") == "new", "")
+check("a moved page is labelled moved", _tg.tag_line("This page has moved to /shop") == "moved", "")
+check("and a plain line keeps no label", _tg.tag_line("We are open on Sundays") == "", _tg.tag_line("We are open on Sundays"))
+check("the brief words the counts in English", _tg.words("price", 3) == "3 price changes" and
+      _tg.words("new", 1) == "1 new product", "")
+con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why, flags)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (_ph, None, __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+             "https://example.shop/pots",
+             json.dumps(["Now £12.50 incl VAT", "Out of stock"]), "[]", "[]", 1, "e2e price fixture",
+             json.dumps({"Now £12.50 incl VAT": "price", "Out of stock": "stock"})))
+con.commit()
+s, b, _ = req(op, "/events")
+check("a price line is shown with its label", ">price</span>" in b, "")
+s, b, _ = req(op, "/events?show=price")
+check("the price filter returns only price rows", s == 200 and "e2e price fixture" in b, str(s))
+s, b, _ = req(op, "/brief?hours=168")
+check("the brief counts the kinds in the changes it sent",
+      "In the" in b and "price change" in b and "availability change" in b, b[:200])
+_body2 = _bd.build(con, _phc, __import__("datetime").datetime(1999, 1, 4, 7, 30), day="1999-01-04")
+check("the written brief counts kinds too", "In the changes we sent:" in _body2 and
+      "price change" in _body2, _body2[:400])
+con.execute("DELETE FROM digests WHERE client_id=? AND day='1999-01-04'", (_ph,))
+con.execute("DELETE FROM events WHERE why IN ('e2e price fixture', 'e2e deadline fixture')")
+con.commit()
+
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
 check("/numbers answers 200", s == 200 and "What the watches are doing" in b, str(s))

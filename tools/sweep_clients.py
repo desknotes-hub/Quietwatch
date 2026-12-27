@@ -405,25 +405,10 @@ def links_for(lines, links):
     return found
 
 
-DEADLINE_WORDS = ("deadline", "closes", "close on", "closing date", "response by", "responses by",
-                  "submit by", "must be received", "ends on", "last date", "cut-off", "cut off")
-OPEN_WORDS = ("now open", "opens", "opening", "launched", "live from", "pre-order", "booking open")
-DATE_RX = re.compile(r"\b(\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}"
-                     r"|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\b", re.I)
-
-
-def tags_for(lines):
-    """The same labelling the platform uses, done once at write time so the archive can be filtered."""
-    out = {}
-    for line in lines:
-        low = line.lower()
-        if any(w in low for w in DEADLINE_WORDS):
-            out[line] = "deadline"
-        elif any(w in low for w in OPEN_WORDS):
-            out[line] = "opens"
-        elif DATE_RX.search(line):
-            out[line] = "date"
-    return out
+# the labeller lives in platform/tagging.py, shared with the platform and the brief: one definition of
+# what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
+from tagging import flags_for as tags_for  # noqa: E402
 
 
 def digest(lines):

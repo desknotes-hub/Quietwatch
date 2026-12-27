@@ -86,6 +86,15 @@ def build(con, client, now_local, day=None):
         for r, line in dated[:8]:
             lines.append(f"  · {line[:120]}  [{r['sid'] or 'watch'}]")
 
+    # one counted line before the list: "3 price changes, 1 new product" instead of a flat run of lines
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "platform"))
+    from tagging import count_kinds, words
+    kinds = count_kinds([json.loads(r["added"] or "[]") for r in readable])
+    if sum(kinds.values()) >= 2:
+        lines.append("")
+        lines.append("In the changes we sent: " + ", ".join(
+            words(k, n) for k, n in sorted(kinds.items(), key=lambda p: (-p[1], p[0]))[:5]) + ".")
+
     if readable:
         lines.append("")
         lines.append("Worth reading:")

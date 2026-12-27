@@ -36,6 +36,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# the one place a line is given a kind; the sweeper writes the same labels at capture time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tagging import tag_line, flags_for, count_kinds, words, KINDS  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRODUCT = os.path.dirname(HERE)   # assets/ and fonts/ live beside platform/, shared with the public site
 DB = os.environ.get("QW_DB") or os.path.join(HERE, "data", "quietwatch.db")
@@ -313,34 +317,6 @@ def human_when(iso):
     return f'{d.strftime("%d %b")} · {d.strftime("%H:%M")}'
 
 
-DEADLINE_WORDS = ("deadline", "closes", "close on", "closing date", "response by", "responses by",
-                  "submit by", "must be received", "ends on", "last date", "cut-off", "cut off")
-OPEN_WORDS = ("now open", "opens", "opening", "launched", "live from", "pre-order", "booking open")
-DATE_RX = re.compile(r"\b(\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}"
-                     r"|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\b", re.I)
-
-
-def tag_line(line):
-    """What kind of thing this line is, in one word.
-
-    A list of changes makes the reader do the triage. "Deadline" and "now open" are the two that decide
-    whether a day needs them, and both are cheap to spot. This is a heuristic and is worded as one: it
-    labels, it never hides.
-    """
-    low = line.lower()
-    if any(w in low for w in DEADLINE_WORDS):
-        return "deadline"
-    if any(w in low for w in OPEN_WORDS):
-        return "opens"
-    if DATE_RX.search(line):
-        return "date"
-    return ""
-
-
-def flags_for(lines):
-    return {line: tag for line in lines if (tag := tag_line(line))}
-
-
 def mark_terms(text, rule):
     """Wrap the words that matched the keep rule. Escaping happens per segment, so a page cannot smuggle
     markup in through the highlight, and a broken regex degrades to plain text rather than a 500."""
@@ -475,10 +451,15 @@ def feed_item(r):
         fl = json.loads(r["flags"] or "{}") if "flags" in r.keys() else {}
     except Exception:
         fl = {}
-    if "deadline" in fl.values():
-        tags += '<span class="pill act">deadline</span>'
-    elif "opens" in fl.values():
-        tags += '<span class="tag">now open</span>'
+    # one badge per kind on the card, in the order of the kinds: deadline keeps the loud pill because it
+    # is the one that decides whether the morning needs a person. A bare date gets no badge of its own.
+    badge_label = {"deadline": "deadline", "price": "price", "stock": "availability", "new": "new",
+                   "opens": "now open", "moved": "page moved"}
+    vals = set(fl.values())
+    for k in KINDS:
+        if k in vals and k in badge_label:
+            cls = "pill act" if k == "deadline" else "tag"
+            tags += f'<span class="{cls}">{badge_label[k]}</span>'
     bits = [f'<div class="feedhead"><b>{name}</b>{tags}{badge}</div>']
     # A card used to list six added lines, three removed and two held ones, then the rule that matched and the
     # reason it was held: after ten cards the boilerplate is all you see. Four lines and a count now; the
@@ -797,6 +778,14 @@ def view_brief(con, u, qs):
             body += f'<li><a href="/events?show=deadline">and {len(dated) - 8} more with a date on them</a></li>'
         body += '</ul>'
 
+    # the brief used to list a flat run of lines, so "3 price changes and 1 new product" had to be worked
+    # out by the reader. Counted from the labels on the lines themselves (platform/tagging.py), same tags
+    # the sweeper writes and /events filters on.
+    kinds = count_kinds([json.loads(r["added"] or "[]") for r in sent])
+    if sum(kinds.values()) >= 2:
+        see = ", ".join(words(k, n) for k, n in sorted(kinds.items(), key=lambda p: (-p[1], p[0]))[:5])
+        body += (f'<p class="hintline">In the {len(sent)} change{"s" if len(sent) != 1 else ""} we sent: '
+                 f'{esc(see)}.</p>')
     if sent:
         body += ('<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
                  '<ul class="brieflist">')
@@ -875,8 +864,8 @@ def view_events(con, u, qs, msg="", err=""):
 
     base, args = ("e.client_id = ?", [cid]) if cid else ("1=1", [])
     counts = {}
-    for key, extra in (("all", ""), ("sent", " AND e.sent = 1"), ("held", " AND e.sent = 0"),
-                       ("deadline", " AND e.flags LIKE '%\"deadline\"%'")):
+    for key, extra in ([("all", ""), ("sent", " AND e.sent = 1"), ("held", " AND e.sent = 0")]
+                       + [(k, f" AND e.flags LIKE '%\"{k}\"%'") for k in KINDS]):
         counts[key] = con.execute(f"SELECT COUNT(*) c FROM events e WHERE {base}{extra}", args).fetchone()["c"]
 
     where, wargs = base, list(args)
@@ -897,8 +886,8 @@ def view_events(con, u, qs, msg="", err=""):
         where += " AND e.sent = 1"
     elif show == "held":
         where += " AND e.sent = 0"
-    elif show == "deadline":
-        where += " AND e.flags LIKE '%\"deadline\"%'"
+    elif show in KINDS:
+        where += f" AND e.flags LIKE '%\"{show}\"%'"
 
     total = con.execute(f"""SELECT COUNT(*) c FROM events e LEFT JOIN sources s ON s.id = e.source_id
                             WHERE {where}""", wargs).fetchone()["c"]
@@ -939,10 +928,16 @@ def view_events(con, u, qs, msg="", err=""):
              f'<a class="chip" href="{url_for(show="sent", page="")}"{" aria-current=true" if show == "sent" else ""}>'
              f'sent<b>{counts["sent"]}</b></a>',
              f'<a class="chip" href="{url_for(show="held", page="")}"{" aria-current=true" if show == "held" else ""}>'
-             f'held back<b>{counts["held"]}</b></a>',
-             f'<a class="chip" href="{url_for(show="deadline", page="")}"'
-             f'{" aria-current=true" if show == "deadline" else ""}>needs a date'
-             f'<b>{counts.get("deadline", 0)}</b></a>']
+             f'held back<b>{counts["held"]}</b></a>']
+    # one chip per kind that has rows, so the row never fills with zeros. Deadline keeps its own words
+    # ("needs a date") because that is how the brief talks about it.
+    kind_chip = {"deadline": "needs a date", "price": "price", "stock": "availability", "new": "new",
+                 "opens": "opens", "moved": "page moved", "date": "has a date"}
+    for k in KINDS:
+        if counts.get(k):
+            chips.append(f'<a class="chip" href="{url_for(show=k, page="")}"'
+                         f'{" aria-current=true" if show == k else ""}>{kind_chip.get(k, k)}'
+                         f'<b>{counts[k]}</b></a>')
     body += '<div class="chips">' + "".join(chips)
     if len(watches) > 1:
         body += '<span class="chipgap"></span>'

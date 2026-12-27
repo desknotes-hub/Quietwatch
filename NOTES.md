@@ -1285,3 +1285,18 @@ shortcut around that. A reasonable next probe for common products would be the h
       the brief as written with no nav and no sign-in
     * four checks: the form is on the page, the link is made, it opens with no account and noindex, and another
       client gets 404. Suite run twice on the same scratch database, both green.
+
+64. **Kinds of change, one labeller (2026-12-27).** Item 5. A line now carries one kind, from
+    `platform/tagging.py`, shared by the sweeper (write time), the platform (read time) and the brief
+    (counts). The duplicated copies in `tools/sweep_clients.py` and `platform/app.py` are gone; they were
+    still identical, which is the only reason nobody noticed there were two.
+    * order of precedence: deadline, stock, price, new, opens, moved, date. A line "£20.00 Out of stock" is
+      an availability change, not a price change, because that is the one that decides whether to re-order.
+    * "date" only wins when nothing stronger matched; it gets no badge on the card, only the "needs a date"
+      chip, because a bare date is not a kind of action.
+    * `tools/retag.py` backfills the flags for rows captured before the new kinds (pure function of the
+      stored lines, idempotent). 18 live rows changed: 53 price lines, 23 dated, 2 deadlines, 1 opening.
+    * the brief counts the kinds of the changes it sent, in both renderers ("In the 4 changes we sent:
+      3 price changes, 1 product"), which is the sentence item 5 asked for.
+    * `build_digests.build()` still windows on a 24-hour cutoff, which the test discovered the honest way:
+      a fixture dated four days back produces "Nothing needs you today". The fixture now uses now().
