@@ -3367,12 +3367,19 @@ class App(BaseHTTPRequestHandler):
                 if action != "accept" or not m["url"]:
                     return self.send(400, view_grid(con, u, err="That suggestion cannot be accepted.", qs=self.qs))
                 site_slug = re.sub(r"[^a-z0-9]+", "-", m["site"].lower()).strip("-")
-                base = re.sub(r"[^a-z0-9]+", "-", m["pname"].lower()).strip("-")[:22].strip("-") or "product"
-                slug, n = f"{base}-{site_slug}"[:40].strip("-"), 1
+                # room for "-<n>" must be left when the name and site already fill the 40 characters,
+                # or the dedupe loop appends -2, truncates it away again and spins forever (John Innes
+                # No.2 and No.3 slugify to the same 40 characters, which is how this was found)
+                suffix = f"-{site_slug}"
+                base = re.sub(r"[^a-z0-9]+", "-", m["pname"].lower()).strip("-")
+                base = base[:max(8, 40 - len(suffix) - 4)].strip("-") or "product"
+                slug, n = (base + suffix)[:40].strip("-"), 1
                 while con.execute("SELECT 1 FROM sources WHERE client_id = ? AND sid = ?",
                                   (cid, slug)).fetchone():
                     n += 1
-                    slug = f"{base}-{site_slug}-{n}"[:40].strip("-")
+                    slug = (base + suffix + f"-{n}")[:40].strip("-")
+                    if n > 50:      # a guard, so a bug here can never hang a request again
+                        break
                 con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule,
                                 note, active, kind, created, product_id)
                                VALUES (?,?,?,?,'','','',1,?,?,?)""",

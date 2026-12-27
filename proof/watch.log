@@ -2035,3 +2035,13 @@ hub_live: 6 sources, 951 sweeps, last 22:00
 stats: {'runs': 5656, 'sweeps': 951, 'sources': 6, 'checks_ok': 5650, 'errors': 6, 'changes': 1286, 'lines_sent': 2504, 'lines_held': 81740, 'since': '2026-12-20T17:38:30Z', 'until': '2026-12-27T21:00:01Z', 'hours': 171.5}
 22:10:06 swept 6 sources
 hub_live: 6 sources, 952 sweeps, last 22:10
+22:20:06 swept 6 sources
+hub_live: 6 sources, 953 sweeps, last 22:20
+22:30:05 swept 6 sources
+hub_live: 6 sources, 954 sweeps, last 22:30
+22:40:05 swept 6 sources
+hub_live: 6 sources, 955 sweeps, last 22:40
+22:50:05 swept 6 sources
+hub_live: 6 sources, 956 sweeps, last 22:50
+23:00:06 swept 6 sources
+hub_live: 6 sources, 957 sweeps, last 23:00

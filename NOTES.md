@@ -1703,3 +1703,33 @@ shortcut around that. A reasonable next probe for common products would be the h
       (60 products plus the header), page 2 carries the rest, `?q` narrows to one row, and the CSV still
       exports all 270 pairs. The first version of that guard searched the whole page and was wrong: the
       pager and the datalist mention every product, so "on the page" is not "in the grid".
+
+87. **Coverage: from 11 pairs to 25, and which shops will not play (2026-12-27).** Jonas picked coverage over
+    the scale risks. Started at 11 linked pairs with 11 readings on 3 hosts; ended at **25 pairs with 25
+    prices on 4 hosts**, every linked pair priced.
+    * **Products added where two vendors both stock them.** Rather than invent a list, I compared the two
+      catalogues that work (Perrywood's sitemap, Marshalls' Shopify feed) and took the eight titles that
+      appear in both: six were not on the demo list, so they went in through the paste form
+      (`KGC-150..155`, the Westland sundries). That is coverage by construction: every product added had
+      two pages waiting for it.
+    * **Vendors tried, honestly:** Marshalls (Shopify feed, 3,678 products, 9 suggestions), Perrywood
+      (now answers `/products.json` too, 319 products, 8 suggestions), Thompson-Morgan (10,862 sitemap
+      candidates after the 20k window, 1 suggestion), Crocus (2 category watches, no product pages),
+      Dobbies (nothing for these names), Squires (5 suggestions, all dead pages), and six that give
+      nothing to match against: Suttons, British Garden Centres, YouGarden, JParkers, diy.com (B&Q),
+      therange.co.uk. The last six either 403 their search, answer with a JavaScript shell, or publish a
+      sitemap of category pages. therange has 1,617 product-ish candidates and matched none of 24
+      products, which is a real answer: it does not stock these lines at these sizes.
+    * **Discovery now asks the search route when there is no catalogue at all** (`run()` used to `continue`
+      past a site with no feed and no usable sitemap, which is exactly where search was meant to help).
+    * **Promotional prices read as prices.** Five Westland lines all read £6.99 at Perrywood, which looked
+      like a scraping fault and is not: the page's own JSON-LD carries one Offer at 6.99 with
+      `priceValidUntil` the next day, so it is a promotion ending tomorrow. Worth surfacing later (a price
+      that expires is a different fact from a price), logged in BACKLOG.
+    * **Defect found and fixed in the same pass:** accepting a suggestion whose page name collides with an
+      existing watch id hung the request forever. `slug` was built as `f"{base}-{site}"[:40]`, and the
+      dedupe loop appended `-2` and then truncated it away again, so it never found a free id. John Innes
+      No.2 and No.3 slugify to the same 40 characters, which is how it surfaced: the accept returned
+      nothing and the watch was never created. Fixed by sizing the base to leave room for the number, with
+      a 50-iteration guard so a bug there can never hang a request again; regression check in the suite
+      (two products, near-identical names, two watches, distinct ids).

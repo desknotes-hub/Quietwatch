@@ -9,6 +9,20 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2026-12-27 · Accepting a suggestion could hang the request (fixed the same day).** The watch id
+      was `f"{product}-{site}"[:40]` and the dedupe loop appended `-2` then truncated it away, so for two
+      products whose names share a long prefix (John Innes No.2 / No.3 on Marshalls) it spun forever and
+      accepted nothing. **Fixed:** the base is sized to leave room for the number, the loop has a guard,
+      and the suite checks that two near-identical names produce two watches with distinct ids. Found by
+      coverage work, not by the suite: no test had two products with the same 40-character slug.
+
+- [ ] **2026-12-27 · A promotional price is stored like any other price.** Found during coverage work:
+      five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why (`priceValidUntil` the
+      next day). A price that expires tomorrow is not the same fact as a list price, and a client asking
+      "who is undercutting me" needs to know which one they are looking at. **Fixed means** storing
+      `priceValidUntil` when the page gives it, showing "promo until 28 Dec" in the cell and the history
+      line, and not treating the end of a promotion as a price movement without saying so.
+
 - [ ] **2026-12-27 · At 500+ products, two things will bite before the grid does.** Measured in NOTES §86.
       (a) Matching is 57.7 s for 500 products x one 10,862-candidate catalogue, so ten sites is ten minutes
       of CPU a week: fine on cron, but it should score against a word index (candidates that share a rare

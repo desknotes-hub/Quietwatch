@@ -953,6 +953,31 @@ check("a site whose search finds nothing is not searched for every product in tu
       len(_calls) == _ds.SEARCH_MISSES, _calls)
 con.execute("DELETE FROM matches WHERE client_id=? AND site='rival4.test'", (_ph,))
 con.commit()
+# two products whose page names share a long prefix must not deadlock the accept path, and must end
+# up as two watches with different ids (found live: John Innes No.2 and No.3 on marshallsgarden.com)
+_pa = con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                  (_ph, "DUP-1", "Westland John Innes No.2 Potting On Compost 28L",
+                   "2026-12-27T00:00:00+00:00")).lastrowid
+_pb = con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                  (_ph, "DUP-2", "Westland John Innes No.3 Mature Plant Compost 28L",
+                   "2026-12-27T00:00:00+00:00")).lastrowid
+_m1 = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
+                  "VALUES (?,?,'marshallsgarden.com','https://dupe.test/products/john-innes-no-2',"
+                  "'John Innes No.2','1.0','suggested','2026-12-27T00:00:00+00:00')", (_ph, _pa)).lastrowid
+_m2 = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
+                  "VALUES (?,?,'marshallsgarden.com','https://dupe.test/products/john-innes-no-3',"
+                  "'John Innes No.3','1.0','suggested','2026-12-27T00:00:00+00:00')", (_ph, _pb)).lastrowid
+con.commit()
+_s1, _b1, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_m1), "action": "accept"})
+_s2, _b2, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_m2), "action": "accept"})
+_dups = [r["sid"] for r in con.execute(
+    "SELECT sid FROM sources WHERE client_id=? AND url LIKE 'https://dupe.test/%' ORDER BY sid", (_ph,))]
+check("two products with nearly the same name get two watches, not one and a hang",
+      _s1 == 200 and _s2 == 200 and len(_dups) == 2 and len(set(_dups)) == 2, (_s1, _s2, _dups))
+con.execute("DELETE FROM sources WHERE client_id=? AND url LIKE 'https://dupe.test/%'", (_ph,))
+con.execute("DELETE FROM matches WHERE client_id=? AND site='marshallsgarden.com'", (_ph,))
+con.execute("DELETE FROM products WHERE client_id=? AND code LIKE 'DUP-%'", (_ph,))
+con.commit()
 _fm = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
                   "VALUES (?,?,'second-co-rival', 'https://second-co-rival.test/p', 'theirs', 0.9, 'suggested', "
                   "'2026-12-22T00:00:00+00:00')", (cid2, _cid2_prod)).lastrowid
