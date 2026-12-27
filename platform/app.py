@@ -1038,7 +1038,7 @@ def view_events(con, u, qs, msg="", err=""):
 
 
 
-def view_digest(con, u, qs):
+def view_digest(con, u, qs, msg=""):
     """The morning brief as it was written, not as it would look now.
 
     A digest is a dated record: what we said on that morning, with the counts that were true then. The page
@@ -1065,6 +1065,17 @@ def view_digest(con, u, qs):
             f'is the page you were sent, not a page that changed under you. The live view is on '
             f'<a href="/brief">Brief</a>.</p>'
             f'</div></section><pre class="digest">{esc(row["body"])}</pre>')
+    if msg:
+        body += f'<p class="ok">{esc(msg)}</p>'
+    body += (f'<form method=post action=/share/new class="sharerow">'
+             f'<input type=hidden name=csrf value="{u["csrf"]}"><input type=hidden name=kind value="brief">'
+             f'<input type=hidden name=day value="{esc(row["day"])}">'
+             f'<label for=sh-bdays>Send this brief to someone</label>'
+             f'<select id=sh-bdays name=days><option value=7>for a week</option>'
+             f'<option value=14 selected>for two weeks</option><option value=30>for a month</option></select>'
+             f'<button class=small>Make a read-only link</button>'
+             f'<span class=hint>Opens the brief as it was written, no account needed, and stops working '
+             f'on its own.</span></form>')
     if older:
         body += '<p class="hintline">Earlier: ' + " · ".join(
             f'<a href="/digest?day={esc(o["day"])}">{esc(o["day"])}</a>' for o in older) + "</p>"
@@ -2575,21 +2586,38 @@ class App(BaseHTTPRequestHandler):
                                                f"“{word}”."))
             if path == "/share/new":
                 cid = cid_of(u)
-                eid = int(f.get("id") or 0)
-                ev = con.execute("SELECT * FROM events WHERE id = ?", (eid,)).fetchone()
-                if not ev or (cid and ev["client_id"] != cid):
-                    return self.send(404, page("Not found", "<h1>No such change</h1>", u))
                 try:
                     days = max(1, min(60, int(f.get("days") or 14)))
                 except ValueError:
                     days = 14
+                base = ("http://" + (self.headers.get("Host") or "localhost")).rstrip("/")
+                if (f.get("kind") or "event") == "brief":
+                    # the brief half of item 4: view_share already rendered a digest day, nothing made
+                    # the link. The day is looked up inside this account, so a day belonging to another
+                    # client is a 404 here exactly as it is on /digest?day=
+                    day = (f.get("day") or "").strip()
+                    dg = (con.execute("SELECT * FROM digests WHERE client_id = ? AND day = ?",
+                                      (cid, day)).fetchone() if (cid and day) else None)
+                    if not dg:
+                        return self.send(404, page("Not found", "<h1>No such brief</h1>", u))
+                    token = secrets.token_urlsafe(20)
+                    until = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+                    con.execute("""INSERT INTO shares (client_id, kind, ref, token, created_by, created, expires_at)
+                                   VALUES (?, 'brief', ?, ?, ?, ?, ?)""",
+                                (dg["client_id"], day, token, u["username"], now(), until))
+                    con.commit()
+                    return self.send(200, view_digest(con, u, {"day": [day]}, msg=(
+                        f'Read-only link to this brief, good for {days} days: {base}/s/{token}')))
+                eid = int(f.get("id") or 0)
+                ev = con.execute("SELECT * FROM events WHERE id = ?", (eid,)).fetchone()
+                if not ev or (cid and ev["client_id"] != cid):
+                    return self.send(404, page("Not found", "<h1>No such change</h1>", u))
                 token = secrets.token_urlsafe(20)
                 until = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
                 con.execute("""INSERT INTO shares (client_id, kind, ref, token, created_by, created, expires_at)
                                VALUES (?, 'event', ?, ?, ?, ?, ?)""",
                             (ev["client_id"], str(eid), token, u["username"], now(), until))
                 con.commit()
-                base = ("http://" + (self.headers.get("Host") or "localhost")).rstrip("/")
                 return self.send(200, view_event(con, u, eid, msg=(
                     f'Read-only link, good for {days} days: {base}/s/{token}')))
             if path == "/account/passphrase":

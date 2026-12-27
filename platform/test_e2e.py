@@ -421,6 +421,32 @@ _cs = csrf(req(op3, "/events")[1])
 _s, _b, _ = req(op3, "/share/new", {"csrf": _cs, "id": str(own), "days": "14"})
 check("another client cannot share my change", _s == 404, _s)
 
+# ---- the brief half of item 4: a day's brief as it was sent, opened with no account
+con.execute("DELETE FROM digests WHERE client_id=? AND day='2026-12-21'", (_ph,))
+con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?, '2026-12-21',
+              '2026-12-21T07:30:00+00:00', 'Quiet Watch · Monday 21 December\n\nNothing needs you today.')""",
+            (_ph,))
+con.commit()
+_s, _b, _ = req(op, "/digest?day=2026-12-21")
+check("a brief day has a share form", _s == 200 and 'name=kind value="brief"' in _b, (_s, _b[:200]))
+_cb = csrf(_b)
+_s, _b, _ = req(op, "/share/new", {"csrf": _cb, "kind": "brief", "day": "2026-12-21", "days": "14"})
+check("a brief day can be shared read-only", _s == 200 and "/s/" in _b, (_s, _b[:200]))
+_bshare = re.search(r"/s/([A-Za-z0-9_-]+)", _b)
+check("with a token in the link", bool(_bshare), "")
+_anon2, _ = opener()
+_s, _b, _h = req(_anon2, "/s/" + (_bshare.group(1) if _bshare else "x"))
+check("the brief link opens with no account at all",
+      _s == 200 and "Quiet Watch" in _b and "Sign out" not in _b and "Sign in" not in _b, (_s, _b[:160]))
+check("and asks not to be indexed", "noindex" in (_h.get("X-Robots-Tag") or ""), _h.get("X-Robots-Tag"))
+_btok = _bshare.group(1) if _bshare else "x"
+_s, _b, _ = req(op3, "/share/new", {"csrf": csrf(req(op3, "/brief")[1]), "kind": "brief",
+                                     "day": "2026-12-21", "days": "14"})
+check("another client cannot share my brief", _s == 404, _s)
+con.execute("DELETE FROM shares WHERE token = ?", (_btok,))
+con.execute("DELETE FROM digests WHERE client_id=? AND day='2026-12-21'", (_ph,))
+con.commit()
+
 # ---- the change page follows the links the sweep captured for the line
 con.execute("UPDATE events SET links = ? WHERE id = ?",
             (json.dumps({"a line only second-co should see": "https://example.org/landing"}), foreign))

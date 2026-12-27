@@ -75,7 +75,7 @@ def build(con, client, now_local, day=None):
     newest = (max((r["detected_at"] for r in rows), default="") or "").replace("T", " ")[:16]
     lines = [f"Quiet Watch · {now_local.strftime('%A %-d %B')}", "", verdict + ".", ""]
     lines.append(f"{len(sources)} watch{'es' if len(sources) != 1 else ''}, newest change "
-                 f"{newest or 'none'}. {len(sent)} sent, {len(held)} held back by your rules.")
+                 f"{newest or 'none'}. {len(sent)} sent, {len(held)} held back.")
 
     if needs:
         lines.append("")
@@ -105,11 +105,24 @@ def build(con, client, now_local, day=None):
         lines.append(f"{len(walls)} change{'s' if len(walls) != 1 else ''} could not be read properly and "
                      f"{'were' if len(walls) != 1 else 'was'} left out of this brief rather than passed on as "
                      f"news. They are still in Changes, marked as they came.")
+    # Held is two different things and the old sentence blurred them: a change held only by quiet hours
+    # goes out by itself at the end of them, while one that matched nothing you asked to keep never
+    # goes out at all. Same split as the live /brief page (view_brief), which had it right first.
     if held:
+        quiet = [r for r in held if "quiet" in (r["why"] or "").lower()]
+        rest = [r for r in held if r not in quiet]
         lines.append("")
-        lines.append(f"{len(held)} other change{'s' if len(held) != 1 else ''} matched your filters and "
-                     f"{'were' if len(held) != 1 else 'was'} held back: nothing to do, "
-                     f"{'they go' if len(held) != 1 else 'it goes'} out on its own if the clock was the reason.")
+        if quiet:
+            n = len(quiet)
+            lines.append(f"{n} change{'s' if n != 1 else ''} matched your filters and landed inside quiet "
+                         f"hours. {'They go' if n != 1 else 'It goes'} out on {'their' if n != 1 else 'its'} "
+                         f"own at the end of them: nothing to do.")
+        if rest:
+            n = len(rest)
+            if quiet:
+                lines.append("")
+            lines.append(f"{n} other change{'s' if n != 1 else ''} matched nothing you asked to keep, so "
+                         f"nothing was sent. {'They are' if n != 1 else 'It is'} under Changes, held.")
     body = "\n".join(lines)
     con.execute("""INSERT INTO digests (client_id, day, at, body) VALUES (?,?,?,?)
                    ON CONFLICT(client_id, day) DO UPDATE SET body = excluded.body, at = excluded.at""",

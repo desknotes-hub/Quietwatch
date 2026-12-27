@@ -1263,3 +1263,25 @@ shortcut around that. A reasonable next probe for common products would be the h
       which is the guard doing its job for the fourth time today.
     * Also fixed while here: `outlook.py` printed `funding -0%/yr` when the annualised rate rounded to zero.
       It says `0%` now, because `-0%` looks like a bug in a message that is otherwise all numbers.
+
+62. **The brief's held-back sentence was two different facts in one sentence (2026-12-27).** This morning's
+    written briefs (the first built in the new shape) ended with "5 other changes matched your filters and were
+    held back: nothing to do, they go out on its own if the clock was the reason." Read cold, that says nothing:
+    "held back" is two different things. A change held only by quiet hours goes out by itself when they end; a
+    change that matched nothing the client asked to keep never goes out at all. `tools/build_digests.py` now
+    splits the held rows on `why` the way `view_brief` already did and prints one sentence for each:
+    * checked live: demo account 4 quiet-hours + 1 matched-nothing; Bramble 4 + 4, sums back to the header count
+    * the header line no longer claims every held row was "held back by your rules", which was false for the
+      quiet-hours ones.
+    * the first 07:30 digest landed in the new shape this morning and the verdict/sections read correctly; the
+      08:00 outlook message also posted for the first time, and `_pct()` did its job (funding `+1%/yr`).
+
+63. **A read-only link for a brief day too (2026-12-27).** Item 4's second half. `view_share` could already
+    render a digest day; nothing created the link. The Brief archive (`/digest`) now carries the same
+    "send this brief to someone" row as a change page, posting `kind=brief&day=` to `/share/new`.
+    * the day is looked up inside `cid_of(u)`, so another client's day is a 404 here exactly as on
+      `/digest?day=`; the share row stores the digest's own `client_id`, not the caller's
+    * same token, expiry (7/14/30 days), noindex header and revocation as a change link; `/s/<token>` renders
+      the brief as written with no nav and no sign-in
+    * four checks: the form is on the page, the link is made, it opens with no account and noindex, and another
+      client gets 404. Suite run twice on the same scratch database, both green.
