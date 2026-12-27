@@ -1433,5 +1433,11 @@ shortcut around that. A reasonable next probe for common products would be the h
     * live demo: three products against perrywood.co.uk came back not found, which is the right answer
       for "Perennial plants, entry price" against a rival's real titles. The demo's grid products are
       category entry prices, not SKU-level products; a real product CSV is what this was built for.
+      Two SKU-level products were added to the demo list ("Westland Farmyard Manure 50L", "Melcourt Bark
+      Nuggets 60L"), and discovery then suggested perrywood's pages for both at 100% with a 67% runner-up
+      for the bark. The same run showed the sitemap route needs a readable slug: crocus's product URLs
+      are `vid.4119` / `plcid.8`, so those are filtered out (`1 candidate` left on crocus instead of
+      2,999 ids), and files like `agents.md` are dropped too. Crocus products can only be matched
+      through the search route later or a URL column in the CSV.
     * still to do: the site's own search as a third route, per-product thresholds, the weekly refresh
       on cron, and the paid per-pair tier.
