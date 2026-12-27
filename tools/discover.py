@@ -38,7 +38,19 @@ TIMEOUT = 20
 SHOPIFY_PAGES = 8          # 250 a page: 2,000 products, enough for a garden centre's whole range
 SITEMAP_URLS = 3000
 FETCH_GAP_S = 1.0
-PRODUCT_SEGMENTS = {"product", "products", "plant_finder", "shop", "item", "items", "buy"}
+PRODUCT_SEGMENTS = {"product", "products", "plant_finder", "shop", "item", "items", "buy", "p"}
+
+
+def _product_like(path, last):
+    """A URL that is a product page on the shapes seen so far: a product path segment (/products/,
+    /plant_finder/, /p/<slug>/<code> for Thompson-Morgan) or a Dynamics 365 commerce product id
+    (<slug>/<number>.c on Dobbies). Anything else is a page, a tag or a listing."""
+    segs = {sg.lower() for sg in path.split("/") if sg}
+    if segs & PRODUCT_SEGMENTS:
+        return True
+    if re.match(r"^\d+\.c$", last, re.I):
+        return True
+    return False
 MATCH_THRESHOLD = 0.8
 
 
@@ -48,10 +60,34 @@ def now():
 
 
 def get(url):
+    """Catalogue bytes, through the same ladder the sweeper uses: plain fetch, curl --http2 on a 429,
+    then the local headless browser for a Cloudflare challenge (thompson-morgan, dobbies, suttons put
+    even robotics.txt and sitemap.xml behind it). Raises on anything that still fails."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*",
                                                "Accept-Language": "en-GB,en;q=0.9"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        return r.read(4_000_000)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return r.read(4_000_000)
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            try:
+                import sweep_clients as _sw
+                got = _sw._curl_http2(url)
+                if got is not None:
+                    return got[0]
+            except Exception:
+                pass
+        if e.code in (403, 503):
+            try:
+                import sweep_clients as _sw
+                page = _sw.render_with_browser(url, timeout=25)
+                if page and not _sw._wall_in_body(page[:1500]):
+                    return page.encode("utf-8", "replace")
+            except Exception:
+                pass
+        raise
+    except urllib.error.URLError:
+        raise
 
 
 def host_of(site):
@@ -124,7 +160,7 @@ def sitemap_candidates(site):
     via = maps[0]
     urls, seen = [], set()
     queue = list(maps[:20])
-    while queue and len(urls) < SITEMAP_URLS:
+    while queue and len(urls) < 40000:
         m = queue.pop(0)
         try:
             raw = get(m)
@@ -133,16 +169,17 @@ def sitemap_candidates(site):
         time.sleep(FETCH_GAP_S)
         locs = _sitemap_locs(raw)
         if b"<sitemapindex" in raw[:4000]:
-            # index: product maps first by name, the rest only if there is nothing else
+            # index: product maps first by name, then the rest
             locs.sort(key=lambda u: 0 if re.search(r"product|shop|item", u, re.I) else 1)
             queue = locs[:20] + queue
             continue
-        if re.search(r"product|shop|item|plant", m, re.I) or not urls:
-            for u in locs:
-                if u in seen or not u.startswith("http"):
-                    continue
-                seen.add(u)
-                urls.append(u)
+        # every map's URLs are collected and the product filter runs on each URL: a site can name its
+        # product map anything (Dobbies: _msdyn365/sitemap/MDD1z), so the map's name cannot decide
+        for u in locs:
+            if u in seen or not u.startswith("http"):
+                continue
+            seen.add(u)
+            urls.append(u)
     out = []
     for u in urls[:SITEMAP_URLS]:
         path = urllib.parse.urlsplit(u).path.rstrip("/")
@@ -151,16 +188,19 @@ def sitemap_candidates(site):
         # plcid.8) and files (agents.md) are not product titles and would only produce false candidates.
         # a sitemap carries the whole site: blogs, event listings, tag pages. Only a product-ish path
         # is a candidate, or a rival's news post becomes a "match" for a product with the same words.
-        segs = {sg.lower() for sg in path.split("/") if sg}
-        if not (segs & PRODUCT_SEGMENTS):
+        if not _product_like(path, last):
             continue
         if re.search(r"\.(md|xml|pdf|jpe?g|png|webp|gif|gz|txt|docx?)$", last, re.I):
             continue
         if re.match(r"^(vid|plcid|pid|cat|page|product)[-._]?\d+$", last, re.I):
             continue
-        title = _humanise(last)
-        if not title or len(title) < 4 or not re.search(r"[a-z]{3,}", title, re.I):
+        # the title comes from the most word-like segment: /p/<slug>/<code> and /<slug>/<id>.c put an
+        # identifier last, and "pl-001bTM" is not a product name
+        segs_h = [_humanise(sg) for sg in path.split("/") if sg]
+        segs_h = [t for t in segs_h if len(t) >= 4 and re.search(r"[a-z]{3,}", t, re.I)]
+        if not segs_h:
             continue
+        title = max(segs_h, key=lambda t: len(re.findall(r"[A-Za-z]{2,}", t)) * 10 + len(t))
         out.append({"title": title, "url": u, "price": None, "sku": None})
     return (out or None), via
 

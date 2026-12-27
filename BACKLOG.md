@@ -156,7 +156,9 @@ through quiet hours, and the paid per-pair tier. Each suggestion links back to t
 pulled from (`matches.via`), and the product paste takes spreadsheet cells, CSV files or a plain list
 (NOTES.md §75). Measured on 18 demo products across five sites: 13 suggested and all 13 correct, the
 two products nobody sells both not found, three sites have no product catalogue at all (sitemap filter:
-product-ish paths only). NOTES.md §76.
+product-ish paths only). NOTES.md §76. Discovery also uses the browser ladder now and reads Thompson-Morgan
+(`/p/<slug>/<code>`) and Dobbies (`<slug>/<id>.c`) product URLs; the sitemap URL cap (3,000) truncates
+large catalogues (Thompson-Morgan is ~50k), so raise or paginate it for full recall. NOTES.md §81.
 
 **Structured price scraping shipped 2026-12-27.** Product pages print many amounts (delivery, related
 items, old price), so the unambiguous-text default found nothing. The sweeper now reads the page's own

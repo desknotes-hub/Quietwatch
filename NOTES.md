@@ -1563,3 +1563,22 @@ shortcut around that. A reasonable next probe for common products would be the h
       the local browser. Cost is per fetch and it is somebody else's residential proxy pool; the
       honest reading is "works, costs money, and the site can still ban the pool".
     * not built: stealth patches, CAPTCHA solving, rotating proxies of our own.
+
+81. **Two more vendors, and discovery behind the wall (2026-12-27).** Added Thompson-Morgan and Dobbies
+    as discovery targets for the clean demo, and made discovery use the same ladder as the sweeper:
+    plain fetch, then curl --http2 on a 429, then the local browser for a 403/503 challenge. Both sites
+    put robots.txt/sitemap.xml behind Cloudflare, so before this every catalogue fetch just failed.
+    * product URLs come in more shapes than our `/products/` rule: Thompson-Morgan `/p/<slug>/<code>`,
+      Dobbies `<slug>/<number>.c` (Dynamics 365 commerce). `_product_like()` now accepts those, and
+      the title is read from the most word-like path segment, so `pl-001bTM` no longer becomes a
+      product name. Sitemap maps are all collected now (Dobbies' product map is named MDD1z, so the
+      map name cannot decide) and the product filter runs on each URL.
+    * measured: Thompson-Morgan 2,999 candidates (the sitemap is 7.4 MB about 50k URLs; the 3,000 cap
+      stops inside the A's, so recall there is partial until the cap is raised — BACKLOG item 1),
+      Dobbies 596 product-like URLs, Perrywood unchanged at 265. One demo product matched on
+      Thompson-Morgan (Acer Palmatum Trompenburg, 1.00), accepted, and the sweep switched the watch to
+      render by itself: 1,746 lines, price 39.99 from the page's own product data. That is the first
+      end-to-end pass on a vendor that walls everything: discovery through the browser, watch through
+      the browser, structured price out.
+    * Dobbies found nothing for the demo's garden-centre product names, which is honest: it stocks
+      different brands.
