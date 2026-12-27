@@ -1540,8 +1540,8 @@ shortcut around that. A reasonable next probe for common products would be the h
 80. **The scraper now has four rungs, and what they cover (2026-12-27).** Jonas: we need a method for
     80-90% of pages. Measured on the homepages of 20 UK garden and retail sites (plain fetch, then
     browser, then reader, in that order):
-    * **plain fetch 7** (perrywood, crocus, squires, britishgardencentres, bents, toolstation,
-      johnlewis, bmstores, screwfix — 9 actually), **curl --http2 on a 429** (Shopify/Cloudflare),
+    * **plain fetch 9** (perrywood, crocus, squires, britishgardencentres, bents, screwfix, toolstation,
+      johnlewis, bmstores), **curl --http2 on a 429** (Shopify/Cloudflare),
       **local headless Chromium 5** (dobbies, diy.com/B&Q, currys, therange, thompson-morgan) — the
       browser launches `tools/render_page.py` through the Playwright venv that was already on the box
       for the site audit, polls until the managed challenge clears (~5-7 s), keeps the raw HTML so the
