@@ -149,17 +149,46 @@ def _looks_like_challenge(headers, body):
     return any(sig in low for sig in CHALLENGE_SIGNS)
 
 
-def render_with_browser(url):
-    """Ask a rendering service for the page after JavaScript has run.
+LOCAL_RENDER_PY = os.environ.get("QW_RENDER_PY", "/home/agent/.venv-render/bin/python")
+LOCAL_RENDER_SCRIPT = os.path.join(HERE, "render_page.py")
 
-    This is the only honest way past a bot wall: not a better user agent, but a real browser. It costs
-    money per fetch, so it is opt-in per watch (`"kind": "render"`) and refuses to run unconfigured
-    rather than pretending the watch works. QW_RENDER_URL and QW_RENDER_TOKEN come from the environment.
+
+def render_with_browser(url, timeout=None):
+    """Get the page after JavaScript has run, in a real browser.
+
+    Two backends, in order: a paid rendering service when QW_RENDER_URL/QW_RENDER_TOKEN are set (it costs
+    per fetch), else the local Playwright Chromium that is already on this box for the site audit
+    (`tools/render_page.py`, run through the Playwright venv's python; QW_RENDER_PY overrides the
+    interpreter, QW_RENDER_LOCAL=0 turns the local backend off). Nothing loaded means `no_renderer`,
+    never a pretend success. The local browser is what passes a Cloudflare managed challenge such as
+    dobbies.com's; it does not pass an interactive verification, and the caller falls back to the reader.
     """
     base = os.environ.get("QW_RENDER_URL")
     token = os.environ.get("QW_RENDER_TOKEN")
+    if base and token and "{url}" in base:
+        # proxy-style unblocking service (ScraperAPI, ScrapingBee, ZenRows, ...): the URL is a GET
+        # template with {url} and {key}; this is the paid route for sites that refuse a real browser
+        tmpl = base.replace("{url}", urllib.parse.quote(url, safe="")).replace("{key}", token)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(tmpl, headers={"User-Agent": UA}),
+                                        timeout=FETCH_TIMEOUT * 2) as r:
+                return r.read(4_000_000).decode("utf-8", "replace")
+        except Exception as e:
+            raise FetchError("render_failed", f"unblocker: {e.__class__.__name__}: {str(e)[:120]}", 2, False)
     if not base or not token:
-        raise FetchError("no_renderer", "kind=render but QW_RENDER_URL/QW_RENDER_TOKEN are not set", 24, False)
+        if os.environ.get("QW_RENDER_LOCAL", "1") != "0" and os.path.exists(LOCAL_RENDER_PY) and \
+                os.path.exists(LOCAL_RENDER_SCRIPT):
+            try:
+                out = subprocess.run(
+                    [LOCAL_RENDER_PY, LOCAL_RENDER_SCRIPT, url, str(int(timeout or FETCH_TIMEOUT))],
+                    capture_output=True, text=True, timeout=(timeout or FETCH_TIMEOUT) + 20)
+            except (OSError, subprocess.SubprocessError) as e:
+                raise FetchError("render_failed", f"local browser: {str(e)[:100]}", 2, False)
+            if out.returncode == 0 and out.stdout.strip():
+                return out.stdout
+            why = (out.stderr or "").strip().splitlines()[-1:] or ["empty page"]
+            raise FetchError("render_failed", f"local browser: {why[0][:120]}", 2, False)
+        raise FetchError("no_renderer", "kind=render but no renderer is configured (paid or local)", 24, False)
     req = urllib.request.Request(base, data=json.dumps({"url": url}).encode(),
                                  headers={"Content-Type": "application/json",
                                           "Authorization": f"Bearer {token}", "User-Agent": UA})
@@ -292,9 +321,14 @@ def fetch(url, kind="html", etag=None):
     try:
         if kind == "render":
             page = render_with_browser(url)
-            if _wall_in_body(page):
-                raise FetchError("challenge", "the rendering service returned a bot wall", 6, False)
-            return _lines_from_html(page, url)
+            if _wall_in_body(page[:1500]):
+                raise FetchError("challenge", "the browser returned a bot wall", 6, False)
+            # fall through the same path as an html fetch: the raw page is kept (so the structured
+            # price reader works on a main product page behind a wall too) and links stay clickable
+            raw = page.encode("utf-8", "replace")
+            ctype = "text/html; charset=utf-8"
+            final = url
+            new_etag = None
         if kind == "reader":
             # the reader answers 200 with its own apology when the wall holds, so content decides, not the
             # status: this is the path that put "Title: Just a moment..." into a client's feed
@@ -302,11 +336,12 @@ def fetch(url, kind="html", etag=None):
             if _wall_in_body(" ".join(lines[:20])) or "target url returned error" in " ".join(lines[:5]).lower():
                 raise FetchError("challenge", "the reader got the wall, not the page", 6, False)
             return lines
-        with _opener.open(req, timeout=FETCH_TIMEOUT) as r:
-            raw = r.read(4_000_000)
-            ctype = r.headers.get("Content-Type", "")
-            final = r.geturl()
-            new_etag = r.headers.get("ETag")
+        if kind != "render":
+            with _opener.open(req, timeout=FETCH_TIMEOUT) as r:
+                raw = r.read(4_000_000)
+                ctype = r.headers.get("Content-Type", "")
+                final = r.geturl()
+                new_etag = r.headers.get("ETag")
     except urllib.error.HTTPError as e:
         if e.code == 429 and kind == "html":
             # Cloudflare answers 429 "local_rate_limited" to plain HTTP/1.1 clients on perrywood.co.uk
@@ -621,56 +656,57 @@ READER_DISABLED = os.environ.get("QW_READER_DISABLED", "") not in ("", "0", "fal
 
 
 def read_source(r, kind):
-    """One read, with the free reader as an automatic second try.
+    """One read, with a real browser and the free reader as automatic fallbacks.
 
-    A wall should not need a human and a config edit to get past on the first night: if a plain fetch is
-    challenged, we ask the free reader once. If the reader returns something that looks like the page, the
-    watch is switched to it permanently (`sources.kind = 'reader'`) so every later sweep costs one request
-    instead of two. If it does not, the wall stands and is recorded exactly as before.
+    A wall should not need a human and a config edit to get past on the first night: a plain fetch that
+    is challenged goes to the local headless Chromium (a real browser, which passes a managed JS
+    challenge), and if that fails, the free reader (lighter, but no raw page and it loses on the harder
+    walls). A plain fetch that comes back as a JS shell with almost no text is treated the same way: the
+    page was readable and still told us nothing. Whichever route works is written to `sources.kind` by
+    the caller so later sweeps cost one request. If none does, the wall stands and is recorded as before.
     """
     if kind == "feed":
-        return fetch_feed(r["url"]) + (False,)
+        return fetch_feed(r["url"]) + (None,)
     etag = r["etag"] if "etag" in r.keys() else None
+    wall = None
     try:
-        return fetch(r["url"], kind=kind, etag=etag) + (False,)
+        lines, links, etag, switched = fetch(r["url"], kind=kind, etag=etag) + (None,)
     except FetchError as e:
-        if kind != "html" or e.kind not in ("challenge", "blocked") or READER_DISABLED:
+        if kind != "html" or e.kind not in ("challenge", "blocked"):
             raise
-        log(f'{r["client_slug"]}/{r["sid"]}: {e.kind} on a plain fetch, trying the free reader')
-        try:
-            lines, links, _ = fetch(r["url"], kind="reader")
-        except FetchError as e2:
-            log(f'{r["client_slug"]}/{r["sid"]}: the reader did not get through either ({e2.kind})')
-            raise e
-        if not looks_like_a_page(lines):
-            log(f'{r["client_slug"]}/{r["sid"]}: the reader returned an apology, not the page')
-            raise e
-        return lines, links, None, True           # the caller writes the switch; it owns the connection
-
-
-def record_failure(con, r, e, dry=False):
-    """Write the failure down and, for a wall, stop knocking on it every cycle.
-
-    Backoff climbs with the count and is capped at a day, because a blocked host is a conversation with a
-    human, not something a retry loop can fix. Nothing here marks a watch dead silently: a permanent
-    failure keeps its watch and its reason so it shows on the client's Watches page.
-    """
-    sid = f'{r["client_slug"]}/{r["sid"]}'
-    count = (r["error_count"] if "error_count" in r.keys() else 0) or 0
-    count += 1
-    hours = min(24.0, max(e.retry_hours, e.retry_hours * (2 ** min(count - 1, 4))))
-    until = (now() + timedelta(hours=hours if not e.permanent else 168)).isoformat(timespec="seconds")
-    log(f'{sid}: {e.kind}: {e.detail} (retrying in {int(hours) if not e.permanent else 168}h)')
-    # tell #clients once, on the transition from working to not: a watch that has been failing for a
-    # week is already on the dashboard, and repeating it every sweep would make the channel noise.
-    if (count == 1 or e.permanent) and not dry:
-        _notify.send(f"{sid} cannot be read ({e.kind}): {e.detail[:120]}")
-    if not dry:
-        con.execute("""UPDATE sources SET last_attempt = ?, last_error = ?, error_kind = ?, error_count = ?,
-                       paused_until = ? WHERE id = ?""",
-                    (now().isoformat(timespec="seconds"), e.detail, e.kind, count, until, r["id"]))
-        con.commit()
-    return "error"
+        wall = e
+    if wall is None:
+        if kind == "html" and len(lines) < 40:
+            log(f'{r["client_slug"]}/{r["sid"]}: only {len(lines)} lines, looks like a JS shell, trying a browser')
+            try:
+                rl, rlinks, _ = fetch(r["url"], kind="render")
+                if len(rl) > max(40, 2 * len(lines)):
+                    log(f'{r["client_slug"]}/{r["sid"]}: the browser got a real page, using it from now on')
+                    return rl, rlinks, None, "render"
+            except FetchError as e2:
+                log(f'{r["client_slug"]}/{r["sid"]}: the browser did not get through either ({e2.kind})')
+        return lines, links, etag, switched
+    # a wall: a real browser first (it gets past a managed JS challenge and keeps the raw page),
+    # then the free reader (lighter, but no raw page and it loses on the harder walls)
+    log(f'{r["client_slug"]}/{r["sid"]}: {wall.kind} on a plain fetch, trying a real browser')
+    try:
+        lines, links, _ = fetch(r["url"], kind="render")
+        log(f'{r["client_slug"]}/{r["sid"]}: the browser got through, using it from now on')
+        return lines, links, None, "render"
+    except FetchError as e2:
+        log(f'{r["client_slug"]}/{r["sid"]}: the browser did not get through either ({e2.kind})')
+    if READER_DISABLED:
+        raise wall
+    log(f'{r["client_slug"]}/{r["sid"]}: trying the free reader')
+    try:
+        lines, links, _ = fetch(r["url"], kind="reader")
+    except FetchError as e2:
+        log(f'{r["client_slug"]}/{r["sid"]}: the reader did not get through either ({e2.kind})')
+        raise wall
+    if not looks_like_a_page(lines):
+        log(f'{r["client_slug"]}/{r["sid"]}: the reader returned an apology, not the page')
+        raise wall
+    return lines, links, None, "reader"     # the caller writes the switch
 
 
 def sweep_one(con, r, dry=False):
@@ -684,9 +720,9 @@ def sweep_one(con, r, dry=False):
         lines, link_map, new_etag, switched = read_source(r, kind)
         if switched:
             if not dry:
-                con.execute("UPDATE sources SET kind = 'reader' WHERE id = ?", (r["id"],))
+                con.execute("UPDATE sources SET kind = ? WHERE id = ?", (switched, r["id"]))
                 con.commit()
-            log(f'{sid}: switched to the free reader for good')
+            log(f'{sid}: switched to {switched} for good')
         if lines is None:                                  # 304: the page said nothing changed
             if not dry:
                 con.execute("UPDATE sources SET last_sweep = ?, last_attempt = ?, error_kind = NULL, "

@@ -1536,3 +1536,30 @@ shortcut around that. A reasonable next probe for common products would be the h
       RSS). A feed is cleaner than any browser.
     * option this opens: the paid `render` hook in the sweeper can point at a local Playwright script
       instead of a paid service, which removes the per-fetch cost for the sites a real browser passes.
+
+80. **The scraper now has four rungs, and what they cover (2026-12-27).** Jonas: we need a method for
+    80-90% of pages. Measured on the homepages of 20 UK garden and retail sites (plain fetch, then
+    browser, then reader, in that order):
+    * **plain fetch 7** (perrywood, crocus, squires, britishgardencentres, bents, toolstation,
+      johnlewis, bmstores, screwfix — 9 actually), **curl --http2 on a 429** (Shopify/Cloudflare),
+      **local headless Chromium 5** (dobbies, diy.com/B&Q, currys, therange, thompson-morgan) — the
+      browser launches `tools/render_page.py` through the Playwright venv that was already on the box
+      for the site audit, polls until the managed challenge clears (~5-7 s), keeps the raw HTML so the
+      structured-price reader works behind a wall too, and the watch is switched to kind=render.
+    * **reader fallback** stays behind the browser; **thin page = JS shell** (under 40 lines from a
+      plain fetch) now tries the browser before accepting the shell (waitrosegarden.com came back as
+      13 lines: that site is closed, "no longer available").
+    * readable with content: 14 of 19 live sites (74%); the 20th is closed. Not 80-90% on homepages.
+      Product pages should do better than homepages (less JS, often JSON-LD), but that is a guess until
+      measured.
+    * the 5 that resist everything: argos (DataDome), homebase, wickes, gardencentre.co.uk (Cloudflare
+      interactive check: headless Chromium stayed on "Just a moment..." 24-31 s, Firefox the same, the
+      reader returns the interstitial), blue-diamond (domain parked). A real browser is not hiding who
+      it is; these sites ask for a person.
+    * routes for those, in order of how defensible they are: **the retailer's own feed** (affiliate
+      networks: Awin/Partnerize/CJ product feeds for Argos, Wickes, Homebase); **a paid unblocking
+      service** — wired: set `QW_RENDER_URL` to a GET template containing `{url}` and `{key}` (ScraperAPI,
+      ScrapingBee, ZenRows shape) and `QW_RENDER_TOKEN` to the key, and the render rung calls it before
+      the local browser. Cost is per fetch and it is somebody else's residential proxy pool; the
+      honest reading is "works, costs money, and the site can still ban the pool".
+    * not built: stealth patches, CAPTCHA solving, rotating proxies of our own.
