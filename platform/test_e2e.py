@@ -375,6 +375,18 @@ s, b, _ = req(mop, "/team/add", {"csrf": mcsrf, "username": "sneaky", "role": "o
 check("the member cannot add an account", s == 403, str(s))
 s, b, _ = req(mop, "/events")
 check("the member can read changes", s == 200, str(s))
+# the product list is the account's, not one team member's (found 2026-12-27: a member could import and
+# delete products, and the page offered the buttons while the server would have refused)
+s, b, _ = req(mop, "/grid/import", {"csrf": mcsrf, "csv": "X-1\tMember paste"})
+check("a member cannot add to the product list", s == 403 and "owner" in b, str(s))
+s, b, _ = req(mop, "/grid/product/remove", {"csrf": mcsrf, "id": "1"})
+check("a member cannot remove from the product list", s == 403, str(s))
+s, b, _ = req(mop, "/grid")
+check("and the grid does not offer a member those buttons",
+      "Remove</button>" not in b and "name=csv" not in b, str(s))
+s, b, _ = req(mop, "/watch/alert", {"csrf": mcsrf, "sid": "uk-consultations", "below": "9", "above": ""})
+check("a member can still set a price alert", s in (200, 303), str(s))
+req(op, "/watch/alert", {"csrf": c5, "sid": "uk-consultations", "below": "", "above": ""})
 s, b, _ = req(op, "/team/reset", {"csrf": c5, "user": mid})
 check("the owner resets a passphrase", s == 200 and "<pre>" in b, str(s))
 s, b, _ = req(mop, "/events")
@@ -722,6 +734,11 @@ check("the grid opens with the biggest move in the last week",
       _ul[:300])
 con.execute("DELETE FROM prices WHERE source_id=? AND value=20.00", (_gwatch["id"],))
 con.commit()
+_s, _b, _ = req(mop, "/grid")
+# the member whose account has a product list is the live demo (kent-demo-buyer); this one has none,
+# so the check is that the controls are absent, not that the explanatory line is there
+check("a member's grid offers no product-list controls",
+      _s == 200 and "Remove</button>" not in _b and "name=csv" not in _b, _s)
 _s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
 check("a watch can be unlinked again", con.execute(
     "SELECT product_id FROM sources WHERE sid='uk-consultations'").fetchone()["product_id"] is None, _s)
@@ -750,6 +767,35 @@ check("the grid exports as CSV with the price columns",
       _s == 200 and _b.splitlines()[0] == "product,code,site,price,previous,change_pct,last_move,watch", _b[:120])
 check("and the export carries the linked pair", "22.00" in _b and "uk-consultations" in _b, _b[:200])
 req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
+# the testing pass of 2026-12-27: things a client would hit before we did
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg,
+                                     "csv": 'E-1\tCompost, peat-free 40L\nE-2\tBark, nuggets 60L\n'})
+check("a tab paste keeps the code column even when a product name has a comma in it",
+      con.execute("SELECT code FROM products WHERE client_id=? AND name='Compost, peat-free 40L'",
+                  (_ph,)).fetchone()["code"] == "E-1", _b[_b.find("Added"):][:80])
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": "Compost, peat-free 40L\nBark 60L\n"})
+check("and a plain list with commas in the names stays one product a line",
+      con.execute("SELECT COUNT(*) c FROM products WHERE client_id=? AND name='Bark 60L'",
+                  (_ph,)).fetchone()["c"] == 1, _b[_b.find("Added"):][:80])
+_s, _b, _ = req(op, "/grid/import", {"csrf": _cg, "csv": 'E-3\t=SUM(1+1)\nE-4\tUnwatched product 1kg\n'})
+check("an unlinked product is exported as a row with blanks, not dropped",
+      "Unwatched product 1kg" in req(op, "/grid.csv")[1], "")
+check("a cell that would run as a spreadsheet formula is neutralised",
+      "'=SUM(1+1)" in req(op, "/grid.csv")[1], "")
+_al = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, price, sku, score, state, "
+                  "alternatives, found_at) VALUES (?,?,'evil.test','javascript:alert(1)',"
+                  "'<img src=x onerror=alert(2)>',1.0,'x',1.0,'suggested',?, '2026-12-27T00:00:00+00:00')",
+                  (_ph, _gprod, '[]')).lastrowid
+con.commit()
+_s, _b, _ = req(op, "/grid")
+check("a suggestion from a hostile page cannot put a javascript: link on screen",
+      'href="javascript:' not in _b and "&lt;img src=x onerror=alert(2)&gt;" in _b, "")
+_s, _b, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_al), "action": "reject"})
+con.execute("DELETE FROM matches WHERE site='evil.test'")
+con.execute("DELETE FROM products WHERE client_id=? AND code IN ('E-1','E-2','E-3','E-4')", (_ph,))
+con.execute("DELETE FROM products WHERE client_id=? AND name='Compost, peat-free 40L'", (_ph,))
+con.execute("DELETE FROM products WHERE client_id=? AND name='Bark 60L'", (_ph,))
+con.commit()
 _s, _b, _ = req(op, "/prices")
 check("/prices points at the grid", "/grid" in _b, "")
 # discovery: matching a product name to a competitor title, then one click to accept
@@ -1089,6 +1135,11 @@ check("a price alert can be set from the pair's history page", _s == 200 and con
     "SELECT alert_below FROM sources WHERE sid='uk-consultations'").fetchone()["alert_below"] == 19.99, _s)
 _s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "lots", "above": ""})
 check("a non-number alert is refused in words", _s == 400 and "not a number" in _b, _s)
+for _bad in ("NaN", "inf", "1e999"):
+    _s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": _bad, "above": ""})
+    check(f"an alert of {_bad} is refused, not stored", _s == 400 and "not a price" in _b, _s)
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "100", "above": "5"})
+check("an alert that can never fire (under 100, over 5) is refused", _s == 400 and "never fire" in _b, _s)
 _s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "second-co-secret-watch", "below": "1"})
 check("isolation: another client's watch cannot be given an alert", _s == 404, _s)
 _s, _b, _ = req(op, "/price?sid=uk-consultations")

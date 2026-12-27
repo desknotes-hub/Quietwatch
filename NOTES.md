@@ -1733,3 +1733,38 @@ shortcut around that. A reasonable next probe for common products would be the h
       nothing and the watch was never created. Fixed by sizing the base to leave room for the number, with
       a 50-iteration guard so a bug there can never hang a request again; regression check in the suite
       (two products, near-identical names, two watches, distinct ids).
+
+88. **A testing pass before a client finds it (2026-12-27).** Jonas: "lets get testing and find the issues
+    before a client does". Adversarial walk of the platform as a client would use it: odd pastes, hostile
+    data, absurd amounts, parallel load, and a member account. **Seven real defects, all fixed:**
+    * **A tab paste broke on any product name with a comma in it.** The delimiter was "whichever character
+      appears most in the first line", and `Compost, peat-free 40L` outvoted the tab: the row parsed as one
+      column split mid-name, so the code and the rest of the name were lost. Now tabs win when most lines
+      have one (a tab is a far stronger signal than a comma inside text), then consistent semicolons, then
+      commas; and ragged columns with no header mean a list of names, so `Compost, peat-free 40L` on its
+      own line stays whole.
+    * **The CSV export could execute in a spreadsheet.** A cell beginning `=`, `+`, `-` or `@` is a live
+      formula in Excel and Sheets, and a product name can start with any of those. Every text cell now goes
+      through `_csv_safe`, which prefixes an apostrophe.
+    * **The CSV export silently dropped products with no linked watch.** The grid shows them with a dash;
+      the export now writes the row with blanks, so the file matches the screen (39 rows on the demo, not
+      26).
+    * **A rival page could put a `javascript:` link on screen.** Suggestion URLs and their alternatives came
+      from someone else's catalogue and were escaped but not scheme-checked; a match row with
+      `url=javascript:alert(document.cookie)` rendered as a clickable link. `safe_href` now gates every
+      such URL (suggestions, alternatives, the "found in the sitemap/search" link, a watch's own URL, the
+      snapshot's `<base href>`), and a URL that fails it renders as text.
+    * **`NaN`, `inf` and `1e999` were accepted as price alerts** (`float()` parses all three; `"NaN" <= 0`
+      is False, so it slipped past the positive check) and an alert that can never fire (under £100, over
+      £5) saved happily. Both refused in words now.
+    * **A member could import and delete the client's product list**, and the page offered them the
+      buttons. Product-list changes are owner-only now (403 with a sentence saying so), the controls are
+      hidden for members, and a line says whose list it is; members keep the grid, linking and alerts.
+    * **The new grid controls had no CSS**: `form.gridfind` and the typed product picker were unstyled on
+      desktop and phone. Added, with the phone rules (the finder stays one row, the picker goes full width,
+      the pager wraps).
+    * **Verified clean:** `page` clamps for 0, -3, abc, 9999 and 1e9; `<script>`, NUL and `" OR 1=1--` in
+      `q` are escaped or harmless; unknown `sid`s 404; a 2,000-line paste imports in 37 ms and stops at the
+      300 cap saying so; a 100,000-character name is cut to 120; É, emoji and quoted commas survive the
+      round trip into the CSV; 12 parallel `/grid` requests during a 273-row write all returned 200 in
+      under 40 ms, so there is no write-lock contention to design around yet.

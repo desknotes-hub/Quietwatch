@@ -771,3 +771,16 @@ ul.movers li{border-bottom:1px solid var(--hair);padding:.4rem .1rem;display:fle
 ul.movers li:last-child{border-bottom:0}
 ul.movers li a{font-weight:600}
 ul.movers li .mut{font-size:.8rem}
+
+/* finding one product in a long grid, and the typed product picker on the pairing rows */
+form.gridfind{display:flex;gap:.5rem;align-items:baseline;margin:1rem 0 1.2rem;flex-wrap:wrap}
+form.gridfind input[type=search]{flex:1 1 16rem;min-width:10rem}
+td form.inline input[name=product]{width:14rem;max-width:100%}
+
+@media (max-width:44rem){
+  form.gridfind{flex-wrap:nowrap}
+  form.gridfind input[type=search]{flex:1 1 auto;min-width:0}
+  td form.inline input[name=product]{width:100%;min-width:0}
+  /* the grid already scrolls sideways in its own box; the pager must not widen the page */
+  .pager{display:flex;gap:.6rem;flex-wrap:wrap}
+}

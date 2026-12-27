@@ -9,6 +9,18 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2026-12-27 · Testing pass: seven defects found, all fixed the same day (NOTES §88).** A tab paste
+      broke on names containing commas; the CSV export could run `=`-cells as spreadsheet formulas and
+      dropped unlinked products; a rival page could put a `javascript:` link on screen; `NaN`/`inf`
+      alerts and impossible bands were accepted; a member could edit the product list; the new grid
+      controls had no CSS. Each now has a check in the suite.
+
+- [ ] **2026-12-27 · Minor: a member's refused suggestion action answers 400, not 403.** A member who
+      presses "It is this" on someone else's suggestion gets "That suggestion cannot be accepted." with a
+      400. Nothing leaks and nothing changes, but the status should say forbidden. **Fixed means** the
+      role check comes before the row lookup in `/grid/match`, answering 403 for a non-owner, with a suite
+      check.
+
 - [x] **2026-12-27 · Accepting a suggestion could hang the request (fixed the same day).** The watch id
       was `f"{product}-{site}"[:40]` and the dedupe loop appended `-2` then truncated it away, so for two
       products whose names share a long prefix (John Innes No.2 / No.3 on Marshalls) it spun forever and

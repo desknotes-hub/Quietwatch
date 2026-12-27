@@ -19,6 +19,7 @@ import argparse
 import csv
 import hashlib
 import hmac
+import math
 import html
 import io
 import json
@@ -408,10 +409,19 @@ def event_links(r):
         return {}
 
 
+def safe_href(url):
+    """The URL if it is an http(s) address, otherwise an empty string.
+
+    Every link on these pages that comes from somewhere else (a rival's catalogue entry, a suggestion's
+    alternative, a watch's own URL) goes through this: a page must never be able to put a javascript: or
+    data: URL on this screen. Found during the 2026-12-27 testing pass with a match row whose url was
+    `javascript:alert(document.cookie)`, which rendered as a clickable link."""
+    return url if (url or "").startswith(("http://", "https://")) else ""
+
+
 def href_for(links, line):
     """Only http(s) is honoured: a page must never be able to put a javascript: URL on this screen."""
-    href = links.get(line, "")
-    return href if href.startswith(("http://", "https://")) else ""
+    return safe_href(links.get(line, ""))
 
 def judge(line, keep_rule, drop_rule):
     """Which of the three answers the rules give to one line: sent, dropped on purpose, or not in the pattern.
@@ -1464,7 +1474,7 @@ def view_price_one(con, u, qs):
     name = f'“{prod["name"]}”' if prod else esc(w["sid"])
     head = (f'<section class="hero"><div><p class="eyebrow">price history</p><h1>{name}</h1>'
             f'<p class="sub">{esc(_host(w["url"]))} · {esc(w["sid"])} · '
-            f'<a href="{esc(w["url"])}" rel="noopener">the page</a>. '
+            f'{(f"""<a href="{esc(safe_href(w["url"]))}" rel="noopener">the page</a>.""" if safe_href(w["url"]) else "")} '
             f'Every movement the sweeper recorded, oldest first.</p></div>'
             f'<div class="badges"><span class="pill">{len(rows)} movement{"" if len(rows) == 1 else "s"}'
             f'</span></div></section>')
@@ -1518,6 +1528,18 @@ def view_price_one(con, u, qs):
     return page("Price history", body, u, here="/grid")
 
 
+def _csv_safe(v):
+    """A cell a spreadsheet will not execute.
+
+    Excel and Sheets treat a cell beginning =, +, - or @ as a formula, so a product name (or anything else
+    a client's CSV import brought with it) can run when the export is opened. Prefixing with an apostrophe
+    is the convention the spreadsheets understand: the text is shown, nothing is evaluated."""
+    t = "" if v is None else str(v)
+    if t[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + t
+    return t
+
+
 def view_grid_csv(con, u):
     """The grid as CSV: what a buyer actually does with it (and a second answer for a spreadsheet)."""
     cid = cid_of(u)
@@ -1529,19 +1551,26 @@ def view_grid_csv(con, u):
     wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch"])
     latest = grid_latest(con, [w["id"] for w in watches])
     for p in rows:
+        paired = False
         for w in watches:
             if w["product_id"] != p["id"]:
                 continue
+            paired = True
             two = latest.get(w["id"], [])
             if not two:
-                wr.writerow([p["name"], p["code"] or "", _host(w["url"]), "", "", "", "", w["sid"]])
+                wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), "", "", "",
+                             "", w["sid"]])
                 continue
             cur = two[0]["value"]
             prev = two[1]["value"] if len(two) > 1 else None
             pct = f"{100 * (cur / prev - 1):+.1f}" if prev else ""
-            wr.writerow([p["name"], p["code"] or "", _host(w["url"]), f"{cur:.2f}",
+            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), f"{cur:.2f}",
                          f"{prev:.2f}" if prev is not None else "", pct,
                          (two[0]["at"] or "").replace("T", " ")[:16], w["sid"]])
+        if not paired:
+            # the grid shows this product with a dash across it; the export says the same thing rather
+            # than quietly dropping the row (found 2026-12-27: a client's unlinked products vanished)
+            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), "", "", "", "", "", ""])
     return out.getvalue()
 
 
@@ -1600,6 +1629,27 @@ def view_prices(con, u):
     return page("Prices", body, u)
 
 
+def _paste_delimiter(lines):
+    """Which separator a paste uses.
+
+    Not the character that appears most in the first line: a product name with a comma in it ("Compost,
+    peat-free") outvoted the tab that actually separates the columns, and the row then parsed as one
+    column split through the middle of the name. A tab is a much stronger signal than a comma inside text,
+    so tabs win when most lines have one, then semicolons when they are consistent and commas are not,
+    then commas."""
+    body = [l for l in lines[:50] if l.strip()]
+    if not body:
+        return ","
+    def share(ch):
+        return sum(1 for l in body if ch in l) / len(body)
+    tab, semi, comma = share("\t"), share(";"), share(",")
+    if tab >= 0.5:
+        return "\t"
+    if semi > 0 and semi >= comma:
+        return ";"
+    return ","
+
+
 def parse_product_csv(text):
     """Rows of (code, name) from a pasted product list.
 
@@ -1613,12 +1663,16 @@ def parse_product_csv(text):
     lines = [l for l in raw.split("\n") if l.strip()]
     if not lines:
         return [], "Paste the product list first, or choose a CSV file."
-    first = lines[0]
-    delim = max((",", "\t", ";"), key=lambda d: first.count(d))
+    delim = _paste_delimiter(lines)
     rows = [r for r in csv.reader(lines, delimiter=delim) if any((c or "").strip() for c in r)]
     if not rows:
         return [], "No product rows in that paste."
     head = [(c or "").strip().lower() for c in rows[0]]
+    has_header = any(c in ("name", "product", "product name", "title") for c in head)
+    if not has_header and len({len(r) for r in rows}) > 1:
+        # ragged columns and no header is not a table, it is a list of names with commas in them
+        # ("Compost, peat-free 40L"): every line is one product
+        rows = [[l.strip()] for l in lines]
     ncol = next((i for i, c in enumerate(head) if c in ("name", "product", "product name", "title")), None)
     if ncol is not None:
         ccol = next((i for i, c in enumerate(head) if c in ("code", "sku", "ref", "reference")), None)
@@ -1879,18 +1933,21 @@ def view_grid(con, u, notice="", err="", qs=None):
             except ValueError:
                 alts = []
             alt_html = "".join(
-                f'<br><span class="mut">or <a href="{esc(a.get("url"))}" rel="noopener">{esc(a.get("title"))}</a>'
-                f' ({round(100 * (a.get("score") or 0))}%)</span>' for a in alts)
+                (f'<br><span class="mut">or <a href="{esc(safe_href(a.get("url")))}" rel="noopener">'
+                 f'{esc(a.get("title"))}</a>' if safe_href(a.get("url")) else
+                 f'<br><span class="mut">or {esc(a.get("title"))}')
+                + f' ({round(100 * (a.get("score") or 0))}%)</span>' for a in alts)
             price = fmt_price(m["price"]) if m["price"] is not None else "—"
             via_l, via_txt = None, ""
             if m["via"]:
                 via_l = m["via"]
                 via_txt = ("product feed" if "/products.json" in m["via"]
                            else "search" if "/search" in m["via"] else "sitemap")
-            via_html = (f'<br><span class="mut">found in the <a href="{esc(via_l)}" rel="noopener">{via_txt}</a>'
-                        f'</span>' if via_l else "")
+            via_html = (f'<br><span class="mut">found in the <a href="{esc(safe_href(via_l))}" rel="noopener">'
+                        f'{via_txt}</a></span>' if safe_href(via_l) else "")
             trs += (f'<tr><td><b>{esc(m["pname"])}</b></td><td>{esc(m["site"])}{via_html}</td>'
-                    f'<td><a href="{esc(m["url"])}" rel="noopener">{esc(m["title"])}</a> '
+                    f'<td>' + (f'<a href="{esc(safe_href(m["url"]))}" rel="noopener">{esc(m["title"])}</a>'
+                              if safe_href(m["url"]) else esc(m["title"])) + ' '
                     f'<span class="mut">({round(100 * (m["score"] or 0))}%)</span>{alt_html}</td>'
                     f'<td>{price}</td>'
                     f'<td><form method=post action=/grid/match class="inline">'
@@ -1938,7 +1995,11 @@ def view_grid(con, u, notice="", err="", qs=None):
                  + '<p class="hint">Type the product name and pick it from the list; an exact name links '
                  'it, and a name not on your list is refused rather than guessed at. A watch already linked '
                  'stays linked until the product is removed.</p>')
-    if cid:
+    may_edit = u.get("role") == "owner" or u.get("is_operator")
+    if cid and not may_edit and products:
+        body += ('<p class="hintline">The product list is the account owner\'s to change. Ask them to add '
+                 'or remove products; you can still link watches and set price alerts.</p>')
+    if cid and may_edit:
         if products:
             pp = _qs_int(qs, "pp")
             ppages = _pages(len(products), PRODUCTS_PER_PAGE)
@@ -2073,7 +2134,8 @@ not a rebuild.</p></div><div class="badges">
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
 <header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
-<p class="url"><a href="{esc(r["url"])}" rel="noopener">{esc(r["url"])}</a></p>
+<p class="url">{(f'<a href="{esc(safe_href(r["url"]))}" rel="noopener">{esc(r["url"])}</a>'
+                        if safe_href(r["url"]) else esc(r["url"]))}</p>
 <p class="kv"><span>Keep</span><code>{esc(r["keep_rule"] or ".")}</code></p>
 <p class="kv"><span>Drop</span><code>{esc(r["drop_rule"] or "—")}</code></p>
 {price_html}
@@ -2611,7 +2673,8 @@ def view_admin_client(con, u, cid, msg="", err="", created=None, swept=None):
         else:
             stale = '<span class="pill held">never swept</span>'
         rows += (f'<tr><td><b>{esc(r["sid"])}</b></td>'
-                 f'<td><a href="{esc(r["url"])}" rel="noopener">{esc(r["url"][:52])}</a></td>'
+                 f'<td>' + (f'<a href="{esc(safe_href(r["url"]))}" rel="noopener">{esc(r["url"][:52])}</a>'
+                            if safe_href(r["url"]) else esc(r["url"][:52])) + '</td>'
                  f'<td>{r["interval_min"]}m</td>'
                  f'<td><code>{esc((r["keep_rule"] or ".")[:28])}</code></td>'
                  f'<td><code>{esc((r["drop_rule"] or "—")[:24])}</code></td>'
@@ -2887,7 +2950,7 @@ class App(BaseHTTPRequestHandler):
                 import gzip as _gz
                 with _gz.open(snapshot_path(eid), "rb") as f:
                     raw = f.read().decode("utf-8", "replace")
-                base = f'<base href="{esc(row["url"] or "")}">'
+                base = (f'<base href="{esc(safe_href(row["url"]))}">' if safe_href(row["url"]) else "")
                 if re.search(r"(?i)<head[^>]*>", raw):
                     raw = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base, raw, count=1)
                 else:
@@ -3252,6 +3315,12 @@ class App(BaseHTTPRequestHandler):
                 cid = cid_of(u)
                 if not cid:
                     return self.send(403, page("Forbidden", "<h1>Not yours.</h1>", u))
+                if u.get("role") != "owner" and not u.get("is_operator"):
+                    # the catalogue is the account's, not any one team member's: a member adding or
+                    # removing products changes what everyone is watching
+                    return self.send(403, page("Forbidden", "<h1>Only the account owner can change the "
+                                               "product list.</h1><p>Ask them, or link watches to the "
+                                               "products already on it.</p>", u))
                 items, bad = parse_product_csv(f.get("csv") or "")
                 if bad:
                     return self.send(400, view_grid(con, u, err=bad, qs=self.qs))
@@ -3325,15 +3394,28 @@ class App(BaseHTTPRequestHandler):
                         if v <= 0:
                             return self.send(400, page("Prices", "<h1>That is not a price.</h1>"
                                                        "<p>An alert is a positive amount, or empty.</p>", u))
+                        if not math.isfinite(v) or v > 1_000_000_000:
+                            # float("NaN") and float("1e999") both parse, and an infinite alert fires on
+                            # everything: not a number a person meant to type
+                            return self.send(400, page("Prices", "<h1>That is not a price.</h1>"
+                                                       "<p>Give an ordinary amount, like 19.99.</p>", u))
                         vals[key] = v
                     else:
                         vals[key] = None
+                if vals["below"] and vals["above"] and vals["below"] > vals["above"]:
+                    return self.send(400, page("Prices", "<h1>That alert can never fire.</h1>"
+                                               "<p>An alert under one amount and over a smaller one cannot "
+                                               "both be true. Set one, or a wider band.</p>", u))
                 con.execute("UPDATE sources SET alert_below = ?, alert_above = ? WHERE id = ?",
                             (vals["below"], vals["above"], row["id"]))
                 con.commit()
                 return self.redirect(f"/price?sid={urllib.parse.quote(sid)}&saved=1")
             if path == "/grid/product/remove":
                 cid = cid_of(u)
+                if u.get("role") != "owner" and not u.get("is_operator"):
+                    return self.send(403, page("Forbidden", "<h1>Only the account owner can change the "
+                                               "product list.</h1><p>Ask them, or link watches to the "
+                                               "products already on it.</p>", u))
                 try:
                     pid = int(f.get("id") or 0)
                 except ValueError:
