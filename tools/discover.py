@@ -143,8 +143,14 @@ def sitemap_candidates(site):
     for u in urls[:SITEMAP_URLS]:
         path = urllib.parse.urlsplit(u).path.rstrip("/")
         last = path.rsplit("/", 1)[-1] if path else ""
+        # a slug with readable words is the only thing a sitemap gives us. Machine ids (crocus's vid.4119,
+        # plcid.8) and files (agents.md) are not product titles and would only produce false candidates.
+        if re.search(r"\.(md|xml|pdf|jpe?g|png|webp|gif|gz|txt|docx?)$", last, re.I):
+            continue
+        if re.match(r"^(vid|plcid|pid|cat|page|product)[-._]?\d+$", last, re.I):
+            continue
         title = _humanise(last)
-        if not title or len(title) < 4:
+        if not title or len(title) < 4 or not re.search(r"[a-z]{3,}", title, re.I):
             continue
         out.append({"title": title, "url": u, "price": None, "sku": None})
     return out or None

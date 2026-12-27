@@ -50,6 +50,9 @@ PRODUCTS = [
     ("KGC-101", "Perennial plants, entry price", "crocus-perennials"),
     ("KGC-102", "Shrubs, entry price", "crocus-shrubs"),
     ("KGC-110", "Peat-free multipurpose compost 40L", None),
+    # two SKU-level products a rival really lists by name, so discovery has something it can find
+    ("KGC-120", "Westland Farmyard Manure 50L", None),
+    ("KGC-121", "Melcourt Bark Nuggets 60L", None),
 ]
 
 
