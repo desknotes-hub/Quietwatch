@@ -1143,6 +1143,11 @@ check("a size the page does not list says so instead of pricing a neighbouring s
       _v is None and "UK 9 is not on this page" in _ln and "UK 8" in _ln, (_v, _ln))
 _v, _ln = _tg3.structured_price(_shoe, want="Dr. Martens 1460", want_size="UK 6")
 check("the first size in the run is still found", _v == 170.0, (_v, _ln))
+_flat = ('<script type="application/ld+json">{"@type":"Product","name":"Nike Air Force 1",'
+         '"offers":{"@type":"Offer","price":"110.00"}}</script>')
+_v, _ln = _tg3.structured_price(_flat, want="Nike Air Force 1", want_size="UK 9")
+check("a page that quotes one price for the size run is not reported as missing the size",
+      _v == 110.0 and "one price for the whole size run" in _ln, (_v, _ln))
 _szsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
                      "created, size) VALUES (?, 'price-size-probe', 'https://example.org/shoe', 60, '', "
                      "'', '2026-12-22T00:00:00+00:00', 'UK 9')", (_ph,)).lastrowid

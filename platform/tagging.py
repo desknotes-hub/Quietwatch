@@ -301,7 +301,7 @@ def structured_price(raw_html, want=None, want_size=None):
     distinct = sorted({round(v, 2) for _, v in vals})
     if want_size:
         # a size the client asked for beats everything else: "the price of this shoe in UK 9" is the
-        # question a shoe shop asks, and the page lists one price per size. It is checked before the
+        # question a shoe shop asks, and the page may list one price per size. It is checked before the
         # single-price shortcut, because one price for seven sizes still does not answer "do you have
         # a UK 9".
         desired = size_key(want_size)
@@ -316,17 +316,26 @@ def structured_price(raw_html, want=None, want_size=None):
                 else:
                     label += f" (the same price in {len(fit)} sizes the page lists)"
                 return prices[0], label
-            # the page names its variants and none of them is this size: say so, and say which sizes
-            # it does have, instead of answering with a different size's price
             systems = {s for s, _ in desired}
             have = sorted({s for n, _ in named for s in size_key(n) if s[0] in systems},
                           key=lambda s: (s[0], float(s[1])))
-            listed = (", ".join(f"{sys_} {num}" for sys_, num in have)
-                      if have else "no sizes in that system")
-            return None, (f"{want_size.strip()} is not on this page (it lists {listed}), so no "
-                          f"price was read")
+            if have:
+                # the page names its variants and none of them is this size: say so, and say which
+                # sizes it does have, instead of answering with a different size's price
+                listed = ", ".join(f"{sys_} {num}" for sys_, num in have)
+                return None, (f"{want_size.strip()} is not on this page (it lists {listed}), so no "
+                              f"price was read")
+            # variants named, but not by size (a colourway, a bundle): the page does not price sizes
+            # separately, so a size question cannot be answered either way. Say that rather than
+            # pretending the size is missing - jdsports, which is the best shoe source we have, looks
+            # exactly like this (found 2026-12-28: "UK 9 is not on this page" on a page selling UK 9)
+    sizeless = bool(want_size)
     if len(distinct) == 1:
-        return distinct[0], f"£{distinct[0]:.2f} from the page's own product data"
+        label = f"£{distinct[0]:.2f} from the page's own product data"
+        if sizeless:
+            label += (f" (one price for the whole size run: the page does not price sizes apart, so "
+                      f"{want_size.strip()} is not checked one by one)")
+        return distinct[0], label
     if want:
         wsize = _size_tokens(want)
         named = [(n, round(v, 2)) for n, v in vals if n]
