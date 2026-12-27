@@ -1705,6 +1705,12 @@ def grid_movers(con, products, watches, days=7, limit=4):
     return out[:limit]
 
 
+PER_PAGE = 60             # products on one page of the grid
+LINKS_PER_PAGE = 25       # unlinked watches listed at a time
+PRODUCTS_PER_PAGE = 40    # rows of the client's own product list
+SUGGEST_SHOWN = 20        # suggestions rendered at once; the rest wait behind a decision
+
+
 def grid_latest(con, watch_ids, per_watch=2):
     """The newest `per_watch` readings for every watch, in one query.
 
@@ -2969,7 +2975,9 @@ class App(BaseHTTPRequestHandler):
             con.close()
 
     def _post(self):
-        path = urllib.parse.urlsplit(self.path).path
+        parts = urllib.parse.urlsplit(self.path)
+        path = parts.path
+        self.qs = urllib.parse.parse_qs(parts.query)
         f = self.form()
         con = db()
         try:

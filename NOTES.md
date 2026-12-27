@@ -1671,3 +1671,35 @@ shortcut around that. A reasonable next probe for common products would be the h
       (a product the catalogue cannot place is found, labelled search, and shown on the grid), but no live
       site has yet been won by it. Thompson-Morgan, Perrywood and Dobbies are already covered by the feed
       or the sitemap, so the search route's real value is the next vendor, not these three.
+
+86. **What 500 products actually costs, measured (2026-12-27).** Jonas: "we might end up with like 500+
+    items in the grid, we need to be prepared for that". Measured before changing anything, with a new
+    `tools/bench_grid.py` (seeds a scratch database: products, one linked watch per product per site,
+    price history per watch; times the pages and counts the SQL through `set_trace_callback`).
+    * **Before:** 500 products x 4 sites (2,000 linked watches, 80,000 price rows): `/grid` **2,259 ms,
+      4,003 queries, 57 MB of HTML**. The query count was one per cell, and the size was the "which watch
+      is which product" table printing a 500-option `<select>` in each of 2,000 rows.
+    * **After:** `/grid` **144 ms, 14 queries, 79 KB**. `/grid.csv` 318 -> 359 ms (one query instead of
+      2,002). Movers strip 129 ms / 2,002 queries -> 24 ms / 7 queries. `/prices` and one pair's history
+      were already fine (30 ms and 1 ms).
+    * What changed: `grid_latest()` reads the newest two readings for every watch in **one windowed
+      query** (`ROW_NUMBER() OVER (PARTITION BY source_id)`, in chunks of 400 for SQLite's variable
+      limit); cells are an index of `(product_id, host) -> watch` rather than a scan per cell;
+      `grid_movers` is one query for the window; the grid is paginated at `PER_PAGE` 60 products with
+      `?page` and `?q` (name or code), the unlinked-watch list at 25, the client's own product list at 40,
+      suggestions render 20 at a time with a count of the rest.
+    * The product picker on the pairing rows is **one `<datalist>`** of names for the whole page instead of
+      500 `<option>`s per row, and `/grid/link` accepts a typed name (`product=`) as well as an id, refusing
+      a name that is not on the list rather than guessing. `view_grid` keeps `?page`/`?q` through a POST
+      (`self.qs`), so a link or remove lands back where the person was.
+    * **Matching at that size:** 500 products against 10,862 candidates (Thompson-Morgan's real catalogue)
+      is **57.7 s** on this machine, about 10 ms per product per site. Weekly cron at 4-6 sites is fine;
+      at ten sites or thousands of products it wants a token index to cut candidates before scoring.
+    * **Sweeping at that size:** 2,000 watches on a 720-minute interval is ~28 fetches per 10-minute tick
+      (the cron only fetches due watches); at 60 minutes it is ~33 a minute, which is too fast for most
+      hosts, so interval is the dial that matters, not the sweeper's speed. Price rows are written only on
+      movement: 2,000 watches moving a few times a month is a few thousand rows.
+    * **Guard:** the suite now seeds 90 products on 3 sites and checks the grid table has exactly 61 `<tr>`
+      (60 products plus the header), page 2 carries the rest, `?q` narrows to one row, and the CSV still
+      exports all 270 pairs. The first version of that guard searched the whole page and was wrong: the
+      pager and the datalist mention every product, so "on the page" is not "in the grid".

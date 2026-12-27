@@ -117,6 +117,12 @@ Garden Centres yields no product links), so it is the next vendor's route rather
 
 Left: the paid per-pair tier.
 
+**Measured at 500 products x 4 sites (2026-12-27, NOTES §86).** `/grid` was 2,259 ms, 4,003 queries and
+57 MB before the fix and is 144 ms, 14 queries and 79 KB after: one windowed query for readings, paginated
+grid (60 products), one datalist instead of a 500-option select per row. Matching 500 products against a
+10,862-candidate catalogue is 57.7 s, which is fine weekly; a token index would be needed at ten sites or
+thousands of products. `tools/bench_grid.py` re-measures any of this in seconds.
+
 **Scale ladder (estimated).** ~50-100 pairs: current engine as is. ~100-2,000: batch queue, per-host
 concurrency and spacing, interval per host, a budget for JS-rendered targets (free reader is 20 req/min for
 the whole workload). 2,000+: paid unblocking, normalisation (VAT, member prices, currency), charge per pair.

@@ -880,6 +880,52 @@ check("a search that only returns unrelated pages is no candidates at all",
                     "Melcourt Bark Nuggets 60L") is None, "")
 check("an off-site or listing link on a results page is not a candidate",
       _hits and all("other.test" not in h["url"] and "/blog/" not in h["url"] for h in _hits), _hits)
+# at scale: 90 products on 3 sites. The grid must be one page of products, one page of HTML, and
+# the whole list must still be filterable; the pager and the datalist mean "in the page" is not the
+# same as "in the grid table", so these checks read the table itself.
+_scale = []
+for _i in range(90):
+    _scale.append(con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                              (_ph, f"S-{_i:03d}", f"Scale product {_i:03d} 40L",
+                               "2026-12-22T00:00:00+00:00")).lastrowid)
+for _pid in _scale:
+    for _h in ("scale-a.test", "scale-b.test", "scale-c.test"):
+        con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created, "
+                    "product_id) VALUES (?,?,?,?,?,?,?,?)",
+                    (_ph, f"scale-{_pid}-{_h.split('.')[0]}", f"https://{_h}/p/{_pid}", 720, "", "",
+                     "2026-12-22T00:00:00+00:00", _pid))
+con.commit()
+
+
+def _grid_only(html):
+    """Just the grid table: the pager and the product datalist both mention every product name, so a
+    whole-page search cannot tell "this product is on the page" from "this product is in the grid"."""
+    a = html.find("The grid")
+    b = html.find("</table>", a)
+    return html[a: b if b > 0 else a + 400000]
+
+
+_ac, _ab, _ = req(op, "/grid")
+_g1 = _grid_only(_ab)
+check("a 90-product grid shows one page of products, not all of them",
+      _ac == 200 and "showing 60 of" in _ab and _g1.count("<tr>") == 61 and "40L 089" not in _g1,
+      (_ac, len(_ab), _g1.count("<tr>")))
+check("and the page stays a fraction of the whole list",
+      len(_ab) < 400000, len(_ab))
+_ab2 = req(op, "/grid?page=2")[1]
+_g2 = _grid_only(_ab2)
+check("page two carries the rest of the products",
+      "Scale product 089 40L" in _g2 and "Scale product 000 40L" not in _g2, _g2.count("<tr>"))
+_abq = req(op, "/grid?q=Scale+product+042")[1]
+_gq = _grid_only(_abq)
+check("the grid can be filtered to one product by name or code",
+      "Scale product 042 40L" in _gq and "Scale product 041 40L" not in _gq and "showing 1 of 1" in _abq, "")
+_bc = req(op, "/grid.csv")[1]
+check("the CSV export still carries every row, not the page", _bc.count("Scale product") == 270,
+      _bc.count("Scale product"))
+con.execute("DELETE FROM sources WHERE client_id=? AND sid LIKE 'scale-%'", (_ph,))
+con.execute("DELETE FROM products WHERE client_id=? AND code LIKE 'S-%'", (_ph,))
+con.commit()
 _ds.verify_url = lambda url: ("ok", "")
 _ds.catalogue = lambda site, cap=None: ([{"title": "Lawn seed 20kg", "url": "https://rival4.test/products/lawn-seed",
                                           "price": 12.0, "sku": None}], "sitemap", "https://rival4.test/sitemap.xml")
