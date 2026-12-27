@@ -1359,3 +1359,18 @@ shortcut around that. A reasonable next probe for common products would be the h
     * found on the way, filed in BACKLOG section 0 rather than fixed in this pass: two Dobbies events were
       `sent` with raw reader boilerplate ("Skip to main content", "My FavouritesCart items"), and one sent
       event has zero added lines. That is a normaliser/drop-rule job, not a data correction.
+
+70. **A clean demo account, and why a second one (2026-12-27).** Jonas: a new user we do not touch, with
+    data to show. `platform/demo_clean.py` seeds `kent-garden-demo`, "Kent Garden Centre (demo)", as a
+    second retail account on the same five competitor watches (squires, bents, perrywood,
+    british-garden-centres, crocus), same story, own owner (`kent-demo`) and member (`kent-demo-buyer`).
+    Every seeded row carries `demo = 1`, so a re-run replaces only its own rows (`demo.clear`), which is
+    what lets the account stay clean while cron sweeps real pages into it: real events from now on are
+    genuinely clean because the wall check and the entity fix are in place.
+    * Bramble keeps its history and was renamed "Bramble Garden Centre (internal test)" so there is no
+      ambiguity about which account is shown. Nothing was moved between accounts and nothing deleted.
+    * fixed on the way: `demo_retail.real_lines` returned `[]` on a failed fetch while `build_events`
+      unpacks two values (`lines, links`), so one unreachable competitor page killed the entire seed.
+    * login check: all seven client pages answer 200 as `kent-demo`.
+    * the sweeper now has ten retail watches across two accounts; the per-host spacing (5 s across every
+      client) is what keeps that from being a hammer.

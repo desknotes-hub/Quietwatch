@@ -74,7 +74,7 @@ def real_lines(url, want=3):
     try:
         _lines, links, _etag = fetch(url)
     except Exception:
-        return []
+        return [], {}          # the caller unpacks two values; an empty list crashed the whole seed
     junk = ("cookie", "newsletter", "sign in", "basket", "privacy", "delivery", "cart", "item",
             "wishlist", "account", "£", "checkout", "search")
     # a demo line has to read like the thing a shopkeeper would want to click: prefer the page's own
