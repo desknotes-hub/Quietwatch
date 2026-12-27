@@ -350,11 +350,14 @@ morning brief that needs a person ("2 things need you today").
 - **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
   item 1 (price watching) lands.
 
-### 0.12 Sizes are matched on the page, not chosen by the shop (open, 2026-12-27)
+### 0.12 Sizes are matched on the page, not chosen by the shop (half closed, 2026-12-28)
 
-A desired size is matched against the variant names a page happens to publish. JD Sports, END and Wynsors
-render a size picker in the page and put one price in their structured data, so a size watch there falls
-back to the page's single price with no indication which size it is for. Fixed means: read the selected
-size out of the page (a size selector's current value, or a per-size price in the page's own script data)
-and, where a page genuinely quotes one price for the run, say that in the line ("one price for all sizes")
-rather than implying the size was checked.
+A desired size is matched against the variant names a page happens to publish. The dangerous half is fixed:
+a page that publishes one price and no per-size data (JD Sports, the best shoe source we have) used to be
+answered "UK 9 is not on this page" and record nothing, which is a false statement about a page that sells
+UK 9. It now reads "£110.00 ... (one price for the whole size run: the page does not price sizes apart, so
+UK 9 is not checked one by one)". Notes §94.
+
+**Still open:** the size the page has selected is not read, so on a page that does price sizes apart but
+only publishes the one on screen, the price is the page's default size's. Fixed means reading the size
+selector's current value and, where the page's own script data carries a per-size price map, using it.

@@ -1894,3 +1894,23 @@ was hunting:
 * Suite: a stub that answers 304 returns "no change" instead of raising; a stub that raises ValueError returns
   "error", leaves `error_kind='unknown'`, `error_count=1` and the message on the watch. Both runs exit 0, and a
   23-watch live sweep reports 0 errors.
+
+## 94. "Not on this page" was a lie about JD Sports (2026-12-28)
+
+Adding the size dimension made a wrong statement possible, and the first sweep found it. JD Sports publishes
+one price for the product and a rendered size picker ("Size 6" to "Size 11") with no system label; asked for
+UK 9, the new code answered `UK 9 is not on this page (it lists no sizes in that system), so no price was
+read` and recorded nothing. JD does sell UK 9. A missing reading that explains itself wrongly is worse than
+a number with a caveat.
+
+* The verdict "this size is not on the page" now needs evidence: variants named **and** at least one of them
+  naming a size in the wanted system. Named-but-not-by-size variants (a colourway, a bundle) and unnamed
+  products no longer produce a refusal.
+* When no size can be separated, the price is still recorded, with the honest label: "£110.00 from the
+  page's own product data (one price for the whole size run: the page does not price sizes apart, so UK 9 is
+  not checked one by one)". The client gets the number and knows exactly what was not checked.
+* Verified live on the three shapes: JD (one price, unlabelled picker) records £110 with the caveat, Tower
+  London UK 9 still records nothing with the list of sizes it does have, Tower London UK 6 still reads
+  £1,328 for that variant.
+* Suite: one new check (a flat single-price page asked for a size returns the price with the caveat), both
+  runs exit 0. Live: the Nike Air Force 1 watch now reads £110.00 with the caveat and no note outstanding.
