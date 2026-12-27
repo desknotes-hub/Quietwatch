@@ -30,9 +30,12 @@ defect that gets shipped again.
       "Test 123 :)" and "Test from admin while looking as the client". Fix = either a `visible_to_client` flag
       or an operator-only marker on requests raised while impersonating, and a rule that demo data is created
       on the demo account only.
-- [ ] **2026-12-27 · Two brief pages.** `/brief` (live) and `/digest?day=` (the 07:30 text as sent) are both
-      correct and now labelled, but they are two surfaces for one idea. Fix = decide whether the archive is a
-      section of `/brief` or stays separate; if separate, link both from the nav area of the other. See NOTES §50.
+- [x] **2026-12-27 · Two brief pages (decided: stay separate, cross-linked both ways).** `/brief` is live and
+      can differ from what was sent; `/digest?day=` is the dated record of the 07:30 text. Merging them would
+      put a live view and an immutable one on the same page and make "what we said that morning" unfalsifiable,
+      which is the one thing the archive is for. So they stay two pages: `/brief` links the newest written brief
+      ("read that one"), every archive day links back to `/brief` and says which is which, and `/digest` now
+      also carries the share form (NOTES §63). Nothing left open here.
 - [x] **2026-12-27 · The first half of the setup wizard (done).** `/admin/client/new` creates the client, its
       owner account, a feed token and the rate, and shows the passphrase once on the client's own page, which is
       where the watches and the note are added. Nothing is sent by email. A client POSTing it gets 403.
