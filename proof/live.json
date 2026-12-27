@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-27T04:10:01Z",
- "sweeps": 850,
- "changes": 1185,
+ "generated": "2026-12-27T05:10:01Z",
+ "sweeps": 856,
+ "changes": 1191,
  "pages": 6,
- "last": "05:10",
+ "last": "06:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "05:10",
-   "text": "68 held back",
+   "at": "06:10",
+   "text": "48 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 5050,
- "sent": 2500,
- "armed": "nothing sent since 04:50",
+ "checks": 5086,
+ "sent": 2501,
+ "armed": "nothing sent since 05:20",
  "catch": {
   "src": "Hacker News front page",
-  "at": "04:50",
+  "at": "05:20",
   "line": "Show HN: Touch screens for Home Assistant \u2013 esphome &#x2F; lvgl",
   "sent": true,
-  "note": "67 lines came and went that hour. one matched the filter."
+  "note": "80 lines came and went that hour. one matched the filter."
  }
 }
