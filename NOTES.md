@@ -1518,3 +1518,21 @@ shortcut around that. A reasonable next probe for common products would be the h
       suggestion.
     * the 8 watches had one hour of pause written by the first 429 runs; cleared along with their error
       state before the real sweep, since the fault was ours (HTTP/1.1), not the page's.
+
+79. **What gets past a bot wall, measured again (2026-12-27).** Jonas asked whether there is really no way
+    around Cloudflare. The ladder, with what was measured from this box:
+    * plain HTTP/1.1 fetch: 403 challenge on Dobbies and gardencentre.co.uk; 429 on Shopify hosts behind
+      Cloudflare (fixed for 429s with a curl --http2 retry, §78).
+    * the free reader (r.jina.ai): 200 on Dobbies (414 lines), interstitial on gardencentre.co.uk.
+    * a real browser: Playwright's Chromium already on this box (`.venv-render`, used by the site audit)
+      with a normal Chrome UA and headless mode got **Dobbies' 200 full page (1.39 MB, 130 £ amounts, no
+      challenge)** in about 8 seconds. **gardencentre.co.uk** stayed on "Just a moment..." for 24 seconds
+      and never resolved: it is asking for an interactive check, not just JS.
+    * what is not being built: residential proxy rotation, CAPTCHA solving, stealth-patched browser
+      fingerprints. They are brittle, cost per fetch, and push against the site's terms; the honest paths
+      are the reader, a real browser, and the retailer's own feed.
+    * what is still the best answer for big retailers: their own distribution (affiliate network product
+      feeds such as Awin/Partnerize carry price and stock per SKU under terms meant for this; newsroom
+      RSS). A feed is cleaner than any browser.
+    * option this opens: the paid `render` hook in the sweeper can point at a local Playwright script
+      instead of a paid service, which removes the per-fetch cost for the sites a real browser passes.
