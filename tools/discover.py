@@ -375,6 +375,15 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
     for site in sites:
         h = host_of(site)
         cands, route, via = catalogue(site, cap)
+        if cands:
+            # a catalogue can be a list of URLs with no product names in them (office.co.uk:
+            # /view/product/office_catalog/2,17/5507900078), which makes every candidate the same
+            # title. That is not a catalogue we can match against, whatever its size.
+            titles = {(c.get("title") or "").strip().lower() for c in cands}
+            if len(cands) >= 50 and len(titles) < max(5, len(cands) // 10):
+                print(f"{h}: {len(cands)} candidates but only {len(titles)} distinct names; "
+                      f"asking the shop's own search instead", flush=True)
+                cands, route, via = [], "search", None
         if not cands:
             # no feed and no usable sitemap is the case the search route was built for: a shop that names
             # its pages with machine ids, or publishes no catalogue at all. Matching starts empty and each
@@ -441,12 +450,14 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
                                 (cid, p["id"], h, sug["url"] if sug else None, sug["title"] if sug else None,
                                  sug["price"] if sug else None, sug["sku"] if sug else None,
                                  sug["score"] if sug else None, state, json.dumps(alts), t, via_p))
+            if not dry:
+                # one commit per product: a write transaction held open across the verify_url fetches
+                # (seconds each) is what made a second discovery run die with "database is locked"
+                con.commit()
             if sug:
                 n_sug += 1
             else:
                 n_nf += 1
-        if not dry:
-            con.commit()
         print(f"{h}: {route}, {len(cands)} candidates; {n_sug} suggested, {n_nf} not found, "
               f"{n_keep} already decided" + (f", {n_gone} page(s) gone" if n_gone else "")
               + (f", {n_search} search(es)" if n_search else ""), flush=True)
@@ -461,7 +472,10 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--db", default=None)
     a = ap.parse_args()
-    con = __import__("sqlite3").connect(a.db or DB, timeout=10)
+    con = __import__("sqlite3").connect(a.db or DB, timeout=60)
+    # another writer (the ten-minute sweep, a second discovery run) must wait rather than fail: with WAL
+    # and a 60 s busy timeout the only cost of overlapping work is that one of them waits
+    con.execute("PRAGMA busy_timeout = 60000")
     con.row_factory = __import__("sqlite3").Row
     return run(con, a.client, a.site, a.dry, a.cap)
 

@@ -60,9 +60,10 @@ _SCHEMA_OK = False
 def db():
     global _SCHEMA_OK
     os.makedirs(os.path.dirname(DB), exist_ok=True)
-    con = sqlite3.connect(DB, timeout=10)
+    con = sqlite3.connect(DB, timeout=30)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=30000")   # a slow discovery run must be waited for, not failed on
     if not _SCHEMA_OK:
         ensure_schema(con)
         _SCHEMA_OK = True

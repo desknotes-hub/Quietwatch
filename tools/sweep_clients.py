@@ -70,9 +70,10 @@ def log(msg):
 
 def connect():
     import sqlite3
-    con = sqlite3.connect(DB, timeout=20)
+    con = sqlite3.connect(DB, timeout=30)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=30000")
     return con
 
 
@@ -546,6 +547,24 @@ def record_price(con, r, lines, raw=None):
     if not found:
         return
     value, line = found
+    # a number can be faithful to a page and still be wrong: tower-london.com publishes £1,328 for a
+    # Dr Martens 1460 that every other shop sells for about £170, in its own JSON-LD. When the same
+    # product has two or more other readings, a figure more than three times away from them is flagged
+    # rather than presented as a price, and it does not fire an alert.
+    outlier = ""
+    if "product_id" in r.keys() and r["product_id"]:
+        others = [row["value"] for row in con.execute(
+            """SELECT (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS value
+               FROM sources s WHERE s.product_id = ? AND s.id != ? AND s.active = 1""",
+            (r["product_id"], r["id"])) if row["value"]]
+        if len(others) >= 2:
+            others.sort()
+            mid = others[len(others) // 2] if len(others) % 2 else (others[len(others) // 2 - 1]
+                                                                  + others[len(others) // 2]) / 2
+            if mid > 0 and (value > mid * 3 or value * 3 < mid):
+                outlier = (f" (check this: {len(others)} other shops read between "
+                           f"\u00a3{others[0]:,.2f} and \u00a3{others[-1]:,.2f})")
+                line = (line or "") + outlier
     last = con.execute("SELECT value FROM prices WHERE source_id = ? ORDER BY id DESC LIMIT 1",
                        (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9:
@@ -554,7 +573,8 @@ def record_price(con, r, lines, raw=None):
     con.execute("INSERT INTO prices (client_id, source_id, at, value, line) VALUES (?,?,?,?,?)",
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value, (line or "")[:200]))
     con.commit()
-    _price_alert(con, r, value, prev_value)
+    if not outlier:
+        _price_alert(con, r, value, prev_value)
 
 
 def _money(v):

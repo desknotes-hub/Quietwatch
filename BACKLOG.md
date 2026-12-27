@@ -28,6 +28,17 @@ defect that gets shipped again.
       and the suite checks that two near-identical names produce two watches with distinct ids. Found by
       coverage work, not by the suite: no test had two products with the same 40-character slug.
 
+- [x] **2026-12-27 · `database is locked` when two discovery runs overlap (fixed the same day).** The
+      write transaction stayed open across the per-product URL checks, so the second run died after the 5 s
+      default busy timeout. **Fixed:** commit per product, 60 s busy timeout in discovery, 30 s in the
+      platform and sweeper; two concurrent runs now both finish. NOTES §89.
+
+- [ ] **2026-12-27 · A price that the shop itself publishes wrongly, with only one source, cannot be
+      caught.** Tower London's £1,328 Dr Martens is flagged only when the same product has two or more
+      other readings (NOTES §89). With one source the number goes in as read. **Fixed means** a second
+      check that does not need a rival: the page's own visible amount (the number next to the add-to-basket
+      control) compared against its structured price, and the reading held if they disagree.
+
 - [ ] **2026-12-27 · A promotional price is stored like any other price.** Found during coverage work:
       five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why (`priceValidUntil` the
       next day). A price that expires tomorrow is not the same fact as a list price, and a client asking

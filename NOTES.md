@@ -1768,3 +1768,37 @@ shortcut around that. A reasonable next probe for common products would be the h
       300 cap saying so; a 100,000-character name is cut to 120; É, emoji and quoted commas survive the
       round trip into the CSV; 12 parallel `/grid` requests during a 273-row write all returned 200 in
       under 40 ms, so there is no write-lock contention to design around yet.
+
+89. **A shoe demo, because a big market is where it breaks (2026-12-27).** Jonas: "set up another demo for
+    shoes... so we can really test what can and will go wrong with bigger sites". `platform/demo_shoes.py`
+    seeds a second account, `stride-shoe-demo` (Stride & Sole, owner `shoe-demo`, member
+    `shoe-demo-buyer`): 30 real models ("Nike Air Force 1 '07 White", "Adidas Samba OG", "Hoka Clifton 9"),
+    all seeded `demo = 1` so a re-run replaces only its own rows. Names carry the model, not the size,
+    because size is a variant and that is exactly what a shoe shop stresses.
+    * **Measured across 14 retailers.** Only four produced usable candidates, and one of those only through
+      the search route: JD Sports (14 suggestions of 30, no catalogue at all - sitemap has no product
+      paths), END (6), Tower London (3), Wynsors (0 of 30, it does not stock these models). Office has
+      3,922 product URLs and **no product name in any of them** (`/view/product/office_catalog/2,17/
+      5507900078`), so every candidate was titled "office catalog"; the catalogue is now diagnosed as
+      useless (fewer than one distinct name per ten URLs) and the search route is tried instead, which
+      finds nothing either. Schuh, Footasylum, MandM, Zalando, Clarks, Dr Martens, Vans, New Balance and
+      ASOS gave nothing: bot walls, JavaScript-only search, or sitemaps of category pages. **None of the 14
+      publishes a Shopify feed** except END, Wynsors and Tower London.
+    * **The search route earned its place**: JD Sports is a walled site with no catalogue and it was the
+      single best source on the demo, 14 correct matches across six brands, all priced on the first sweep.
+    * **`database is locked`.** Two discovery runs overlapped and one died: `run()` held an open write
+      transaction across the `verify_url` network fetches (seconds each), and a fresh connection's default
+      busy timeout is 5 s. Fixed by committing after every product, a 60 s busy timeout in discovery and
+      30 s in the platform and sweeper, and re-measured by running two discoveries at once (both finished,
+      no lock errors). This is the failure mode that a big market makes normal: long crawls, ten-minute
+      sweeps and page requests all writing the same file.
+    * **Structured data can be wrong, and that is the interesting case.** Tower London publishes £1,328 for
+      a Dr Martens 1460 that every other shop sells for about £170 - in its own JSON-LD, for all seven
+      sizes. Our reading was faithful; the shop's data is not. So `record_price` now compares a reading
+      against the same product's other shops: with two or more other readings, a figure more than three
+      times away is stored with "(check this: N other shops read between £x and £y)" and does not fire an
+      alert. On the demo it flagged Vans Old Skool at £554 against £70 and £110. It cannot help the Dr
+      Martens: only one shop in this demo sells it, and with a single source there is nothing to compare.
+    * Page weight, for the record: a JD Sports product page is 1.5 MB of rendered HTML (Perrywood's
+      garden page is 195 KB), so a fourteen-page sweep takes about 25 s and the browser rung is doing most
+      of the work.
