@@ -136,9 +136,16 @@ competitor pages, thresholds, and the paid tier.
 product CSV (`name`, optional `code`; other columns ignored), stores it in `products`, and draws products
 down against the hosts of linked watches across. A watch is linked to a product by hand on the page
 (`sources.product_id`); a cell shows the newest `prices` row, the % against the row before, and a `moved`
-tag for a move in the last 24 hours. An empty cell is a dash. Still to do: automatic discovery and
-scored matching (confirm each match once, retry not-found weekly), per-product thresholds through quiet
-hours, and the paid per-pair tier. NOTES.md §73.
+tag for a move in the last 24 hours. An empty cell is a dash. NOTES.md §73.
+
+**Discovery shipped 2026-12-27 (first cut).** `platform/matching.py` scores a product name against
+catalogue titles (numeric size/pack tokens are a hard gate, SKU in the title is exact, otherwise word
+coverage with a 0.8 bar). `tools/discover.py --client <slug> [--site URL]` pulls each site's catalogue
+(Shopify `/products.json` per variant, else the sitemap) and writes `matches`: `suggested` rows show on
+`/grid` with a price and alternatives and one click each (accept makes an ordinary watch linked to the
+product; reject is remembered); nothing clear is `not_found` and retried next run, never guessed. Still
+to do: the site's own search as the third route, the weekly refresh on cron, per-product thresholds
+through quiet hours, and the paid per-pair tier. NOTES.md §74.
 
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 

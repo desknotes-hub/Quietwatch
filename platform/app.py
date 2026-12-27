@@ -134,6 +134,14 @@ def ensure_schema(con):
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    code TEXT, name TEXT NOT NULL, created TEXT NOT NULL,
                    demo INTEGER NOT NULL DEFAULT 0)""")
+    # discovery (item 1's matching half): one row per (product, target site). suggested waits for one
+    # click on /grid; confirmed has become an ordinary watch; rejected is remembered; not_found is retried.
+    con.execute("""CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY,
+                   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                   site TEXT NOT NULL, url TEXT, title TEXT, price REAL, sku TEXT, score REAL,
+                   state TEXT NOT NULL, alternatives TEXT, found_at TEXT NOT NULL,
+                   demo INTEGER NOT NULL DEFAULT 0, UNIQUE (client_id, product_id, site))""")
     con.execute("""CREATE TABLE IF NOT EXISTS views (id INTEGER PRIMARY KEY,
                    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
                    name TEXT NOT NULL, qs TEXT NOT NULL, created_by TEXT, created TEXT NOT NULL,
@@ -1574,6 +1582,41 @@ def view_grid(con, u, notice="", err=""):
         body += ('<p class="empty">No products on the list yet. Paste the CSV below, or add watches on '
                  '<a href="/sources">Watches</a> and link them once the products are in.</p>')
 
+    matches = con.execute("""SELECT m.*, p.name AS pname FROM matches m JOIN products p ON p.id = m.product_id
+                             WHERE m.client_id = ? ORDER BY m.site, lower(p.name)""", (cid,)).fetchall() if cid else []
+    sug = [m for m in matches if m["state"] == "suggested"]
+    nf = [m for m in matches if m["state"] == "not_found"]
+    if sug or nf:
+        body += '<div class="sect"><h2>Pages we think are yours</h2><span class="tag">one click each</span></div>'
+    if sug:
+        trs = ""
+        for m in sug:
+            try:
+                alts = json.loads(m["alternatives"] or "[]")
+            except ValueError:
+                alts = []
+            alt_html = "".join(
+                f'<br><span class="mut">or <a href="{esc(a.get("url"))}" rel="noopener">{esc(a.get("title"))}</a>'
+                f' ({round(100 * (a.get("score") or 0))}%)</span>' for a in alts)
+            price = fmt_price(m["price"]) if m["price"] is not None else "—"
+            trs += (f'<tr><td><b>{esc(m["pname"])}</b></td><td>{esc(m["site"])}</td>'
+                    f'<td><a href="{esc(m["url"])}" rel="noopener">{esc(m["title"])}</a> '
+                    f'<span class="mut">({round(100 * (m["score"] or 0))}%)</span>{alt_html}</td>'
+                    f'<td>{price}</td>'
+                    f'<td><form method=post action=/grid/match class="inline">'
+                    f'<input type=hidden name=csrf value="{u["csrf"]}">'
+                    f'<input type=hidden name=id value="{m["id"]}">'
+                    f'<button class="small" name=action value=accept>It is this</button> '
+                    f'<button class="small" name=action value=reject>Not this</button></form></td></tr>')
+        body += ('<table class="summary"><thead><tr><th>Your product</th><th>Site</th><th>We think it is</th>'
+                 '<th>Price</th><th></th></tr></thead><tbody>' + trs + '</tbody></table>'
+                 '<p class="hint">Accepting adds a watch on that page and links it to the product; nothing is '
+                 'linked until you press. A price here is the catalogue\'s, not a reading yet.</p>')
+    if nf:
+        sites_nf = sorted({m["site"] for m in nf})
+        body += (f'<p class="hintline">{len(nf)} product slip{"" if len(nf) == 1 else "s"} found nothing '
+                 f'clear enough on {esc(", ".join(sites_nf))}. They are recorded as not found and searched '
+                 f'again when discovery next runs; nothing is guessed.</p>')
     if products and watches:
         opts = "".join(f'<option value="{p["id"]}">{esc(p["name"])}</option>' for p in products)
         trs = ""
@@ -2911,6 +2954,40 @@ class App(BaseHTTPRequestHandler):
                 con.execute("UPDATE sources SET product_id = NULL WHERE id = ?", (row["id"],))
                 con.commit()
                 return self.send(200, view_grid(con, u, notice=f"{sid} is no longer linked to a product."))
+            if path == "/grid/match":
+                cid = cid_of(u)
+                try:
+                    mid = int(f.get("id") or 0)
+                except ValueError:
+                    mid = 0
+                action = f.get("action") or ""
+                m = con.execute("""SELECT m.*, p.name AS pname FROM matches m JOIN products p ON p.id = m.product_id
+                                   WHERE m.client_id = ? AND m.id = ?""", (cid, mid)).fetchone() if cid else None
+                if not m:
+                    return self.send(404, page("Not found", "<h1>No such suggestion.</h1>", u))
+                if action == "reject":
+                    con.execute("UPDATE matches SET state = 'rejected' WHERE id = ?", (m["id"],))
+                    con.commit()
+                    return self.send(200, view_grid(con, u, notice=(
+                        f'Not “{m["pname"]}” on {m["site"]}. It will not be suggested again.')))
+                if action != "accept" or not m["url"]:
+                    return self.send(400, view_grid(con, u, err="That suggestion cannot be accepted."))
+                site_slug = re.sub(r"[^a-z0-9]+", "-", m["site"].lower()).strip("-")
+                base = re.sub(r"[^a-z0-9]+", "-", m["pname"].lower()).strip("-")[:22].strip("-") or "product"
+                slug, n = f"{base}-{site_slug}"[:40].strip("-"), 1
+                while con.execute("SELECT 1 FROM sources WHERE client_id = ? AND sid = ?",
+                                  (cid, slug)).fetchone():
+                    n += 1
+                    slug = f"{base}-{site_slug}-{n}"[:40].strip("-")
+                con.execute("""INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule,
+                                note, active, kind, created, product_id)
+                               VALUES (?,?,?,?,'','','',1,?,?,?)""",
+                            (cid, slug, m["url"], 360, guess_kind(m["url"]), now(), m["product_id"]))
+                con.execute("UPDATE matches SET state = 'confirmed' WHERE id = ?", (m["id"],))
+                con.commit()
+                return self.send(200, view_grid(con, u, notice=(
+                    f'Added {slug} for “{m["pname"]}” on {m["site"]}, linked to the product. '
+                    f'The next sweep reads its price.')))
             if path == "/share/new":
                 cid = cid_of(u)
                 try:

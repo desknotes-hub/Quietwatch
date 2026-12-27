@@ -723,6 +723,84 @@ _s, _b, _ = req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "prod
 check("isolation: a watch cannot be linked to another client's product", _s == 404, _s)
 _s, _b, _ = req(op, "/prices")
 check("/prices points at the grid", "/grid" in _b, "")
+# discovery: matching a product name to a competitor title, then one click to accept
+import importlib.util as _ilu5
+_mt_spec = _ilu5.spec_from_file_location(
+    "qw_matching", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "platform", "matching.py"))
+_mt = _ilu5.module_from_spec(_mt_spec)
+_mt_spec.loader.exec_module(_mt)
+check("a 40L product does not match a 60L bag of the same thing",
+      _mt.score("Peat-free multipurpose compost 40L", "Peat Free Multipurpose Compost 60 litres") is None, "")
+check("sizes compare across spellings and punctuation",
+      _mt.score("Peat-free multipurpose compost 40L", "Peat Free Multipurpose Compost 40 Litre") == 1.0, "")
+check("an SKU in a title is an exact answer",
+      _mt.score("Perennial border pack", "Perennial Border Pack KGC-102", "KGC-102") == 1.0, "")
+check("a partial title is a partial score, not a match",
+      0 < _mt.score("Peat-free multipurpose compost 40L", "Peat Free Compost 40 Litre") < 0.8, "")
+_sug, _alt = _mt.best("Peat-free multipurpose compost 40L", [
+    {"title": "Peat Free Multipurpose Compost 40 Litre", "url": "https://x.test/p1", "price": 9.5},
+    {"title": "Peat Free Compost 40 Litre", "url": "https://x.test/p2", "price": 6.0}])
+check("the top candidate above the bar is the suggestion, with alternatives shown",
+      _sug and _sug["url"] == "https://x.test/p1" and len(_alt) == 1, (_sug, _alt))
+_sug, _alt = _mt.best("Peat-free multipurpose compost 40L", [
+    {"title": "Peat Free Compost 40 Litre", "url": "https://x.test/p2", "price": 6.0}])
+check("nothing above the bar is no suggestion", _sug is None, _sug)
+_ds_spec = _ilu5.spec_from_file_location(
+    "qw_discover", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "tools", "discover.py"))
+_ds = _ilu5.module_from_spec(_ds_spec)
+_ds_spec.loader.exec_module(_ds)
+_ds.catalogue = lambda site, cap=None: ([
+    {"title": "Peat Free Multipurpose Compost 40 Litre", "url": "https://rival.test/p/compost-40",
+     "price": 9.5, "sku": "G-1"},
+    {"title": "Perennial Border Pack", "url": "https://rival.test/p/perennial-pack",
+     "price": 24.5, "sku": "G-2"},
+], "test")
+_ds.run(con, "phantom-accountant", ["https://rival.test"])
+_mrows = {r["product_id"]: r for r in con.execute(
+    "SELECT m.* FROM matches m JOIN products p ON p.id=m.product_id WHERE m.client_id=? AND m.site='rival.test'",
+    (_ph,))}
+_g1 = con.execute("SELECT id FROM products WHERE client_id=? AND code='G-1'", (_ph,)).fetchone()["id"]
+_g2 = con.execute("SELECT id FROM products WHERE client_id=? AND code='G-2'", (_ph,)).fetchone()["id"]
+check("discovery suggests a page for a product found in the rival's catalogue",
+      _mrows[_g1]["state"] == "suggested" and _mrows[_g1]["url"] == "https://rival.test/p/compost-40", _mrows.get(_g1))
+_s, _b, _ = req(op, "/grid")
+check("and /grid shows the suggestion with a price and accept/reject",
+      "We think it is" in _b and "rival.test" in _b and "It is this" in _b and "9.50" in _b, "")
+_s, _b, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_mrows[_g1]["id"]), "action": "accept"})
+_accepted = con.execute("SELECT * FROM sources WHERE client_id=? AND url='https://rival.test/p/compost-40'",
+                        (_ph,)).fetchone()
+check("accepting a suggestion adds a watch linked to the product",
+      _s == 200 and _accepted and _accepted["product_id"] == _g1 and con.execute(
+          "SELECT state FROM matches WHERE id=?", (_mrows[_g1]["id"],)).fetchone()["state"] == "confirmed", _s)
+_s, _b, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_mrows[_g2]["id"]), "action": "reject"})
+check("rejecting a suggestion remembers it and adds no watch",
+      con.execute("SELECT state FROM matches WHERE id=?", (_mrows[_g2]["id"],)).fetchone()["state"] == "rejected"
+      and not con.execute("SELECT 1 FROM sources WHERE client_id=? AND url='https://rival.test/p/perennial-pack'",
+                          (_ph,)).fetchone(), _s)
+_ds.run(con, "phantom-accountant", ["https://rival.test"])
+check("a confirmed or rejected pair is left alone on the next discovery run",
+      con.execute("SELECT state FROM matches WHERE id=?", (_mrows[_g1]["id"],)).fetchone()["state"] == "confirmed"
+      and con.execute("SELECT state FROM matches WHERE id=?", (_mrows[_g2]["id"],)).fetchone()["state"] == "rejected", "")
+_ds.catalogue = lambda site, cap=None: ([{"title": "Peat Free Multipurpose Compost 40 Litre",
+                                           "url": "https://rival2.test/p/c", "price": 9.5, "sku": None}], "test")
+_ds.run(con, "phantom-accountant", ["https://rival2.test"])
+_nf = con.execute("SELECT COUNT(*) c FROM matches WHERE client_id=? AND site='rival2.test' AND state='not_found'",
+                  (_ph,)).fetchone()["c"]
+check("a product with no clear match is recorded not found, not suggested", _nf == 1, _nf)
+_fm = con.execute("INSERT INTO matches (client_id, product_id, site, url, title, score, state, found_at) "
+                  "VALUES (?,?,'second-co-rival', 'https://second-co-rival.test/p', 'theirs', 0.9, 'suggested', "
+                  "'2026-12-22T00:00:00+00:00')", (cid2, _cid2_prod)).lastrowid
+con.commit()
+_s, _b, _ = req(op, "/grid/match", {"csrf": _cg, "id": str(_fm), "action": "accept"})
+check("isolation: another client's suggestion cannot be accepted", _s == 404 and con.execute(
+    "SELECT state FROM matches WHERE id=?", (_fm,)).fetchone()["state"] == "suggested", _s)
+con.execute("DELETE FROM matches WHERE client_id=?", (_ph,))
+con.execute("DELETE FROM sources WHERE client_id=? AND url LIKE 'https://rival.test/%'", (_ph,))
+con.execute("DELETE FROM matches WHERE client_id=?", (cid2,))
+con.commit()
+
 con.execute("DELETE FROM products WHERE client_id IN (?,?) AND (code LIKE 'G-%' OR code='X-1')", (_ph, cid2))
 con.execute("DELETE FROM prices WHERE source_id=?", (_gwatch["id"],))
 con.execute("DELETE FROM sources WHERE sid IN ('grid-foreign-watch')")
@@ -1034,7 +1112,7 @@ for _m in re.finditer(r'path\s+(?:==|in)\s*(\([^)]*\)|"[^"]*")', _app):
     _routes.update(re.findall(r'"([^"]+)"', _m.group(0)))
 ROUTE_SCOPE = {
     "/prices": "client", "/watch/price": "client",
-    "/grid": "client", "/grid/link": "client", "/grid/import": "client",
+    "/grid": "client", "/grid/link": "client", "/grid/import": "client", "/grid/match": "client",
     "/login": "public", "/logout": "public", "/health": "public", "/api/feed.json": "public (token)", "/api/feed.rss": "public (token)",
     "/theme.css": "public", "/manifest.webmanifest": "public",
     "/admin": "operator", "/admin/client": "operator", "/admin/client/new": "operator",
@@ -1050,7 +1128,7 @@ ROUTE_SCOPE = {
 }
 ISOLATION_CASES = ({r.split("?")[0] for r, _ in ISO_GETS}
                    | {"/watch/pause", "/rule", "/watch/keep", "/event/note", "/views/delete",
-                      "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import",
+                      "/share/new", "/watch/price", "/grid", "/grid/link", "/grid/import", "/grid/match",
                       "/account/passphrase",
                       "/event", "/snapshot", "/watch/new", "/views/save"})
 _unclassified = sorted(_routes - set(ROUTE_SCOPE))

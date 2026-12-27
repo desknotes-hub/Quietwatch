@@ -1410,3 +1410,28 @@ shortcut around that. A reasonable next probe for common products would be the h
       two priced Crocus category watches to "…, entry price" products, which is what they really are.
     * still to do in item 1: automatic discovery/matching, per-product thresholds flowing into quiet
       hours, and the paid per-pair tier.
+
+74. **Discovery: find the product in the rival's own catalogue (2026-12-27).** Item 1's matching half,
+    first cut: a local, scored matcher (`platform/matching.py`) and a by-hand tool (`tools/discover.py`)
+    that pulls a target's catalogue and proposes a page for each product on the grid.
+    * order of routes is the measured one from §38: Shopify `/products.json` first (one candidate per
+      variant, so a 40L and a 60L bag are two candidates), sitemap second (robots.txt's Sitemap lines,
+      product maps first, the title read off the URL slug; no price until a watch reads it). A live run
+      against perrywood.co.uk today saw `/products.json` answer 429 and fell back to the sitemap: 566
+      candidates, recorded honestly rather than guessed.
+    * the numeric rule is a hard gate: a product with a size/pack token only matches a candidate that
+      carries the same token (40l ≠ 60l; "40 litre" == "40L"); a code/SKU in the title is an exact 1.0.
+      Otherwise the score is the share of the product's words present in the candidate's words, and a
+      suggestion needs 0.8 (three of four words is 0.75 and is not enough: "Peat Free Compost 40 Litre"
+      missing "multipurpose" is not the same product).
+    * results land in `matches(client_id, product_id, site, url, title, price, sku, score, state,
+      alternatives, found_at)`: `suggested`, `not_found`, or left as `confirmed`/`rejected` on any later
+      run. `/grid` shows suggestions with the price from the catalogue and up to two alternatives, and
+      one click per row: accept creates an ordinary watch (360 min interval, no price_rule yet, so the
+      unambiguous default or a pattern set later takes over) and links it to the product; reject is
+      remembered. New route `/grid/match` (POST, client), in ROUTE_SCOPE with an isolation case.
+    * live demo: three products against perrywood.co.uk came back not found, which is the right answer
+      for "Perennial plants, entry price" against a rival's real titles. The demo's grid products are
+      category entry prices, not SKU-level products; a real product CSV is what this was built for.
+    * still to do: the site's own search as a third route, per-product thresholds, the weekly refresh
+      on cron, and the paid per-pair tier.

@@ -140,3 +140,23 @@ CREATE TABLE IF NOT EXISTS products (
   created       TEXT NOT NULL,
   demo          INTEGER NOT NULL DEFAULT 0
 );
+
+-- Discovery (item 1's matching half): one row per product and target site. suggested waits for a click
+-- on /grid; confirmed has become an ordinary watch linked to the product; rejected is remembered;
+-- not_found is retried when discovery next runs. Never guessed.
+CREATE TABLE IF NOT EXISTS matches (
+  id            INTEGER PRIMARY KEY,
+  client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  product_id    INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  site          TEXT NOT NULL,
+  url           TEXT,
+  title         TEXT,
+  price         REAL,
+  sku           TEXT,
+  score         REAL,
+  state         TEXT NOT NULL,
+  alternatives  TEXT,
+  found_at      TEXT NOT NULL,
+  demo          INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (client_id, product_id, site)
+);

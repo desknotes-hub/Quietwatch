@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Discovery: find each of a client's products in a competitor's own catalogue.
+
+Runs by hand or on the weekly refresh, not on the sweep path. For each target site (by default every
+host the client already has a watch on) it pulls the catalogue the cheapest way that exists (NOTES §38):
+
+  1. Shopify's own feed: /products.json?limit=250&page=N. One candidate per *variant*, so a 40L and a
+     60L bag are two candidates and the numeric rule in matching.py can tell them apart.
+  2. The sitemap: robots.txt's Sitemap lines (else /sitemap.xml), product maps first, URLs as candidates
+     with the title read off the URL slug. No price here; a confirmed URL becomes an ordinary watch and
+     the sweeper reads the price with its pattern or the unambiguous default.
+
+Every product gets a row in `matches`: `suggested` (top candidate cleared the matching threshold, waits
+for one click on /grid), `not_found` (nothing cleared it; retried next run), or left alone if a person
+already confirmed or rejected that (product, site) pair.
+
+  python3 tools/discover.py --client kent-garden-demo
+  python3 tools/discover.py --client kent-garden-demo --site https://www.perrywood.co.uk --dry
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRODUCT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(PRODUCT, "platform"))
+from matching import best, slugify  # noqa: E402
+
+DB = os.environ.get("QW_DB") or os.path.join(PRODUCT, "platform", "data", "quietwatch.db")
+UA = "QuietWatch/0.2 (+client watcher; contact techyyy000@gmail.com)"
+TIMEOUT = 20
+SHOPIFY_PAGES = 8          # 250 a page: 2,000 products, enough for a garden centre's whole range
+SITEMAP_URLS = 3000
+FETCH_GAP_S = 1.0
+MATCH_THRESHOLD = 0.8
+
+
+def now():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*",
+                                               "Accept-Language": "en-GB,en;q=0.9"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        return r.read(4_000_000)
+
+
+def host_of(site):
+    h = (urllib.parse.urlsplit(site).hostname or site).lower()
+    return re.sub(r"^www\.", "", h)
+
+
+def origin(site):
+    u = urllib.parse.urlsplit(site)
+    return f"{u.scheme or 'https'}://{u.netloc}"
+
+
+def _humanise(slug):
+    s = urllib.parse.unquote(slug)
+    s = re.sub(r"\.(html?|php|aspx?)$", "", s, flags=re.I)
+    return re.sub(r"[-_+]+", " ", s).strip()
+
+
+def shopify_candidates(site):
+    base = origin(site)
+    out, page = [], 1
+    while page <= SHOPIFY_PAGES:
+        try:
+            data = json.loads(get(f"{base}/products.json?limit=250&page={page}") or b"{}")
+        except (urllib.error.URLError, ValueError, OSError):
+            return None
+        prods = data.get("products")
+        if not isinstance(prods, list):
+            return None if page == 1 else out
+        if not prods:
+            break
+        for p in prods:
+            handle = p.get("handle") or ""
+            purl = f"{base}/products/{handle}"
+            title = (p.get("title") or "").strip()
+            variants = p.get("variants") or []
+            if not variants:
+                out.append({"title": title, "url": purl, "price": None, "sku": None})
+            for v in variants:
+                vt = (v.get("title") or "").strip()
+                ct = title if vt.lower() in ("", "default title") else f"{title} - {vt}"
+                try:
+                    price = float(v.get("price")) if v.get("price") not in (None, "") else None
+                except (TypeError, ValueError):
+                    price = None
+                out.append({"title": ct, "url": purl, "price": price, "sku": v.get("sku") or None})
+        if len(out) >= 4000:
+            break
+        page += 1
+        time.sleep(FETCH_GAP_S)
+    return out
+
+
+def _sitemap_locs(raw):
+    return re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", raw.decode("utf-8", "replace"))
+
+
+def sitemap_candidates(site):
+    base = origin(site)
+    maps = []
+    try:
+        robots = get(f"{base}/robots.txt").decode("utf-8", "replace")
+        maps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)
+    except (urllib.error.URLError, OSError):
+        maps = []
+    if not maps:
+        maps = [f"{base}/sitemap.xml"]
+    urls, seen = [], set()
+    queue = list(maps[:20])
+    while queue and len(urls) < SITEMAP_URLS:
+        m = queue.pop(0)
+        try:
+            raw = get(m)
+        except (urllib.error.URLError, OSError):
+            continue
+        time.sleep(FETCH_GAP_S)
+        locs = _sitemap_locs(raw)
+        if b"<sitemapindex" in raw[:4000]:
+            # index: product maps first by name, the rest only if there is nothing else
+            locs.sort(key=lambda u: 0 if re.search(r"product|shop|item", u, re.I) else 1)
+            queue = locs[:20] + queue
+            continue
+        if re.search(r"product|shop|item|plant", m, re.I) or not urls:
+            for u in locs:
+                if u in seen or not u.startswith("http"):
+                    continue
+                seen.add(u)
+                urls.append(u)
+    out = []
+    for u in urls[:SITEMAP_URLS]:
+        path = urllib.parse.urlsplit(u).path.rstrip("/")
+        last = path.rsplit("/", 1)[-1] if path else ""
+        title = _humanise(last)
+        if not title or len(title) < 4:
+            continue
+        out.append({"title": title, "url": u, "price": None, "sku": None})
+    return out or None
+
+
+def catalogue(site, cap=None):
+    """(candidates, route). Shopify feed first, sitemap second; (None, why) when neither works."""
+    c = shopify_candidates(site)
+    if c:
+        return (c[:cap] if cap else c), "shopify"
+    time.sleep(FETCH_GAP_S)
+    c = sitemap_candidates(site)
+    if c:
+        return (c[:cap] if cap else c), "sitemap"
+    return None, "no feed and no sitemap"
+
+
+ENSURE = """CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY,
+    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    site TEXT NOT NULL, url TEXT, title TEXT, price REAL, sku TEXT, score REAL,
+    state TEXT NOT NULL, alternatives TEXT, found_at TEXT NOT NULL,
+    demo INTEGER NOT NULL DEFAULT 0, UNIQUE (client_id, product_id, site))"""
+
+
+def run(con, client_slug, sites=None, dry=False, cap=None):
+    con.execute(ENSURE)
+    c = con.execute("SELECT id, slug FROM clients WHERE slug = ?", (client_slug,)).fetchone()
+    if not c:
+        print(f"no client {client_slug}", file=sys.stderr)
+        return 1
+    cid = c["id"]
+    products = con.execute("SELECT id, code, name FROM products WHERE client_id = ? ORDER BY id",
+                           (cid,)).fetchall()
+    if not products:
+        print(f"{client_slug} has no products on the grid yet", file=sys.stderr)
+        return 1
+    if not sites:
+        sites = sorted({"https://" + host_of(r["url"]) for r in
+                        con.execute("SELECT url FROM sources WHERE client_id = ? AND active = 1", (cid,))})
+    if not sites:
+        print(f"{client_slug} has no watches, so no target sites to search", file=sys.stderr)
+        return 1
+    for site in sites:
+        h = host_of(site)
+        cands, route = catalogue(site, cap)
+        if not cands:
+            print(f"{h}: {route}, nothing to match against", flush=True)
+            continue
+        t = now()
+        n_sug = n_nf = n_keep = 0
+        for p in products:
+            old = con.execute("SELECT state FROM matches WHERE client_id = ? AND product_id = ? AND site = ?",
+                              (cid, p["id"], h)).fetchone()
+            if old and old["state"] in ("confirmed", "rejected"):
+                n_keep += 1
+                continue
+            sug, alts = best(p["name"], cands, p["code"], MATCH_THRESHOLD)
+            state = "suggested" if sug else "not_found"
+            if not dry:
+                if old:
+                    con.execute("""UPDATE matches SET url=?, title=?, price=?, sku=?, score=?, state=?,
+                                   alternatives=?, found_at=? WHERE client_id=? AND product_id=? AND site=?""",
+                                (sug["url"] if sug else None, sug["title"] if sug else None,
+                                 sug["price"] if sug else None, sug["sku"] if sug else None,
+                                 sug["score"] if sug else None, state, json.dumps(alts), t,
+                                 cid, p["id"], h))
+                else:
+                    con.execute("""INSERT INTO matches (client_id, product_id, site, url, title, price, sku,
+                                   score, state, alternatives, found_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                (cid, p["id"], h, sug["url"] if sug else None, sug["title"] if sug else None,
+                                 sug["price"] if sug else None, sug["sku"] if sug else None,
+                                 sug["score"] if sug else None, state, json.dumps(alts), t))
+            if sug:
+                n_sug += 1
+            else:
+                n_nf += 1
+        if not dry:
+            con.commit()
+        print(f"{h}: {route}, {len(cands)} candidates; {n_sug} suggested, {n_nf} not found, "
+              f"{n_keep} already decided", flush=True)
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--client", required=True)
+    ap.add_argument("--site", action="append", default=None)
+    ap.add_argument("--cap", type=int, default=None, help="use only the first N candidates (debugging)")
+    ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--db", default=None)
+    a = ap.parse_args()
+    con = __import__("sqlite3").connect(a.db or DB, timeout=10)
+    con.row_factory = __import__("sqlite3").Row
+    return run(con, a.client, a.site, a.dry, a.cap)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
