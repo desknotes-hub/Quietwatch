@@ -76,6 +76,10 @@ def words(kind, n):
 # ---------------------------------------------------------------- price of a line (item 1, first slice)
 
 PRICE_TAKE = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
+# "£4.4 million government funding" is an amount of money, not the price of a product; a scale word
+# right after the number disqualifies it. First live sweep found this on a gov.uk announcement page.
+SCALE_AFTER = re.compile(r"^\s*(million|billion|thousand|bn|m\b|k\b|/yr|per year|per month|a year)",
+                         re.I)
 
 
 def extract_price(lines, rule=None):
@@ -86,26 +90,35 @@ def extract_price(lines, rule=None):
     amount is taken, which is right for a product page and wrong for a range listing: the reason the
     rule exists. The number is parsed here and stored as a float, never as the text.
     """
-    rx = None
     if rule:
         try:
             rx = re.compile(rule, re.I)
         except re.error:
             rx = None
-    for line in lines:
-        if rx is not None:
+        if rx is None:
+            return None
+        for line in lines:
             m = rx.search(line)
             if not m:
                 continue
-            raw = m.group(1) if m.groups() else m.group(0)
-            raw = re.sub(r"[^\d.,]", "", raw).replace(",", "")
-        else:
-            m = PRICE_TAKE.search(line)
-            if not m:
+            raw = re.sub(r"[^\d.,]", "", m.group(1) if m.groups() else m.group(0)).replace(",", "")
+            try:
+                return float(raw), line
+            except (TypeError, ValueError):
                 continue
-            raw = m.group(1).replace(",", "")
-        try:
-            return float(raw), line
-        except (TypeError, ValueError):
-            continue
+        return None
+    # no rule: only when the page is unambiguous. One distinct amount, no scale word after it. A range
+    # listing with fifteen prices, or an announcement about millions, both answer None rather than guess.
+    found = []
+    for line in lines:
+        for m in PRICE_TAKE.finditer(line):
+            if SCALE_AFTER.match(line[m.end():]):
+                continue
+            try:
+                found.append((float(m.group(1).replace(",", "")), line))
+            except ValueError:
+                continue
+    values = {v for v, _ in found}
+    if len(values) == 1 and found:
+        return found[0]
     return None

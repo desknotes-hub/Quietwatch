@@ -421,16 +421,16 @@ from tagging import flags_for as tags_for, extract_price  # noqa: E402
 def record_price(con, r, lines):
     """One row per price MOVEMENT, from the lines just read (item 1, first slice).
 
-    Only a watch with a price_rule is touched. It gets a row only when the number differs from the last
+    It gets a row only when the number differs from the last
     one stored, so the table holds a history of moves rather than a row every ten minutes. The first
     reading is stored too, so "we have a price" and "it changed" are both answerable.
     """
     rule = (r["price_rule"] if "price_rule" in r.keys() else None) or ""
-    # opt-in on purpose. Without a rule "the first currency amount on the page" read "£4.4 million
-    # government funding" on a gov.uk announcement as a price of 4.40, which is worse than no price.
-    if not rule:
-        return
-    found = extract_price(lines, rule)
+    # A rule always wins. With no rule, only an unambiguous page is recorded: exactly one distinct
+    # amount and no scale word, because "the first currency amount" read "£4.4 million government
+    # funding" on a gov.uk announcement as a price of 4.40. A listing with fifteen prices is left
+    # alone rather than guessed at.
+    found = extract_price(lines, rule or None)
     if not found:
         return
     value, line = found

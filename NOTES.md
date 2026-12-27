@@ -1316,3 +1316,10 @@ shortcut around that. A reasonable next probe for common products would be the h
     * `/watch/price` is client-scoped like `/watch/pause`: another client's sid is 404, a pattern that does
       not compile is a 400 in words, an empty pattern turns tracking off. Route guard and isolation walk
       updated for both the new GET and the new POST.
+
+66. **A page with one clear price tracks itself (2026-12-27).** The rest of the price-slice default:
+    `extract_price()` with no rule returns a price only when the page is unambiguous, one distinct amount
+    and no scale word after it. That turned the earlier opt-in into a sane default and closed the exact
+    case that forced the opt-in: "£4.4 million government funding" now answers None rather than 4.40, and
+    a page with two prices answers None rather than picking the first. The sweeper records either way, so a
+    single-product page lands in `/prices` without anyone setting a pattern; a range listing still needs one.

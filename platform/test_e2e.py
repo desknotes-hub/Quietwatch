@@ -639,6 +639,12 @@ check("a price rule picks the right number on a range page",
 check("and a rule whose line is there wins",
       _tg3.extract_price(["£9.00", "Now £12.50"], r"now £([\d.]+)")[0] == 12.5, "")
 check("a page with no price gives nothing", _tg3.extract_price(["nothing here"]) is None, "")
+check("a funding amount is not a price", _tg3.extract_price(
+    ["Improved routes thanks to £4.4 million government funding"]) is None, "")
+check("a page with two prices is left alone without a rule",
+      _tg3.extract_price(["£9.00", "Now £12.50 incl VAT"]) is None, "")
+check("one amount repeated is the page's price",
+      _tg3.extract_price(["£12.50", "Buy for £12.50"])[0] == 12.5, "")
 _cp = csrf(req(op, "/sources")[1])
 _s, _b, _ = req(op, "/watch/price", {"csrf": _cp, "sid": "uk-consultations", "rule": r"£([\d.]+)"})
 check("a price pattern can be set on a watch by its client",

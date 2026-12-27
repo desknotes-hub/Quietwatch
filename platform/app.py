@@ -1410,11 +1410,12 @@ def view_prices(con, u):
                            FROM sources s WHERE {base} AND s.active = 1
                            ORDER BY s.sid""", args).fetchall()
     tracked = [r for r in rows if r["cur"] is not None]
-    untracked = [r for r in rows if not r["price_rule"]]
+    untracked = [r for r in rows if not r["price_rule"] and r["cur"] is None]
     pending = [r for r in rows if r["price_rule"] and r["cur"] is None]
     body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
-            f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} tracking a price. '
-            f'Each figure is the last number the page showed, and the time is when it last moved.</p></div>'
+            f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} with a price. '
+            f'Each figure is the last number the page showed, and the time is when it last moved. A page '
+            f'with one clear amount is tracked without being asked; a range needs a pattern.</p></div>'
             f'<div class="badges"><span class="pill">{len(tracked)} tracked</span></div></section>')
     if tracked:
         trs = ""
@@ -1440,8 +1441,9 @@ def view_prices(con, u):
                  f'{"s" if len(pending) == 1 else "ve"} a price pattern and no reading yet: the next sweep fills '
                  f'{"it" if len(pending) == 1 else "them"} in.</p>')
     if untracked:
-        body += (f'<p class="hintline">{len(untracked)} other watch{"" if len(untracked) == 1 else "es"} do not '
-                 f'track a price. <a href="/sources">Set a price pattern</a> on one to add it here.</p>')
+        body += (f'<p class="hintline">{len(untracked)} other watch{"" if len(untracked) == 1 else "es"} show no '
+                 f'single clear price. A page with exactly one amount is tracked by itself; a range or an '
+                 f'announcement needs a pattern, which you set on <a href="/sources">Watches</a>.</p>')
     return page("Prices", body, u)
 
 

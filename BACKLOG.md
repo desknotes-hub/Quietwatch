@@ -97,11 +97,12 @@ page (new nav entry) showing each tracked watch: now, % moved, before, when it l
 The card on Watches shows the current price and delta. Ten checks, including isolation of the POST and
 of the grid.
 
-It is opt-in on purpose: the no-rule fallback ("the first currency amount on the page") read a gov.uk
-line about "£4.4 million government funding" as a price of 4.40 on its first live sweep, so a watch with
-no rule stores nothing. A friendlier default (offer the first price when the page has exactly one currency
-amount and no million/billion words) is the next small thing, and the CSV grid, matching and thresholds
-remain as described below.
+A watch with a rule always uses it. With no rule the page is tracked only when it is unambiguous: one
+distinct amount in the whole page and no scale word after it ("million", "billion", "per month"). That
+closes the hole the first live sweep found, where "the first currency amount on the page" read a gov.uk
+line about "£4.4 million government funding" as a price of 4.40, and it leaves a range listing with
+fifteen prices alone rather than guessing. Still to do in this item: the CSV grid, matching a product
+list to competitor pages, thresholds, and the paid tier.
 
 ## 2. Self-serve "add a watch" (first pass shipped 2026-12-26)
 
