@@ -2279,3 +2279,34 @@ furniture).
 Also re-checked the structured-line suspicion from the same audit: across the newest 400 events no added
 line matches a tag, JSON or `\uXXXX` escape; the event that had looked structured (108) was already
 corrected on 27 December for the entity bug. Nothing to do there.
+
+## 109. The room's rows now open: what the last read saw, the line it changed, the page as it was (2026-12-28)
+
+Jonas: "feel free to expand on our current demo." `demo.html` (the room) is sample data in the markup, and
+the one thing it showed was the feed: picking a source filtered the four sample alerts and that was it,
+while the paid room's watch card shows much more than a feed row. Expanded the same way, still sample data
+labelled as such:
+
+- **Picking a source opens its detail above the feed**: name, address, when it was last read, how often,
+  how many lines the read saw, how long the watch has been online, and a sentence saying what happened
+  (changed and mailed, changed and held back, no change, see below).
+- **The lines the read actually saw**, with the changed line marked in place (`<mark>`, the same idea as
+  the platform's `view=lines` overlay). Two failure states are shown as states, not as blank pages: the
+  supplier feed's 403 since Thursday and the council watching paused Sunday 21:04 because the page moved.
+- **"the page as it was when we started"** (or "the price before it moved") is a button that opens the
+  baseline lines — the same baseline-snapshot idea added to the platform in §106.
+- **An empty view says so**: picking a source with no row in the current filter shows one line instead of
+  an empty pane.
+
+Two defects found while in the file:
+
+- The **Council planning list `<li>` sat outside the `<ul class="srcs">`** (after the closing tag), so the
+  newest row was not styled by `.srcs li` and sat flush to the pane. Moved inside; the list now has 7 rows
+  and the header tag reads "6 live · 1 paused" rather than "6 live".
+- The `<h1>` said "Six sources" while 6 live + 1 paused are listed; now "Six live sources, and you're not
+  in here."
+
+Checked: `tools/site_check.py` clean, `--browser` clean at all nine widths; a Playwright pass clicks every
+state (detail hidden until a row is picked, marked line present, baseline reveals, empty state on a filter
+with no rows, council detail says paused) at 1280 and 390 px with 0 horizontal overflow and no console
+errors (only the expected `file://` font CORS). No `assets/site.css` change, so no bump.

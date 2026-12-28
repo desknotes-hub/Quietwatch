@@ -92,6 +92,32 @@ body{overflow-y:auto}
 .diff .was{color:#8f7a72;text-decoration:line-through}
 .diff .now{color:#9abfa4}
 
+/* source detail: what the last read actually saw, when a row is picked */
+.srcdetail{padding:11px 14px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--ink-2);line-height:1.55}
+.srcdetail .nm{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.srcdetail .nm b{font-size:15px;color:var(--ink);font-weight:400}
+.srcdetail .nm .u{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.02em;
+  word-break:break-all}
+.srcdetail .facts{display:flex;gap:4px 14px;flex-wrap:wrap;margin:6px 0 0;font-family:var(--mono);
+  font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.srcdetail .facts b{color:var(--ink-2);font-weight:400}
+.srcdetail .state{margin:8px 0 0;font-size:13px}
+.srcdetail .state.bad{color:#b3705f}
+.srcdetail .state.good{color:#9abfa4}
+.srcdetail ul.read{list-style:none;margin:9px 0 0;padding:0 0 0 10px;border-left:1px solid var(--hair)}
+.srcdetail ul.read li{font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--muted);
+  overflow-wrap:anywhere}
+.srcdetail ul.read li.was{color:#8f7a72;text-decoration:line-through}
+.srcdetail ul.read li mark{background:none;color:#9abfa4;font-weight:600}
+.srcdetail ul.read li.gap{letter-spacing:.3em;padding:0}
+.srcdetail .base{margin:9px 0 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase}
+.srcdetail .base button{background:none;border:0;border-bottom:1px solid var(--hair);padding:0;
+  font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--ink-2);cursor:pointer}
+.srcdetail .base button:hover{border-color:var(--ember);color:var(--ember-soft)}
+.feed .none{padding:14px;font-size:13.5px;color:var(--muted);line-height:1.5}
+@media(max-width:44rem){.srcdetail{padding:10px 12px}.srcdetail .facts{gap:3px 10px}}
+
 /* mail */
 .tog{display:flex;align-items:flex-start;gap:11px;padding:11px 14px;border-bottom:1px solid rgba(190,207,224,.09);
   cursor:pointer;user-select:none}
@@ -201,7 +227,7 @@ body{overflow-y:auto}
   <div class="top">
     <div>
       <p class="eyebrow">the room</p>
-      <h1>Six sources, and you're not in here.</h1>
+      <h1>Six live sources, and you're not in here.</h1>
       <p class="sub">This is what we open in the morning. Every row is a page somebody used to check by hand.
         The point of the room is how little happens in it.</p>
     </div>
@@ -222,7 +248,7 @@ body{overflow-y:auto}
   <div class="grid">
     <!-- watch list -->
     <section class="pane" aria-labelledby="h-src">
-      <header><h2 id="h-src">Watching</h2><span class="tag">6 live</span></header>
+      <header><h2 id="h-src">Watching</h2><span class="tag">6 live · 1 paused</span></header>
       <ul class="srcs" id="srcs">
         <li><button class="src" aria-pressed="false" data-src="acme">
           <span class="d changed"></span>
@@ -248,11 +274,11 @@ body{overflow-y:auto}
           <span class="d live"></span>
           <span><span class="nm">Internal changelog</span><span class="u">intranet.example/changelog</span></span>
           <span class="m"><b>44 min</b>6h</span></button></li>
-      </ul>
-      <li><button class="src" aria-pressed="false" data-src="council">
+        <li><button class="src" aria-pressed="false" data-src="council">
           <span class="d warn"></span>
           <span><span class="nm">Council planning list</span><span class="u">planning.example.gov.uk/weekly</span></span>
           <span class="m"><b>paused</b>page moved</span></button></li>
+      </ul>
       <form class="intake" id="intake">
         <label for="url">name a page</label>
         <div class="inrow">
@@ -273,6 +299,7 @@ body{overflow-y:auto}
         <button class="chip" data-f="sup" aria-pressed="false">held back<b>2</b></button>
         <button class="chip" data-f="src" aria-pressed="false" id="chip-src" hidden>this source<b>0</b></button>
       </div>
+      <div class="srcdetail" id="srcdetail" hidden></div>
       <ul class="feed" id="feed">
         <li class="al" data-kind="sent" data-src="acme">
           <span class="t">mon<br>09:12</span>
@@ -308,6 +335,7 @@ body{overflow-y:auto}
             <div class="meta"><span class="sup">held back</span><span>filter: order-only diff</span></div>
           </div>
         </li>
+        <li class="none" id="feedempty" hidden>Nothing from this source made a mail in the last seven days. It was read every time; nothing on it was worth interrupting you for.</li>
       </ul>
     </section>
 
@@ -447,6 +475,12 @@ body{overflow-y:auto}
       chipSrc.querySelector("b").textContent = n;
     }
     count.textContent = shown + " of " + rows.length;
+    var empty = document.getElementById("feedempty");
+    empty.hidden = shown > 0;
+    empty.textContent = only
+      ? "Nothing from this source in this view. What its last read saw is above."
+      : "Nothing in this view.";
+    showDetail();
   }
 
   srcBtns.forEach(function (b) {
@@ -578,6 +612,115 @@ body{overflow-y:auto}
       : "<b>Friday note is off.</b> Then silence is ambiguous: nothing changed, or nothing is watching.";
   }
   if (beatTog) { beatTog.addEventListener("click", function () { setTimeout(beat, 0); }); beat(); }
+
+  /* ---- when a row is picked: what the last read actually saw, the lines it changed, and the page
+     as it was on the first read — the same three things the paid room shows on a watch card ---- */
+  var detailEl = document.getElementById("srcdetail");
+  var DETAIL = {
+    acme: {
+      name: "Acme tender portal", url: "tenders.acme.example/notice",
+      facts: [["read", "2 min ago"], ["every", "15 minutes"], ["lines read", "38"], ["online for", "9 days"]],
+      state: ["", "Changed at 09:12 and mailed 0.9 s later. One notice appeared; the rest of the page did not move."],
+      now: [["Notices open for bids", 0], ["Tender 2026/44 · Grounds maintenance, three sites · closes 12 Jan, 14:00", 1],
+            ["Tender 2026/41 · Playground inspection · closed 5 Dec", 0], ["Archive", 0]],
+      was: [["Notices open for bids", 0], ["No notices open this week", 0], ["Archive", 0]]
+    },
+    stripe: {
+      name: "Stripe pricing", url: "stripe.com/pricing",
+      facts: [["read", "11 min ago"], ["every", "1 hour"], ["lines read", "96"], ["online for", "9 days"]],
+      state: ["", "Changed at 04:02, held for the 09:00 digest. The Pro tier and its annual figure both moved."],
+      now: [["Standard · £0 / mo", 0], ["Pro · £22 / mo · £220 / yr", 1], ["Scale · custom pricing", 0]],
+      was: [["Standard · £0 / mo", 0], ["Pro · £19 / mo · £190 / yr", 0], ["Scale · custom pricing", 0]],
+      waslabel: "the price before it moved"
+    },
+    house: {
+      name: "Companies House", url: "find-update.example/09876543",
+      facts: [["read", "3 h ago"], ["every", "day"], ["lines read", "54"], ["online for", "9 days"]],
+      state: ["good", "No change in seven days. Read every night, nothing in it worth a mail."],
+      now: [["Filing history · 09876543", 0], ["Confirmation statement · 14 Aug", 0], ["Accounts · 31 Mar", 0], ["No new filings", 1]]
+    },
+    jobs: {
+      name: "Greenhouse board", url: "boards.example/quietwatch",
+      facts: [["read", "6 min ago"], ["every", "30 minutes"], ["lines read", "71"], ["online for", "9 days"]],
+      state: ["", "Changed Sunday 16:20 and held back: same two jobs, order swapped. The text did not change, so it never reached you."],
+      now: [["Open roles", 0], ["Senior Buyer · Bristol · hybrid", 0], ["Warehouse Lead · Avonmouth · on site", 0]]
+    },
+    stock: {
+      name: "Supplier stock feed", url: "supplier.example/feed.csv",
+      facts: [["last read", "Thursday 07:12"], ["every", "15 minutes"], ["paused", "403 · retried every 6 h"]],
+      state: ["bad", "Refused with a 403 since Thursday morning. A refusal is not a change, so nothing on the feed was ever treated as news. The failure itself was mailed once, then left alone until it clears."],
+      now: null,
+      note: "The last good read, Thursday 07:12: 214 rows of stock levels."
+    },
+    change: {
+      name: "Internal changelog", url: "intranet.example/changelog",
+      facts: [["read", "44 min ago"], ["every", "6 hours"], ["lines read", "29"], ["online for", "9 days"]],
+      state: ["good", "No change in seven days. Low stakes, read less often, still read."],
+      now: [["Changelog", 0], ["v2.14 · 18 Dec · export uses the new column order", 0], ["v2.13 · 4 Dec · billing page wording", 0]]
+    },
+    council: {
+      name: "Council planning list", url: "planning.example.gov.uk/weekly",
+      facts: [["last read", "Sunday 21:04"], ["interval", "daily"], ["paused", "page moved"]],
+      state: ["bad", "The rows changed shape on Sunday, so what we were matching stopped finding anything. Paused Sunday 21:04, and you were told Monday 08:00 with the old and new layout side by side, rather than the watch going quiet."],
+      now: null,
+      was: [["Weekly planning list", 0], ["Application 26/0412 · 14 Willow Road · pending decision", 0], ["Application 26/0398 · Land off Mill Lane · approved", 0]],
+      waslabel: "the list as it was read on Friday"
+    }
+  };
+
+  function showDetail() {
+    var d = only && DETAIL[only];
+    detailEl.innerHTML = "";
+    if (!d) { detailEl.hidden = true; return; }
+    detailEl.hidden = false;
+    var nm = document.createElement("div"); nm.className = "nm";
+    var b = document.createElement("b"); b.textContent = d.name; nm.appendChild(b);
+    var u = document.createElement("span"); u.className = "u"; u.textContent = d.url; nm.appendChild(u);
+    detailEl.appendChild(nm);
+    var facts = document.createElement("div"); facts.className = "facts";
+    d.facts.forEach(function (f) {
+      var s = document.createElement("span");
+      s.appendChild(document.createTextNode(f[0] + " "));
+      var v = document.createElement("b"); v.textContent = f[1]; s.appendChild(v);
+      facts.appendChild(s);
+    });
+    detailEl.appendChild(facts);
+    var st = document.createElement("p");
+    st.className = "state" + (d.state[0] ? " " + d.state[0] : "");
+    st.textContent = d.state[1];
+    detailEl.appendChild(st);
+    function lines(arr) {
+      var ul = document.createElement("ul"); ul.className = "read";
+      arr.forEach(function (l) {
+        var li = document.createElement("li");
+        if (l[1]) {
+          var m = document.createElement("mark"); m.textContent = l[0]; li.appendChild(m);
+        } else {
+          li.textContent = l[0];
+        }
+        ul.appendChild(li);
+      });
+      return ul;
+    }
+    if (d.now) detailEl.appendChild(lines(d.now));
+    if (d.note) {
+      var np = document.createElement("p"); np.className = "state"; np.textContent = d.note;
+      detailEl.appendChild(np);
+    }
+    if (d.was) {
+      var base = document.createElement("p"); base.className = "base";
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.textContent = d.waslabel || "the page as it was when we started";
+      btn.setAttribute("aria-expanded", "false");
+      base.appendChild(btn); detailEl.appendChild(base);
+      var holder = document.createElement("div"); holder.hidden = true;
+      holder.appendChild(lines(d.was)); detailEl.appendChild(holder);
+      btn.addEventListener("click", function () {
+        holder.hidden = !holder.hidden;
+        btn.setAttribute("aria-expanded", String(!holder.hidden));
+      });
+    }
+  }
 
   apply();
 })();
