@@ -89,7 +89,7 @@ def ensure_columns(con):
                       ("last_error", "TEXT"),
                       ("error_kind", "TEXT"), ("error_count", "INTEGER NOT NULL DEFAULT 0"),
                       ("last_attempt", "TEXT"), ("paused_until", "TEXT"), ("etag", "TEXT"),
-                      ("alert_below", "REAL"), ("alert_above", "REAL"),
+                      ("alert_below", "REAL"), ("alert_above", "REAL"), ("alert_currency", "TEXT"),
                       # a size turns one product into one variant ("this shoe in UK 9"), and
                       # price_note is how "we looked and that size is not on the page" is said out
                       # loud instead of being recorded as a neighbour's price
@@ -648,17 +648,40 @@ def record_price(con, r, lines, raw=None):
                  (line or "")[:200], until, cur))
     con.commit()
     if not outlier and not mismatch:
-        _price_alert(con, r, home_value if home_value is not None else value, prev_value)
+        _cv, _pv, _acur = _for_alert(r, home_value, value, cur, prev_value)
+        _price_alert(con, r, _cv, _pv, _acur)
 
 
-def _money(v):
+def _for_alert(r, home_value, shop_value, shop_cur, prev_home):
+    """(reading, previous, currency) in the currency the client set their alert in.
+
+    An alert is a number a person typed, so it means what its currency says: 1000 DKK is not 1000 pounds.
+    Readings are compared in pounds internally, so the threshold's currency is reached from there. When
+    that currency has no rate (offline with a cold cache) the comparison falls back to pounds and the alert
+    says "£" rather than pretending a kroner figure was honoured.
+    """
+    acur = ((r["alert_currency"] if "alert_currency" in r.keys() else None) or "GBP").upper()
+    if acur == "GBP":
+        return home_value if home_value is not None else shop_value, prev_home, "GBP"
+    conv, _ = fx.from_home(home_value, acur)
+    if conv is not None:
+        prev, _ = fx.from_home(prev_home, acur)
+        return conv, prev, acur
+    if (shop_cur or "GBP").upper() == acur:
+        # the shop quotes in the alert's own currency, so no rate is needed for the reading itself
+        return shop_value, None, acur
+    return home_value if home_value is not None else shop_value, prev_home, "GBP"
+
+
+def _money(v, cur=None):
+    """The figure with its own sign: "kr 1,328.00" for a kroner alert, "£1,328.00" for a pound one."""
     try:
-        return f"\u00a3{float(v):,.2f}"
+        return fx.money(float(v), (cur or "GBP").upper())
     except (TypeError, ValueError):
         return ""
 
 
-def _price_alert(con, r, value, prev):
+def _price_alert(con, r, value, prev, cur="GBP"):
     """A crossing of the client's own threshold becomes a change in the feed, through the same rules as
     everything else: recorded always, sent unless it lands inside quiet hours.
 
@@ -669,14 +692,16 @@ def _price_alert(con, r, value, prev):
     above = r["alert_above"] if "alert_above" in r.keys() else None
     if below is None and above is None:
         return
+    if value is None:
+        return
     why = None
     if below is not None and value <= float(below) and (prev is None or prev > float(below)):
-        why = f"at or under your alert of {_money(below)}"
+        why = f"at or under your alert of {_money(below, cur)}"
     elif above is not None and value >= float(above) and (prev is None or prev < float(above)):
-        why = f"at or over your alert of {_money(above)}"
+        why = f"at or over your alert of {_money(above, cur)}"
     if not why:
         return
-    text = f"Now {_money(value)}, {why}" + (f" (was {_money(prev)})" if prev is not None else "")
+    text = f"Now {_money(value, cur)}, {why}" + (f" (was {_money(prev, cur)})" if prev is not None else "")
     quiet = in_quiet_hours(r)
     reason = "price alert; held inside quiet hours" if quiet else "the price alert you asked for"
     # write only the columns this database has: `flags`/`links` arrived after the first database existed,

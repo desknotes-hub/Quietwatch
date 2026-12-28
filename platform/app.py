@@ -170,7 +170,7 @@ def ensure_schema(con):
         con.commit()
     scols = {r[1] for r in con.execute("PRAGMA table_info(sources)")}
     for col, decl in (("kind", "TEXT NOT NULL DEFAULT 'html'"), ("price_rule", "TEXT"),
-                      ("product_id", "INTEGER"), ("alert_below", "REAL"), ("alert_above", "REAL"),
+                      ("product_id", "INTEGER"), ("alert_below", "REAL"), ("alert_above", "REAL"), ("alert_currency", "TEXT"),
                       ("last_error", "TEXT"), ("error_kind", "TEXT"),
                       ("error_count", "INTEGER NOT NULL DEFAULT 0"), ("last_attempt", "TEXT"),
                       ("paused_until", "TEXT"), ("etag", "TEXT"), ("checks", "INTEGER NOT NULL DEFAULT 0"),
@@ -1499,14 +1499,24 @@ def view_price_one(con, u, qs):
               if (qs.get("saved") or [""])[0] == "1" else "<!---->")
     below = w["alert_below"] if "alert_below" in w.keys() else None
     above = w["alert_above"] if "alert_above" in w.keys() else None
-    told = ", ".join(x for x in (f"under {fmt_price(below)}" if below is not None else "",
-                                 f"over {fmt_price(above)}" if above is not None else "") if x)
+    # the alert is a number the client typed, so it carries the currency they typed it in: 1,000 DKK is
+    # not 1,000 pounds, and a threshold with no currency on it is a threshold that can fire by accident
+    acur = ((w["alert_currency"] if "alert_currency" in w.keys() else None) or "GBP").upper()
+    told = ", ".join(x for x in (f"under {fmt_money(below, acur)}" if below is not None else "",
+                                 f"over {fmt_money(above, acur)}" if above is not None else "") if x)
     alert_html = (f'<div class="sect"><h2>Tell me when it moves</h2>'
                   f'<span class="tag">{("alert set: " + told) if told else "no alert"}</span></div>'
                   f'<form method=post action=/watch/alert class="card">'
                   f'<input type=hidden name=csrf value="{u["csrf"]}">'
                   f'<input type=hidden name=sid value="{esc(w["sid"])}">'
-                  f'<label>Tell me when the price is under <span class="mut">(£, leave empty for none)</span></label>'
+                  f'<label>Alert me in</label>'
+                  f'<select name=cur>' + "".join(
+                      f'<option value="{c}"{" selected" if c == acur else ""}>{c}'
+                      f'{"" if c == "GBP" else " (converted from the shop's price)"}</option>'
+                      for c in ("GBP", "EUR", "DKK", "USD", "SEK", "NOK", "CHF", "PLN")) +
+                  f'</select>'
+                  f'<label>Tell me when the price is under <span class="mut">(that currency, leave empty '
+                  f'for none)</span></label>'
                   f'<input name=below type=number step=0.01 min=0 value="{below if below is not None else ""}">'
                   f'<label>And when it is over</label>'
                   f'<input name=above type=number step=0.01 min=0 value="{above if above is not None else ""}">'
@@ -3541,8 +3551,14 @@ class App(BaseHTTPRequestHandler):
                     return self.send(400, page("Prices", "<h1>That alert can never fire.</h1>"
                                                "<p>An alert under one amount and over a smaller one cannot "
                                                "both be true. Set one, or a wider band.</p>", u))
-                con.execute("UPDATE sources SET alert_below = ?, alert_above = ? WHERE id = ?",
-                            (vals["below"], vals["above"], row["id"]))
+                # the currency the client picked, from a fixed list: a free-text currency would let a
+                # typo ("POUND") sit on a watch forever and quietly stop converting
+                acur = (f.get("cur") or "GBP").strip().upper()
+                if acur not in ("GBP", "EUR", "DKK", "USD", "SEK", "NOK", "CHF", "PLN"):
+                    return self.send(400, page("Prices", "<h1>That is not a currency we convert.</h1>"
+                                               "<p>Pick one of the amounts in the list.</p>", u))
+                con.execute("UPDATE sources SET alert_below = ?, alert_above = ?, alert_currency = ? "
+                            "WHERE id = ?", (vals["below"], vals["above"], acur, row["id"]))
                 con.commit()
                 return self.redirect(f"/price?sid={urllib.parse.quote(sid)}&saved=1")
             if path == "/grid/product/remove":

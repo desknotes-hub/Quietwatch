@@ -91,6 +91,19 @@ def to_home(value, cur):
     return float(value) / r, ""
 
 
+def from_home(value, cur):
+    """(converted or None, sentence-or-"") for a pound figure in `cur`: the alert-threshold direction."""
+    cur = (cur or HOME).upper()
+    if value is None:
+        return None, ""
+    if cur == HOME:
+        return float(value), ""
+    r = rate(cur)
+    if not r:
+        return None, f"(no {cur} rate available, so this is not compared with {cur})"
+    return float(value) * r, ""
+
+
 def money(value, cur, decimals=2):
     """The figure in its own currency, with the symbol the shop would use."""
     cur = (cur or HOME).upper()

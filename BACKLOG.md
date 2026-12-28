@@ -9,6 +9,15 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2026-12-28 · An alert threshold had no currency, so a kroner alert compared pounds (fixed the same
+      day).** Found while closing the currency work (NOTES §97 left it open, and it was never written into this
+      file, which is why it is recorded here now): a client typing 1,000 while looking at a kroner page meant
+      1,000 kroner, about £112, and the sweeper compared it with pounds, so it could never fire. **Fixed:**
+      `sources.alert_currency` (the one live threshold backfilled to GBP, which is what it was set in), a
+      currency picker on `/price` with a refused typo, comparisons made in the alert's own currency from the
+      internal pound value, and the message in that currency ("Now kr 1,328.00, at or over your alert of
+      kr 1,000.00"). Six suite checks, both runs green. NOTES §100.
+
 - [x] **2026-12-27 · Testing pass: seven defects found, all fixed the same day (NOTES §88).** A tab paste
       broke on names containing commas; the CSV export could run `=`-cells as spreadsheet formulas and
       dropped unlinked products; a rival page could put a `javascript:` link on screen; `NaN`/`inf`

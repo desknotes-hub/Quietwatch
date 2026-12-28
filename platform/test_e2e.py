@@ -1397,7 +1397,21 @@ check("an alert that can never fire (under 100, over 5) is refused", _s == 400 a
 _s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "second-co-secret-watch", "below": "1"})
 check("isolation: another client's watch cannot be given an alert", _s == 404, _s)
 _s, _b, _ = req(op, "/price?sid=uk-consultations")
-check("the alert shows on the history page", "alert set: under 19.99" in _b, "")
+check("the alert shows on the history page, with its currency", "alert set: under \u00a319.99" in _b, "")
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "1000",
+                                     "above": "", "cur": "DKK"})
+_ac = con.execute("SELECT alert_currency, alert_below FROM sources WHERE sid='uk-consultations'").fetchone()
+check("an alert can be set in kroner, and the watch remembers which currency",
+      _s == 200 and _ac["alert_currency"] == "DKK" and _ac["alert_below"] == 1000, dict(_ac))
+_s, _b, _ = req(op, "/price?sid=uk-consultations")
+check("and the history page says kr, not a pound sign on a kroner threshold",
+      "kr 1,000.00" in _b and "under £1,000.00" not in _b, _b[:0])
+_s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "5", "above": "",
+                                     "cur": "POUND"})
+check("a currency we do not convert is refused, not stored as a typo",
+      _s == 400 and con.execute("SELECT alert_currency FROM sources WHERE sid='uk-consultations'"
+                                ).fetchone()["alert_currency"] == "DKK", _s)
+req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "", "above": "", "cur": "GBP"})
 req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "", "above": ""})
 check("clearing both fields turns the alert off", con.execute(
     "SELECT alert_below, alert_above FROM sources WHERE sid='uk-consultations'").fetchone()["alert_below"] is None, "")
@@ -1439,8 +1453,32 @@ _sw.record_price(con, _aprow, ["price £9.00"])
 _ev2 = con.execute("SELECT * FROM events WHERE source_id=? ORDER BY id DESC LIMIT 1", (_psid,)).fetchone()
 check("a crossing inside quiet hours is held, not sent", _ev2 is not None and _ev2["sent"] == 0 and
       "quiet hours" in (_ev2["why"] or ""), dict(_ev2) if _ev2 else None)
+# the alert's own currency: 1,328 kroner is over a 1,000 kroner alert and nowhere near a 1,000 pound one
 con.execute("UPDATE clients SET quiet_from=?, quiet_to=? WHERE id=?",
             (_qh["quiet_from"], _qh["quiet_to"], _ph))
+_dkk = ('<script type="application/ld+json">{"@type":"Product","name":"Dr. Martens 1460",'
+        '"offers":{"@type":"Offer","price":"1328.00","priceCurrency":"DKK"}}</script>')
+for _cur, _want in (("DKK", 1), ("GBP", 0)):
+    con.execute("UPDATE sources SET alert_below=NULL, alert_above=1000, alert_currency=?, size=NULL, "
+                "product_id=NULL WHERE id=?", (_cur, _psid))
+    con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
+    con.execute("DELETE FROM events WHERE source_id=?", (_psid,))
+    con.commit()
+    _drow = con.execute("""SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to
+                           FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?""",
+                        (_psid,)).fetchone()
+    _sw.record_price(con, _drow, ["1.328,00 kr"], raw=_dkk)
+    _n = con.execute("SELECT COUNT(*) c FROM events WHERE source_id=? AND why LIKE '%alert%'",
+                     (_psid,)).fetchone()["c"]
+    if _want:
+        _ev3 = con.execute("SELECT added FROM events WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                           (_psid,)).fetchone()
+        check("a 1,000 kroner alert fires on a price of 1,328 kroner, in kroner",
+              _n == _want and "kr 1,328.00" in (_ev3["added"] if _ev3 else ""),
+              (_n, _ev3["added"] if _ev3 else None))
+    else:
+        check("the same alert set in pounds does not fire on 1,328 kroner (about £149)", _n == 0, _n)
+con.execute("UPDATE sources SET alert_above=NULL, alert_currency=NULL WHERE id=?", (_psid,))
 con.execute("DELETE FROM events WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM sources WHERE id=?", (_psid,))

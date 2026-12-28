@@ -2064,3 +2064,27 @@ is the shop's own statement about each size.
 Twelve suite checks cover the new ground: the size map (priced, sold out, not listed), the money reader in
 both conventions, and the continental visible-mismatch case (flagged in the shop's currency, silent when the
 page agrees). Both runs exit 0, service restarted, /health 200.
+
+## 100. An alert is a number a person typed, so it carries the currency they typed it in
+
+The gap left open by §97: thresholds were pounds, full stop, while the grid happily shows kroner and euros.
+A client who set "alert me under 1,000" while looking at a Danish shoe page meant 1,000 kroner, about £112,
+and the sweeper compared it with pounds, so the alert could never fire. That is the worst kind of quiet: a
+number stored, a page that looks configured, and nothing to say why no message ever arrived.
+
+- `sources.alert_currency` (TEXT) holds the currency, defaulting to GBP for every watch that had a threshold
+  before this existed. The one live threshold (Melcourt Bark Nuggets, £9) was backfilled to GBP, which is what
+  it was set in — that is a record of a past decision, not a guess.
+- The form on `/price` gained a currency picker (GBP, EUR, DKK, USD, SEK, NOK, CHF, PLN), and the "alert set"
+  line reads "under kr 1,000.00" instead of putting a pound sign on a kroner number.
+- The picker is a fixed list and the POST refuses anything else with 400: a free-text currency lets a typo
+  ("POUND") live on a watch forever and silently stop the conversion.
+- Comparison: readings are still compared internally in pounds, so `_for_alert()` reaches the threshold's
+  currency from there (`fx.from_home`, value × rate). A shop already quoting in the alert's own currency needs
+  no rate at all. When the alert's currency has no rate (offline, cold cache) the comparison falls back to
+  pounds and the message says £, rather than pretending a kroner figure was honoured. A reading that could
+  not be put into the alert's currency does not fire anything (`value is None` returns early).
+
+Suite: six checks — kroner stored with the watch, the history page showing kr, a typo currency refused, and
+the pair that matters: 1,328 kroner fires a 1,000 kroner alert ("Now kr 1,328.00, at or over your alert of
+kr 1,000.00"), while the same threshold set in pounds does not fire on it. Both runs exit 0.
