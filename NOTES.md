@@ -2136,3 +2136,39 @@ off a phone screen. Suite: a promo watch's page has the shading, the column and 
 a promotion has no such column.
 
 Both runs exit 0 twice, service restarted, /health 200.
+
+## 103. The marketing pages got a test instead of a look
+
+The oldest carried-over item ("marketing-pages testing pass"), closed as a tool rather than a session.
+`tools/site_check.py` checks the six pages two ways:
+
+- static: every local `href`/`src` on a real tag resolves on disk (a JS template string is not a link, which
+  is why the naive regex reported eleven broken links on demo.html that do not exist); every stylesheet and
+  script URL carries the sha of the file it names, so a page that would serve yesterday's rules from cache
+  fails here instead of in a browser; exactly one `<h1>`; a `<title>`, a `lang`, a usable description; every
+  `<img>` has an `alt`; every link has text or an `aria-label`; no placeholder text; and no price from the card
+  that was retired.
+- `--browser` (run under `/home/agent/.venv-render/bin/python`): each page at nine widths, failing if the
+  document is wider than the window, the fault a screenshot shows and `curl` cannot.
+
+What its first run found, and what was fixed:
+
+- **`index.html` had no `<h1>` at all.** The homepage's whole statement was `<p class="lede">`. It is now
+  `<h1 class="lede">`; `.note .lede` sets font, weight, size and margin, so the element change is invisible on
+  screen and correct for a screen reader and a search engine. Checked at 390px and 1280px afterwards.
+- **The front page was advertising our own escaping.** The "last thing the watcher caught" block showed
+  `"description": "<div><span>AHEAD builds platforms …\u00c2\u00a0…` — the newest *sent* event belonged to the
+  RemoteOK JSON feed, and its kept line is a field of a payload. `hub_live.caught()` now walks back through
+  the events for a line that reads as a sentence (`_readable`: no `"field":`, no `\uXXXX`, no tags, at least
+  three real words) and shortens it at a word boundary (`_shorten`, 150 chars). It shows the Hacker News
+  headline instead, which is a better advert anyway.
+- **The meta description quoted the retired rate card**: "Setup 199, then 25 a month", while the body says
+  £149 / £19 and NOTES §4 decided pounds on 2026-12-21. The description is what a search result shows, so that
+  was the most-shown wrong number on the site. Fixed, and the check now fails on the old card (proved by
+  putting it back and watching the check complain).
+- `proofstats.py` said "1 hours logged" for the first hour; now pluralised, which was already written down in
+  NOTES §4 as known-wrong.
+
+Left as it is, deliberately: `proof.html`'s three "measured 19 December 2026" blocks are one-off measurements
+taken before the continuous log (which starts 2026-12-20 17:38Z), so I cannot date them from anything on this
+box. Inventing a date to tidy a page is worse than the note already there (NOTES §4).

@@ -12,6 +12,7 @@ Writes between <!--WATCH-LIVE:START--> and <!--WATCH-LIVE:END--> in index.html, 
 import html
 import json
 import os
+import re
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,19 +96,57 @@ def block(runs):
     return "\n".join(out), len(seen), latest, data
 
 
+# a line that is a piece of the page's data structure rather than a sentence: a JSON field, an escaped
+# codepoint, a tag. The RemoteOK watch is a JSON feed, so its kept line is `"description": "<div>..."`,
+# which was printed on the front page as the thing the watcher caught (found 2026-12-28 in a screenshot).
+_STRUCTURED = re.compile(r'"[A-Za-z_]+"\s*:|\\u[0-9a-fA-F]{4}|</?[a-z][a-z0-9]*\b|\{\s*"|\[\s*"')
+QUOTE_MAX = 150
+
+
+def _readable(line):
+    """True when a kept line would read as a sentence to a stranger."""
+    s = (line or "").strip()
+    if len(s) < 12:
+        return False
+    if _STRUCTURED.search(s):
+        return False
+    words = re.findall(r"[A-Za-z]{2,}", s)
+    return len(words) >= 3
+
+
+def _shorten(line, limit=QUOTE_MAX):
+    """Cut at a word boundary, with an ellipsis, so a long headline cannot push the page about."""
+    s = " ".join((line or "").split())
+    if len(s) <= limit:
+        return s
+    cut = s[:limit].rsplit(" ", 1)[0]
+    return cut + "…"
+
+
 def caught():
     """The last thing the watch actually caught, as the mail would have said it.
 
     The hub used to describe this in a paragraph. One real line, with the source and the hour on it,
     says the same thing and cannot be flattered. Falls back to a held line when nothing has passed the
-    filter yet, and says which of the two it is."""
+    filter yet, and says which of the two it is.
+
+    It walks back through the events for a line that reads as a sentence: the newest event is not
+    automatically usable, because a JSON feed's newest kept line is a field of its payload. Picking the
+    newest *readable* one still cannot be flattered, and it stops the site advertising our own escaping."""
     ev = rows(os.path.join(PROOF, "events.jsonl"))
     if not ev:
         return None
     passed = [e for e in ev if e.get("sent")]
-    e = (passed or ev)[-1]
-    sent = bool(e.get("sent"))
-    line = (e["sent"][0] if sent else (e.get("held") or [""])[0])
+    chosen = None
+    for e in reversed(passed or ev):
+        sent_ = bool(e.get("sent"))
+        line_ = ((e["sent"][0] if sent_ else (e.get("held") or [""])[0]) or "")
+        if _readable(line_):
+            chosen = (e, sent_, line_)
+            break
+    if not chosen:
+        return None
+    e, sent, line = chosen
     added, removed = int(e.get("added") or 0), int(e.get("removed") or 0)
     if sent:
         note = "%d lines came and went that hour. one matched the filter." % (added + removed)
@@ -116,7 +155,7 @@ def caught():
     else:
         note = "nothing arrived that hour."
     return {"src": e.get("src", ""), "at": local(e.get("t", "")),
-            "line": line, "sent": sent, "note": note}
+            "line": _shorten(line), "sent": sent, "note": note}
 
 
 def main():
