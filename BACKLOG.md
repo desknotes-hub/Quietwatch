@@ -301,13 +301,15 @@ its own `limits.max_sources` from `clients/<slug>/config.json` (25 if the file c
 is guessed from the address (`feed` for rss/atom/xml/json, `html` otherwise). Works for a client and for
 the operator looking as a client, and the operator's action is recorded in `client_notes`.
 
-**Not shipped, still wanted:** the fetch-and-show step from the original plan. Adding a watch does not
-read the page yet; the sweeper does that on its next pass (every 10 minutes) and the `blocked` state on
-`/sources` says what happened. That keeps the web process off the network (no SSRF, no 30-second request holding a
-request thread, no test that needs a live URL), at the cost of the client waiting for the next 10-minute sweep
-(cron `*/10`, and a row with `last_sweep` NULL is always due) and getting no suggested keep/drop words. The honest next increment: a probe run by the
-sweeper immediately for newly created rows (`created` within 5 minutes), plus showing the first lines it
-read on the watch card.
+**The fetch-and-show step is shipped too** (found written down as "not shipped" on 2026-12-28, when the
+code disagreed): `probe()` in `app.py` reads the page once inside the add request, refuses an unreadable one
+unless the client ticks "add it anyway", and the notice quotes the first two lines it saw plus suggested
+keep/drop words. It does put the web request on the network for the length of one probe, deliberately, with a
+timeout and a public-host check (`_public_host`, so no localhost or private address).
+
+**Done 2026-12-28 (NOTES §105):** the watch card on `/sources` now shows what the last read saw, two quoted
+lines from `last_lines` with "+N more", escaped like everything else from a stranger's page. Before, those
+lines were shown once in the add notice and never again.
 
 Open questions unchanged: whether a client-added watch starts paused until we have looked at it (today it
 does not), and what to do when the first fetch meets a bot wall (today: the state says blocked and why).
@@ -393,8 +395,11 @@ morning brief that needs a person ("2 things need you today").
 - **UK and GBP is decided** (2026-12-23, recorded in the market note). Not an open question. The
   Copenhagen footer is settled too (NOTES §48): it stays as the workshop, not the market, and `watch.html`
   says so in a line. Nothing to do here.
-- **Should the no-login link be the entry tier?** The market numbers say the smallest businesses want no login;
-  the platform is login-first. Half a page of thinking before item 4 is designed.
+- **Should the no-login link be the entry tier?**
+  **Parked 2026-12-28 by Jonas (NOTES §104):** "i dont want to be too expensive and loose customers. Lets sit
+  on it for a while before we actually have a tool worth using." No pricing decision before the tool is worth
+  pricing; the market numbers are in `10-topics/uk-price-monitoring/notes/2026-12-28-market-rates.md` for when
+  it is.
 - **What paid price monitoring costs in the UK** (researched 2026-12-28): the note is
   `10-topics/uk-price-monitoring/notes/2026-12-28-market-rates.md`. Tool-side anchors, verified: Distill $15 /
   $35 / $80+ a month (£12–£63 for 50–500 monitors), Visualping's free plan 5 pages / 150 checks a month with no

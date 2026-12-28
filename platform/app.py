@@ -2381,11 +2381,24 @@ not a rebuild.</p></div><div class="badges">
                           f'placeholder="regex for the price, group 1 is the number" '
                           f'aria-label="price pattern for {esc(r["sid"])}">'
                           f'<button class="small">Track price</button></form>')
+            # what the last read actually saw, on the card and not only in the moment the watch was added:
+            # "we read it" is a claim a client cannot check, two quoted lines are evidence they can. Page
+            # text, so escaped like everything else from a stranger's page.
+            read_html = ""
+            try:
+                _read = json.loads(r["last_lines"] or "[]")
+            except (TypeError, ValueError):
+                _read = []
+            if isinstance(_read, list) and _read:
+                quoted = " · ".join(f'“{esc(str(l)[:70])}”' for l in _read[:2])
+                more = f' <span class="mut">+{len(_read) - 2} more</span>' if len(_read) > 2 else ""
+                read_html = f'<p class="kv"><span>Read</span>{quoted}{more}</p>'
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
 <header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
 <p class="url">{(f'<a href="{esc(safe_href(r["url"]))}" rel="noopener">{esc(r["url"])}</a>'
                         if safe_href(r["url"]) else esc(r["url"]))}</p>
+{read_html}
 <p class="kv"><span>Keep</span><code>{esc(r["keep_rule"] or ".")}</code></p>
 <p class="kv"><span>Drop</span><code>{esc(r["drop_rule"] or "—")}</code></p>
 {price_html}

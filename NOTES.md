@@ -2172,3 +2172,35 @@ What its first run found, and what was fixed:
 Left as it is, deliberately: `proof.html`'s three "measured 19 December 2026" blocks are one-off measurements
 taken before the continuous log (which starts 2026-12-20 17:38Z), so I cannot date them from anything on this
 box. Inventing a date to tidy a page is worse than the note already there (NOTES §4).
+
+
+## 104. Pricing is parked until the tool is worth pricing (Jonas, 2026-12-28)
+
+Asked whether the no-login link should be the entry tier and how a per-pair tier should be priced, Jonas's
+answer: "im not sure what would make most sense, as i dont want to be too expensive and loose customers. Lets
+sit on it for a while before we actually have a tool worth using."
+
+Recorded so the next session does not reopen it: **no pricing decision, and no work on pricing, until the tool
+is worth pricing.** The market note (`10-topics/uk-price-monitoring/notes/2026-12-28-market-rates.md`) is the
+shelf it will sit on when it is: software at £12–63 a month for 50–500 monitors, the official UK tender-alert
+service at £100 + VAT a year, and the standing worry that a number set too high loses the customer before the
+tool has shown what it does. The rate card in §4 stays as it is by default.
+
+## 105. A watch card that shows what the last read saw
+
+The add-a-watch form already probed the page and quoted the first lines in a notice (that had been written
+down as "not shipped" in BACKLOG §2; the code disagreed with the backlog, so the backlog was corrected). What
+was missing is that the notice is the only time a client ever saw those lines: the watch card on `/sources`
+said "Last checked 18:10" and nothing about what was found. "We read it" is a claim; two quoted lines are
+evidence.
+
+The card now carries a "Read" row built from `last_lines`: the first two lines, each cut at 70 characters,
+with "+N more" when there are more, and escaped with `esc()` because the text came from someone else's page
+(suite check: a line containing `<img src=x onerror=…>` arrives as `&lt;img …&gt;` and no live tag).
+
+Not done, and not missed: the "probe new rows immediately" half of the old plan. A client-added watch is read
+in the request that adds it, so it does not wait for the sweeper at all; the rows that wait up to ten minutes
+are the operator's (a suggestion accepted on `/grid/match`, a discovered page), which is the right place for
+that delay.
+
+Both suite runs exit 0, service restarted, /health 200.

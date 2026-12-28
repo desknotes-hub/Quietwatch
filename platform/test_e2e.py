@@ -126,6 +126,20 @@ check("/events.csv is csv", s == 200 and b.startswith("detected_at,sent,url") an
 s, b, _ = req(op, "/sources")
 check("/sources lists 3 watches", s == 200 and "uk-consultations" in b and "companies-house-filings" in b, s)
 check("and offers to add one", 'action=/watch/new' in b and "Add watch" in b, "")
+_ll_before = con.execute("SELECT last_lines FROM sources WHERE client_id=? AND sid='uk-consultations'",
+                         (_ph,)).fetchone()["last_lines"]
+con.execute("UPDATE sources SET last_lines=? WHERE client_id=? AND sid='uk-consultations'",
+            (json.dumps(["Consultation opened on 1 January 2027",
+                         "<img src=x onerror=alert(1)>", "Closing date 14 February 2027"]), _ph))
+con.commit()
+s, b, _ = req(op, "/sources")
+check("a watch card shows the first lines the last read actually saw",
+      s == 200 and "Consultation opened on 1 January 2027" in b and "Read</span>" in b, s)
+check("and a line taken from a hostile page is escaped on the card, not rendered",
+      "&lt;img src=x onerror=alert(1)&gt;" in b and "<img src=x" not in b, "")
+con.execute("UPDATE sources SET last_lines=? WHERE client_id=? AND sid='uk-consultations'",
+            (_ll_before, _ph))
+con.commit()
 
 # ---- adding a watch from the platform, the step that makes it a product instead of a config edit
 c = csrf(b)
