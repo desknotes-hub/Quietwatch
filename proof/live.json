@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-27T23:30:01Z",
- "sweeps": 966,
- "changes": 1301,
+ "generated": "2026-12-28T00:10:01Z",
+ "sweeps": 970,
+ "changes": 1307,
  "pages": 6,
- "last": "00:30",
+ "last": "01:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "00:30",
-   "text": "96 held back",
+   "at": "01:10",
+   "text": "81 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "00:30",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "00:30",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "26 held back",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "00:30",
-   "text": "quiet",
-   "state": "ok"
+   "at": "01:10",
+   "text": "13 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "00:30",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "00:30",
+   "at": "01:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 5746,
- "sent": 2504,
- "armed": "nothing sent since 12:00",
+ "checks": 5770,
+ "sent": 2517,
+ "armed": "nothing sent since 01:10",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "12:00",
-  "line": "Show HN: OpenSurgery \u2013 practice surgery in your browser",
+  "src": "GOV.UK announcements",
+  "at": "01:10",
+  "line": "141,943 results",
   "sent": true,
-  "note": "68 lines came and went that hour. one matched the filter."
+  "note": "13 lines came and went that hour. one matched the filter."
  }
 }
