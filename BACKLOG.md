@@ -9,6 +9,15 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2026-12-28 · The marketing pages had a look, not a test (closed the same day).** Four faults the page
+      itself could not report: the homepage had no `<h1>`; the front page printed our own escaped JSON
+      (`"description": "<div>…\u00c2\u00a0…`) as "the last thing the watcher caught", because the newest kept
+      line came from a JSON feed; the meta description still quoted the retired dollar card ("Setup 199, then
+      25 a month") while the body said £149 / £19, and a description is what a search result shows; and
+      `proofstats.py` said "1 hours logged". **Fixed:** `tools/site_check.py` (static checks plus an optional
+      nine-width browser pass under the render venv), `hub_live.caught()` picking the newest *readable* line and
+      shortening it, the `<h1>`, the description, and the plural. The price check was proved by putting the old
+      card back and watching it fail. NOTES §103.
 - [x] **2026-12-28 · An alert threshold had no currency, so a kroner alert compared pounds (fixed the same
       day).** Found while closing the currency work (NOTES §97 left it open, and it was never written into this
       file, which is why it is recorded here now): a client typing 1,000 while looking at a kroner page meant
