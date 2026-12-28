@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-28T08:10:01Z",
- "sweeps": 1018,
- "changes": 1355,
+ "generated": "2026-12-28T09:10:02Z",
+ "sweeps": 1024,
+ "changes": 1361,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "84 held back",
+   "at": "10:10",
+   "text": "100 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6058,
- "sent": 2518,
- "armed": "nothing sent since 05:10",
+ "checks": 6094,
+ "sent": 2519,
+ "armed": "nothing sent since 09:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "05:10",
+  "at": "09:40",
   "line": "Show HN: Multiplayer ADE for Teams Alignment",
   "sent": true,
-  "note": "91 lines came and went that hour. one matched the filter."
+  "note": "84 lines came and went that hour. one matched the filter."
  }
 }
