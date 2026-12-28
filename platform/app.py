@@ -673,12 +673,15 @@ def view_dashboard(con, u):
                            "AND status IN ('new','quoted','accepted')", (cid,)).fetchone()["c"]
     last = max((s["last_sweep"] or "" for s in srcs), default="")
     fastest = min((s["interval_min"] or 60 for s in srcs), default=60)
+    load = host_load(srcs)
+    busy = (f" · {load[0][1]} of them on {esc(load[0][0])}, so that shop is read {_pace(load[0][3])}"
+            if load else "")
 
     body = f"""<section class="hero">
 <div>
   <p class="eyebrow">client since {esc((c["created"] or "")[:10])}</p>
   <h1>{esc(c["name"])}</h1>
-  <p class="sub">{len(srcs)} watches, checked as often as every {fastest} minutes ·
+  <p class="sub">{len(srcs)} watches, checked as often as every {fastest} minutes{busy} ·
   quiet hours {esc(c["quiet_from"])}–{esc(c["quiet_to"])} {esc(c["timezone"])}</p>
 </div>
 <div class="badges"><span class="tag live">watching</span><span class="pill">{esc(c["status"])}</span></div>
@@ -1758,6 +1761,73 @@ def _host(url):
         return ""
 
 
+# the sweeper's own politeness rule (tools/sweep_clients.HOST_SPACING_S): one read per host per 5 s
+HOST_SPACING_S = 5
+
+
+def _suggest_interval(srcs):
+    """A default a client can keep: the shortest interval they already use, and never under 10 minutes.
+
+    The number in the box is an offer, not a promise, so it is set to something honest for this account
+    rather than to 60 regardless of what it is watching."""
+    try:
+        ivs = [int(s["interval_min"] or 60) for s in (srcs or [])]
+    except (TypeError, ValueError):
+        ivs = []
+    return max(10, min(ivs) if ivs else 60)
+
+
+def _pace(minutes):
+    """'about every 4 minutes', or 'about every 20 seconds' when the answer is under a minute."""
+    if minutes >= 1:
+        return f"about every {minutes:.0f} minutes"
+    return f"about every {max(5, round(minutes * 60))} seconds"
+
+
+def _load_hint(srcs):
+    """The sentence under the interval box: what this account already asks of each shop, and the floor."""
+    load = host_load(srcs)
+    if not load:
+        return ('<p class="hint">We read any one shop at most once every five seconds. Add several watches '
+                'on the same shop and that shop sets the pace, not the interval on its own.</p>')
+    h, n, each, real = load[0]
+    if each / n < HOST_SPACING_S / 60.0:
+        # the floor, not the interval, is what decides: asking for less will not be served
+        return (f'<p class="hint">You already watch {n} pages on {esc(h)} every {each} minutes, which asks '
+                f'for {_pace(each / n)} from one shop. We read any one shop at most once every '
+                f'{HOST_SPACING_S} seconds, so that is really {_pace(real)}: a shorter interval there will '
+                f'not make it quicker.</p>')
+    return (f'<p class="hint">You already watch {n} pages on {esc(h)} every {each} minutes, so that shop is '
+            f'read {_pace(real)}. We read any one shop at most once every {HOST_SPACING_S} seconds.</p>')
+
+
+def host_load(srcs):
+    """[(host, watches, minutes each, real minutes between reads)] for the shops with more than one watch.
+
+    "Every 60 minutes" on its own is misleading once a client watches fourteen pairs on one shop: that is
+    fourteen reads an hour on one host, one about every four minutes, and the sweeper's 5-second-per-host
+    spacing is what really decides the pace. Measured with tools/bench_sweep.py: 600 reads across 30 hosts
+    land on the per-host floor, not on the sum of the intervals. So the page says the truth a client can
+    act on, and flags the case the floor cannot serve at all (BACKLOG §0, interval hint).
+    """
+    by = {}
+    for s in srcs or []:
+        h = _host(s["url"] if "url" in s.keys() else "")
+        if not h:
+            continue
+        by.setdefault(h, []).append(int(s["interval_min"] or 60))
+    out = []
+    for h, ivs in by.items():
+        if len(ivs) < 2:
+            continue
+        shortest = min(ivs)
+        want = shortest / len(ivs)          # minutes between two reads if everything ran on time
+        real = max(want, HOST_SPACING_S / 60.0)
+        out.append((h, len(ivs), shortest, real))
+    out.sort(key=lambda t: t[3])
+    return out
+
+
 def _fresh(iso, hours=24):
     try:
         t = datetime.fromisoformat(iso)
@@ -2306,7 +2376,8 @@ not a rebuild.</p></div><div class="badges">
 <label>Name for it <span class="mut">(lowercase, dashes)</span></label>
 <input name=name maxlength=40 placeholder="whats-new" pattern="[A-Za-z0-9 -]{{3,40}}">
 <label>Check it every <span class="mut">(minutes, 10 or more)</span></label>
-<input name=interval_min type=number min=10 max=1440 value=60>
+<input name=interval_min type=number min=10 max=1440 value="{_suggest_interval(rows)}">
+{_load_hint(rows)}
 <label>Only tell me about lines containing <span class="mut">(optional, a pattern)</span></label>
 <input name=keep maxlength=200 placeholder="deadline|closing date|out of stock">
 <p class="hint">Leave the pattern empty and every change is reported. We read the page as soon as you

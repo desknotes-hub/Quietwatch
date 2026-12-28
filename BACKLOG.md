@@ -97,6 +97,9 @@ defect that gets shipped again.
       33 fetches a minute. **Fixed means** (a) a token prefilter in `matching.best` with the same
       results, and (b) a small worker pool with the per-host spacing enforced across workers (not one
       thread per watch), plus the interval suggestion in the UI scaled to how many watches that host has.
+      **Both done 2026-12-28:** (a) NOTES §95 (37x, same answers); (b) NOTES §96 for the worker pool and
+      NOTES §101 for the interval hint, which now states the real per-host pace and says when the 5-second
+      floor, not the interval, is what decides.
 
 - [x] **2026-12-27 · Discovery can suggest a URL that no longer exists (fixed the same day).** Squires
       Garden Centres' sitemap still lists `plant_finder/<plant>/` pages, but they 301 to the homepage.

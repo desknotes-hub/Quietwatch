@@ -2088,3 +2088,29 @@ number stored, a page that looks configured, and nothing to say why no message e
 Suite: six checks — kroner stored with the watch, the history page showing kr, a typo currency refused, and
 the pair that matters: 1,328 kroner fires a 1,000 kroner alert ("Now kr 1,328.00, at or over your alert of
 kr 1,000.00"), while the same threshold set in pounds does not fire on it. Both runs exit 0.
+
+## 101. "Every 60 minutes" is not what a shop with fourteen watches on it gets
+
+The last item of the series on telling the truth with numbers. The dashboard said "checked as often as every
+60 minutes", and for Stride & Sole that was 14 watches on jdsports.co.uk: fourteen reads an hour on one host,
+one about every four minutes, and in practice the sweeper's 5-second-per-host spacing is what sets the pace
+(measured in §96 with tools/bench_sweep.py: 600 reads across 30 hosts land on the per-host floor, 9.5 s, not
+on the sum of the intervals). A client reading "every 60 minutes" would conclude their watch is read once an
+hour. It never is.
+
+- `app.host_load(srcs)` groups the account's active watches by host and returns, per host with more than one
+  watch: the count, the shortest interval among them, and the real minutes between two reads
+  (`shortest / count`, floored at `HOST_SPACING_S / 60`). Hosts are normalised through `_host()`, so
+  `www.jdsports.co.uk` and `jdsports.co.uk` are one shop.
+- The dashboard line now adds the busiest host: "23 watches, checked as often as every 360 minutes · 14 of them
+  on jdsports.co.uk, so that shop is read about every 26 minutes".
+- The add-a-watch form's interval box no longer defaults to 60 regardless: `_suggest_interval()` offers the
+  shortest interval the account already uses (never under 10). Under it, `_load_hint()` states the pace for
+  the busiest host, and where the floor rather than the interval decides (800 watches at 60 minutes is 4.5
+  seconds apart, under the floor) it says so plainly: "a shorter interval there will not make it quicker".
+- Sub-minute paces print as seconds ("about every 18 seconds"), because "every 0 minutes" is worse than
+  saying nothing.
+
+Live: Phantom Accountant 3 gov.uk pages every 60 → read about every 20 minutes; Kent Garden 14 perrywood pages
+every 240 → every 17 minutes; Stride & Sole 14 JD Sports pages every 360 → every 26 minutes. Seven suite
+checks (grouping, one-per-host silence, the floor case, both wordings, the suggestion). Both runs green.

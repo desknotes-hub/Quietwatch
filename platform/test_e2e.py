@@ -643,6 +643,7 @@ con.commit()
 
 # ---- item 1, first slice: a watch can track a price, and /prices is the grid
 import importlib.util as _ilu3
+import importlib.util
 _tg3_spec = _ilu3.spec_from_file_location(
     "qw_tagging3", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                 "platform", "tagging.py"))
@@ -1483,6 +1484,53 @@ con.execute("DELETE FROM events WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM prices WHERE source_id=?", (_psid,))
 con.execute("DELETE FROM sources WHERE id=?", (_psid,))
 con.commit()
+
+# ---- the interval hint tells the truth about a shop with many watches on it
+_pf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "platform")
+if _pf not in sys.path:
+    sys.path.insert(0, _pf)
+_app_spec = importlib.util.spec_from_file_location("qw_app3", os.path.join(_pf, "app.py"))
+_app = importlib.util.module_from_spec(_app_spec)
+sys.modules["qw_app3"] = _app          # a module that refers to itself by name cannot load without this
+_app_spec.loader.exec_module(_app)
+
+
+class _W(dict):
+    def keys(self):
+        return list(super().keys())
+
+
+def _w(url, iv):
+    return _W(url=url, interval_min=iv)
+
+
+check("four watches on one shop every 60 minutes is one read about every 15 minutes, said out loud",
+      _app.host_load([_w("https://www.jdsports.co.uk/a", 60), _w("https://jdsports.co.uk/b", 60),
+                      _w("https://www.jdsports.co.uk/c", 60), _w("https://jdsports.co.uk/d", 60)])
+      == [("jdsports.co.uk", 4, 60, 15.0)],
+      _app.host_load([_w("https://www.jdsports.co.uk/a", 60), _w("https://jdsports.co.uk/b", 60),
+                      _w("https://www.jdsports.co.uk/c", 60), _w("https://jdsports.co.uk/d", 60)]))
+check("one watch per shop is not a load problem",
+      _app.host_load([_w("https://a.example/x", 60), _w("https://b.example/y", 60)]) == [], "")
+check("800 watches on one shop cannot be served at 60 minutes: the 5-second floor decides",
+      _app.host_load([_w("https://busy.example/%d" % i, 60) for i in range(800)])[0][3]
+      == _app.HOST_SPACING_S / 60.0,
+      _app.host_load([_w("https://busy.example/%d" % i, 60) for i in range(800)])[0])
+check("the hint says so in words rather than promising a pace it cannot keep",
+      "will not make it quicker" in _app._load_hint([_w("https://busy.example/%d" % i, 60)
+                                                    for i in range(800)]),
+      _app._load_hint([_w("https://busy.example/%d" % i, 60) for i in range(800)])[:120])
+check("200 watches on one shop is under the floor, so it is stated as a real 18-second pace",
+      "about every 18 seconds" in _app._load_hint([_w("https://x.example/%d" % i, 60)
+                                                   for i in range(200)]),
+      _app._load_hint([_w("https://x.example/%d" % i, 60) for i in range(200)])[:140])
+check("and a normal account is told its real pace", "read about every 15 minutes" in
+      _app._load_hint([_w("https://x.example/%d" % i, 60) for i in range(4)]),
+      _app._load_hint([_w("https://x.example/%d" % i, 60) for i in range(4)])[:160])
+check("the suggested interval is the shortest one the account already uses, never under 10",
+      (_app._suggest_interval([_w("https://a.example", 30), _w("https://b.example", 120)]) == 30
+       and _app._suggest_interval([]) == 60 and _app._suggest_interval([_w("https://a.example", 5)]) == 10),
+      _app._suggest_interval([_w("https://a.example", 30), _w("https://b.example", 120)]))
 
 # ---- saved views and the numbers page
 s, b, _ = req(op, "/numbers")
