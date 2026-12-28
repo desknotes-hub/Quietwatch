@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-28T09:10:02Z",
- "sweeps": 1024,
- "changes": 1361,
+ "generated": "2026-12-28T10:10:01Z",
+ "sweeps": 1030,
+ "changes": 1367,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "100 held back",
+   "at": "11:10",
+   "text": "90 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6094,
- "sent": 2519,
- "armed": "nothing sent since 09:40",
+ "checks": 6130,
+ "sent": 2520,
+ "armed": "nothing sent since 10:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "09:40",
-  "line": "Show HN: Multiplayer ADE for Teams Alignment",
+  "at": "10:50",
+  "line": "Show HN: Bureau \u2013 Write your C++ game UI with React",
   "sent": true,
-  "note": "84 lines came and went that hour. one matched the filter."
+  "note": "83 lines came and went that hour. one matched the filter."
  }
 }
