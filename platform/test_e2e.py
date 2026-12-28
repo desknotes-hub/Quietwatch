@@ -538,6 +538,49 @@ _s, _b, _h = req(op, "/snapshot?id=999999")
 check("and a change that does not exist is not found", _s == 404, _s)
 _s, _b, _h = req(op, "/snapshot?id=notanumber")
 check("and a junk id is not a file path", _s == 404, _s)
+# the kept page as text, with the reported lines marked (no script, so the sandbox stays shut)
+_s, _b, _h = req(op, f"/snapshot?id={_split_ev}&view=lines")
+check("the kept page can be read as lines with the changed one marked",
+      _s == 200 and "<mark>offer on compost this week</mark>" in _b, _s)
+check("and it links back to the untouched page and the change",
+      f"/snapshot?id={_split_ev}" in _b and f"/event?id={_split_ev}" in _b, "")
+check("the marked view is our own page, so it is not the sandboxed one",
+      "sandbox" not in (_h.get("Content-Security-Policy") or ""), _h.get("Content-Security-Policy"))
+_s, _b, _h = req(op3, f"/snapshot?id={_split_ev}&view=lines")
+check("isolation: another client cannot read the marked lines either", _s == 404, _s)
+_s, _b, _ = req(op, f"/event?id={_split_ev}")
+check("and the change page offers the marked view beside the page itself",
+      f"/snapshot?id={_split_ev}&view=lines" in _b, "")
+# the changed line can be anywhere on the page: a window around it, not the first 400 lines
+_deep = ('<html><body>' + "".join(f"<p>filler line number {i}</p>" for i in range(300))
+         + "<p>the line that changed lives down here</p>" + "".join(
+             f"<p>tail line {i}</p>" for i in range(60)) + "</body></html>")
+_deep_ev = con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, "
+                       "sent, why) VALUES (?,?,'2026-12-28T01:00:00+00:00','https://example.org/deep',"
+                       "'[\"the line that changed lives down here\"]','[]','[]',1,'deep probe')",
+                       (_ph, _src.lastrowid)).lastrowid
+con.commit()
+with gzip.open(os.path.join(snap_dir, f"{_deep_ev}.html.gz"), "wb") as f:
+    f.write(_deep.encode())
+_s, _b, _ = req(op, f"/snapshot?id={_deep_ev}&view=lines")
+check("a changed line deep in a long page is shown in its place, not cut off by a length cap",
+      _s == 200 and "<mark>the line that changed lives down here</mark>" in _b, _s)
+check("and with a window around it, not the whole 361-line page",
+      "filler line number 5<" not in _b and "filler line number 295" in _b and "tail line 59" not in _b, "")
+con.execute("DELETE FROM events WHERE id = ?", (_deep_ev,))
+_dele_ev = con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, "
+                       "sent, why) VALUES (?,?,'2026-12-28T01:05:00+00:00','https://example.org/del',"
+                       "'[]','[\"a line that left the page\"]','[]',1,'delete probe')",
+                       (_ph, _src.lastrowid)).lastrowid
+con.commit()
+with gzip.open(os.path.join(snap_dir, f"{_dele_ev}.html.gz"), "wb") as f:
+    f.write(b"<html><body><p>the page now</p></body></html>")
+_s, _b, _ = req(op, f"/snapshot?id={_dele_ev}&view=lines")
+check("a change that was only lines leaving shows those lines, struck, and says they are gone",
+      _s == 200 and "<s>a line that left the page</s>" in _b and "left the page" in _b, _s)
+con.execute("DELETE FROM events WHERE id = ?", (_dele_ev,))
+con.commit()
+
 # the baseline: what the page said when the watch started, kept from the first read
 import importlib.util as _ilub
 _swb_spec = _ilub.spec_from_file_location(

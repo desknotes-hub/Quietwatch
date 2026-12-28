@@ -427,6 +427,88 @@ def has_baseline(source_id):
     return os.path.exists(baseline_snapshot_path(source_id))
 
 
+_SWEEPER_MOD = {}
+
+
+def _sweeper():
+    """tools/sweep_clients.py, loaded once: the lines view must cut the page the same way the sweeper did,
+    or the highlighted line would not be the line that changed."""
+    if "m" in _SWEEPER_MOD:
+        return _SWEEPER_MOD["m"]
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("qw_sweep_view",
+                                                  os.path.join(PRODUCT, "tools", "sweep_clients.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    _SWEEPER_MOD["m"] = m
+    return m
+
+
+def snapshot_lines_view(raw, row, url):
+    """The kept page as text, with the changed lines shown in their place on the page.
+
+    Why not an overlay on the real page: the snapshot is served in a CSP sandbox with no scripts, which is
+    what keeps a stranger's HTML from running on our origin. Marking lines needs no script: the page goes
+    through the same normaliser the sweeper used, then the reported lines are found in it and shown in a
+    window with the lines around them. A window rather than the whole page: a JD Sports product page is 821
+    lines and the changed one can be anywhere, so "the first 400" would be a view that hides the answer.
+    """
+    try:
+        lines, _, _ = _sweeper()._lines_from_html(raw, url or "")
+    except Exception:
+        lines = []
+    def norm(x):
+        return re.sub(r"\s+", " ", x or "").strip().lower()
+    added = [html.unescape(x).strip() for x in json.loads(row["added"] or "[]")]
+    removed = [html.unescape(x).strip() for x in json.loads(row["removed"] or "[]")]
+    want, got = {norm(x) for x in added}, {norm(x) for x in removed}
+    if not lines:
+        return ('<p class="empty">The page was kept, but no readable lines could be taken from it: it may be a '
+                'page that draws everything with a script. <a href="/snapshot?id=%d">Open the page itself</a>'
+                '.</p>' % int(row["id"]))
+    matched = [i for i, l in enumerate(lines) if norm(l) in want]
+    if not added and removed:
+        # a change that was only lines leaving the page: they are not on this page to mark, so show them
+        gone = "".join(f'<li class="was"><s>{esc(x)}</s></li>' for x in removed)
+        return (f'<p class="hint">This change was {len(removed)} line(s) that left the page. They are not on '
+                f'the page below because they are no longer on it.</p>'
+                f'<ul class="lines pagelines">{gone}</ul>'
+                f'<p class="hint"><a href="/snapshot?id={int(row["id"])}">Open the page as it is now</a>.</p>')
+    if not matched:
+        return (f'<p class="hint">None of the {len(added)} reported line(s) appears as a line of this page\'s '
+                f'text: a reported line can be a fragment (a size, a price read from the page\'s data) rather '
+                f'than a sentence, and a line can also be a join of two. '
+                f'<a href="/snapshot?id={int(row["id"])}">Open the page itself</a> to see it in full.</p>')
+    spans, before, after = [], 12, 12
+    for i in matched[:6]:
+        a, b = max(0, i - before), min(len(lines), i + after + 1)
+        if spans and a <= spans[-1][1]:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], b))
+        else:
+            spans.append((a, b))
+    out = []
+    for n, (a, b) in enumerate(spans):
+        if n:
+            out.append('<li class="gap" aria-hidden="true">…</li>')
+        for i in range(a, b):
+            l = lines[i]
+            if i in matched:
+                out.append(f'<li class="hl"><mark>{esc(l)}</mark></li>')
+            elif norm(l) in got:
+                out.append(f'<li class="was"><s>{esc(l)}</s></li>')
+            else:
+                out.append(f"<li>{esc(l)}</li>")
+    body = (f'<p class="hint">{len(matched)} line(s) of this page are the change that was reported '
+            f'(marked), with {before} lines either side so you can see where they sit. '
+            f'{len(lines)} lines in the whole page.</p>'
+            f'<ul class="lines pagelines">' + "".join(out) + "</ul>")
+    if len(matched) > 6:
+        body += (f'<p class="hint">Showing 6 of {len(matched)} matching lines. '
+                 f'<a href="/snapshot?id={int(row["id"])}">Open the page itself</a> for all of it.</p>')
+    return body
+
+
+
 def event_links(r):
     """The label -> URL map captured when the page was fetched, or an empty map."""
     try:
@@ -602,6 +684,7 @@ def view_event(con, u, eid, msg="", err=""):
 <p class="sub">{esc(r["why"] or "")}</p></div>
 <div class="badges"><span class="pill {'sent' if r["sent"] else 'held'}">{'sent' if r["sent"] else 'held'}</span>
 {f'<a class="chip" href="/snapshot?id={r["id"]}">see the page as it was</a>' if has_snapshot(r["id"]) else ""}
+{f'<a class="chip" href="/snapshot?id={r["id"]}&view=lines">the lines it changed, marked</a>' if has_snapshot(r["id"]) else ""}
 </div>
 </section>"""
     body += f'<p class="kv"><span>Page</span><code>{esc(r["source_url"] or r["url"] or "")}</code></p>'
@@ -3250,6 +3333,14 @@ class App(BaseHTTPRequestHandler):
                 import gzip as _gz
                 with _gz.open(snapshot_path(eid), "rb") as f:
                     raw = f.read().decode("utf-8", "replace")
+                if (qs.get("view") or [""])[0] == "lines":
+                    erow = con.execute("SELECT * FROM events WHERE id = ?", (eid,)).fetchone()
+                    body = ('<section class="hero"><div><p class="eyebrow">the page, as it was</p>'
+                            f'<h1>What changed on it</h1><p class="sub">{esc(erow["url"] or "")}</p></div>'
+                            f'<div class="badges"><a class="chip" href="/snapshot?id={eid}">the page '
+                            f'itself</a><a class="chip" href="/event?id={eid}">the change</a></div></section>'
+                            + snapshot_lines_view(raw, erow, erow["url"] or ""))
+                    return self.send(200, page("The page as it was", body, u, here="/events"))
                 base = (f'<base href="{esc(safe_href(row["url"]))}">' if safe_href(row["url"]) else "")
                 if re.search(r"(?i)<head[^>]*>", raw):
                     raw = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base, raw, count=1)

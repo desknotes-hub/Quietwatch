@@ -2222,3 +2222,26 @@ have no baseline, and a link to a 404 would be worse than no link.
 Suite: baseline written once and not overwritten; served; sandboxed; another client gets 404; the card's
 link disappears with the file. Both runs exit 0. Not done: the thumbnail or overlay on the snapshot, which
 needs a rendering step and stays in BACKLOG §3.
+
+## 107. The page's own lines with the change in its place: the snapshot overlay
+
+The last thing open in BACKLOG §3 was "a thumbnail or the matching lines overlaid on the snapshot". An
+overlay on the real page is not available: the snapshot is deliberately served under `sandbox; default-src
+'none'` (NOTES §45) so a stranger's HTML cannot run on our origin, and marking a DOM needs a script. So the
+overlay is done without one: `/snapshot?id=<event>&view=lines` runs the kept page through **the sweeper's own
+normaliser** (`_lines_from_html`, loaded once by `_sweeper()`) so the lines are cut exactly as the diff cut
+them, finds the reported lines, and shows each in a window with 12 lines either side.
+
+- A window, not a prefix. The first attempt capped at the first 400 lines of the page, and a live JD Sports
+  page is 821 lines: the marked line was simply not in the view. The test for it puts the changed line at
+  line 300 of 361 and checks it is shown while line 5 is not.
+- A reported line can be a fragment rather than a sentence: the live event 183's whole "change" is `7.5` (a
+  size label). Exact whole-line matching finds it; anything looser would mark every price on the page.
+- When nothing matches, it says so and links the untouched page. When the change was only lines that *left*
+  the page, it lists them struck through, because they are not on this page to mark.
+- The event page now offers two chips: "see the page as it was" and "the lines it changed, marked".
+
+Suite: marked view served, links back to page and change, not sandboxed (it is our own page), another
+client's 404, the deep-line window, and the removed-only case. Both runs exit 0, service restarted, /health
+200. Checked against six live snapshots: events 181 and 183 mark their one changed line with 25 window rows;
+the removed-only events (178–180, 182) list what left the page.
