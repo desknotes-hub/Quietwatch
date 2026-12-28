@@ -103,6 +103,9 @@ def ensure_columns(con):
                    at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
     con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(prices)")}
+    if "currency" not in pcols:
+        # what the page quoted in: without it a 1,328 in kroner sits in a column of pounds (NOTES §97)
+        con.execute("ALTER TABLE prices ADD COLUMN currency TEXT")
     if "until" not in pcols:
         # the last day a quoted price holds, when the page says (a promotion is a fact with an end date)
         con.execute("ALTER TABLE prices ADD COLUMN until TEXT")
@@ -518,8 +521,9 @@ def links_for(lines, links):
 # the labeller lives in platform/tagging.py, shared with the platform and the brief: one definition of
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
-from tagging import (flags_for as tags_for, extract_price, promo_until,  # noqa: E402
-                     structured_price, visible_mismatch)
+from tagging import (flags_for as tags_for, currency_of, extract_price,  # noqa: E402
+                     promo_until, structured_price, visible_mismatch)
+import fx  # noqa: E402  # daily rates, cached on disk, never a reason for a sweep to fail
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 
 
@@ -570,6 +574,12 @@ def record_price(con, r, lines, raw=None):
     if not found:
         return
     value, line = found
+    # what currency the page quoted in, and the same figure in pounds for comparing with other shops. A
+    # number is only comparable in one currency; the reading keeps the page's own (NOTES §97).
+    cur = (currency_of(raw) if raw else None) or ("GBP" if not rule else None) or "GBP"
+    home_value, fx_note = fx.to_home(value, cur)
+    if fx_note:
+        line = (line or "") + f" ({fx_note.strip('()')})"
     until = promo_until(raw) if raw else None
     if until:
         try:
@@ -587,15 +597,23 @@ def record_price(con, r, lines, raw=None):
     # rather than presented as a price, and it does not fire an alert.
     outlier = ""
     if "product_id" in r.keys() and r["product_id"]:
-        others = [row["value"] for row in con.execute(
-            """SELECT (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS value
-               FROM sources s WHERE s.product_id = ? AND s.id != ? AND s.active = 1""",
-            (r["product_id"], r["id"])) if row["value"]]
-        if len(others) >= 2:
+        others = []
+        for row in con.execute(
+                """SELECT (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS value,
+                          (SELECT currency FROM prices p WHERE p.source_id = s.id
+                            ORDER BY p.id DESC LIMIT 1) AS cur
+                   FROM sources s WHERE s.product_id = ? AND s.id != ? AND s.active = 1""",
+                (r["product_id"], r["id"])):
+            if not row["value"]:
+                continue
+            conv, _ = fx.to_home(row["value"], row["cur"] or "GBP")
+            if conv is not None:                 # a shop in a currency we cannot convert is not a witness
+                others.append(conv)
+        if len(others) >= 2 and home_value is not None:
             others.sort()
             mid = others[len(others) // 2] if len(others) % 2 else (others[len(others) // 2 - 1]
                                                                   + others[len(others) // 2]) / 2
-            if mid > 0 and (value > mid * 3 or value * 3 < mid):
+            if mid > 0 and (home_value > mid * 3 or home_value * 3 < mid):
                 outlier = (f" (check this: {len(others)} other shops read between "
                            f"\u00a3{others[0]:,.2f} and \u00a3{others[-1]:,.2f})")
                 line = (line or "") + outlier
@@ -604,29 +622,33 @@ def record_price(con, r, lines, raw=None):
     mismatch = visible_mismatch(lines, value) if not rule else ""
     if mismatch:
         line = (line or "") + f" (check this: {mismatch}, not this figure)"
-    last = con.execute("SELECT id, value, line, until FROM prices WHERE source_id = ? "
+    last = con.execute("SELECT id, value, line, until, currency FROM prices WHERE source_id = ? "
                        "ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
-    if last and abs(float(last["value"]) - value) < 1e-9:
+    if last and abs(float(last["value"]) - value) < 1e-9 and (last["currency"] or "GBP") == cur:
         # the price did not move, so it is not a new row; but the line that explains it can change
         # ("£1,328 for UK 6" when yesterday's row said the page's default size), and a label nobody
         # updates is how a size reading gets misread later. Same price, better words, same row.
         if (line or "")[:200] != (last["line"] or "") or (until or None) != (last["until"] or None):
-            con.execute("UPDATE prices SET line = ?, until = ? WHERE id = ?",
-                        ((line or "")[:200], until, last["id"]))
+            con.execute("UPDATE prices SET line = ?, until = ?, currency = ? WHERE id = ?",
+                        ((line or "")[:200], until, cur, last["id"]))
             con.commit()
         return
-    prev_value = float(last["value"]) if last else None
+    prev_value = None
+    if last:
+        prev_value, _ = fx.to_home(float(last["value"]), last["currency"] or "GBP")
+        if prev_value is None:
+            prev_value = float(last["value"])      # no rate for the old currency: compare like with like
     if last and last["until"] and not until:
         # the previous reading was a promotion and this one is not: that is why the number moved, so
         # say it rather than letting a silent jump to full price look like a rival's choice today
         line = (line or "") + " (the promotion has ended)"
-    con.execute("INSERT INTO prices (client_id, source_id, at, value, line, until) "
-                "VALUES (?,?,?,?,?,?)",
+    con.execute("INSERT INTO prices (client_id, source_id, at, value, line, until, currency) "
+                "VALUES (?,?,?,?,?,?,?)",
                 (r["client_id"], r["id"], now().isoformat(timespec="seconds"), value,
-                 (line or "")[:200], until))
+                 (line or "")[:200], until, cur))
     con.commit()
     if not outlier and not mismatch:
-        _price_alert(con, r, value, prev_value)
+        _price_alert(con, r, home_value if home_value is not None else value, prev_value)
 
 
 def _money(v):

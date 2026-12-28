@@ -196,20 +196,20 @@ _SIZE_SYS = re.compile(r"(?i)\b(UK|EU|US|CM)\s*(\d+(?:\.\d+)?)\b")
 _DATE_ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 
 
-def promo_until(raw_html):
-    """The last day a quoted price holds ("2026-12-28"), from the page's own priceValidUntil, or None.
+def currency_of(raw_html):
+    """The ISO code the page quotes in ("DKK"), or None.
 
-    A garden centre advertising five lines at £6.99 that revert the next morning is not wrong and not a
-    scraping fault: it is a different fact from a list price, and a buyer acting on it needs the date.
-    Read separately from the price itself so the reading stays what it is, with a date attached."""
+    A price without its currency is half a fact: tower-london.com switched to Danish kroner and its 1,328
+    read as £1,328 in a column of pounds, which invented an outlier no shop had (NOTES §97). Read from the
+    page's own data - JSON-LD `priceCurrency`, then the price meta tags - and never assumed."""
     if not raw_html:
         return None
     if isinstance(raw_html, bytes):
         raw_html = raw_html.decode("utf-8", "replace")
-    best = None
+    codes = []
     for m in _LDJSON.finditer(raw_html):
         body = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
-        if not body or "priceValidUntil" not in body:
+        if not body or "priceCurrency" not in body and "currency" not in body:
             continue
         try:
             data = __import__("json").loads(body)
@@ -221,13 +221,21 @@ def promo_until(raw_html):
             if isinstance(o, list):
                 stack.extend(o)
             elif isinstance(o, dict):
-                v = o.get("priceValidUntil")
-                if isinstance(v, str):
-                    d = _DATE_ISO.search(v)
-                    if d and (best is None or d.group(0) > best):
-                        best = d.group(0)
+                for key in ("priceCurrency", "currencyCode"):
+                    v = o.get(key)
+                    if isinstance(v, str) and re.fullmatch(r"[A-Za-z]{3}", v.strip()):
+                        codes.append(v.strip().upper())
                 stack.extend(o.values())
-    return best
+    for tag in _META_TAG.findall(raw_html):
+        low = tag.lower()
+        if "price:currency" in low:
+            cm = _CONTENT_ATTR.search(tag)
+            if cm and re.fullmatch(r"[A-Za-z]{3}", (cm.group(1) or "").strip()):
+                codes.append(cm.group(1).strip().upper())
+    if not codes:
+        return None
+    # the mode, not the first: a page carries the same code dozens of times and one stray widget once
+    return max(sorted(set(codes)), key=codes.count)
 
 
 def size_key(text):
@@ -253,6 +261,16 @@ def _size_tokens(text):
         return set()
 
 
+_SYMBOLS = {"GBP": "\u00a3", "DKK": "kr ", "EUR": "\u20ac", "USD": "$", "SEK": "kr ", "NOK": "kr ",
+            "CHF": "CHF ", "PLN": "z\u0142 ", "AUD": "A$", "CAD": "C$"}
+
+
+def symbol_for(cur):
+    """The symbol a shop quoting in `cur` would print. A figure labelled with the wrong sign is a lie about
+    the number, and tower-london.com now quotes kroner (NOTES §97)."""
+    return _SYMBOLS.get((cur or "GBP").upper(), (cur or "GBP").upper() + " ")
+
+
 def structured_price(raw_html, want=None, want_size=None):
     """(value, line) from the page's own product data (JSON-LD offers, meta tags), or None.
 
@@ -272,6 +290,7 @@ def structured_price(raw_html, want=None, want_size=None):
         return None
     if isinstance(raw_html, bytes):
         raw_html = raw_html.decode("utf-8", "replace")
+    sym = symbol_for(currency_of(raw_html))
     vals = []
     for m in _LDJSON.finditer(raw_html):
         body = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
@@ -310,7 +329,7 @@ def structured_price(raw_html, want=None, want_size=None):
             fit = [(n, v) for n, v in named if desired.issubset(size_key(n))]
             if fit:
                 prices = sorted({v for _, v in fit})
-                label = f'£{prices[0]:.2f} for {want_size.strip()}'
+                label = f'{sym}{prices[0]:.2f} for {want_size.strip()}'
                 if len(fit) == 1:
                     label += f' ("{fit[0][0][:60]}")'
                 else:
@@ -331,7 +350,7 @@ def structured_price(raw_html, want=None, want_size=None):
             # exactly like this (found 2026-12-28: "UK 9 is not on this page" on a page selling UK 9)
     sizeless = bool(want_size)
     if len(distinct) == 1:
-        label = f"£{distinct[0]:.2f} from the page's own product data"
+        label = f"{sym}{distinct[0]:.2f} from the page's own product data"
         if sizeless:
             label += (f" (one price for the whole size run: the page does not price sizes apart, so "
                       f"{want_size.strip()} is not checked one by one)")
@@ -344,10 +363,10 @@ def structured_price(raw_html, want=None, want_size=None):
             if fit:
                 prices = sorted({v for _, v in fit})
                 if len(prices) == 1:
-                    return prices[0], (f'£{prices[0]:.2f}, the page\'s own price for "{fit[0][0][:80]}"')
-                return prices[0], (f'from £{prices[0]:.2f} (lowest of {len(prices)} variants of this '
+                    return prices[0], (f'{sym}{prices[0]:.2f}, the page\'s own price for "{fit[0][0][:80]}"')
+                return prices[0], (f'from {sym}{prices[0]:.2f} (lowest of {len(prices)} variants of this '
                                    f'product the page lists)')
-    return distinct[0], (f"from £{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
+    return distinct[0], (f"from {sym}{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
                          f"for the product)")
 
 

@@ -131,6 +131,10 @@ def ensure_schema(con):
                    at TEXT NOT NULL, value REAL NOT NULL, line TEXT)""")
     con.execute("CREATE INDEX IF NOT EXISTS prices_source ON prices(source_id, id)")
     prcols = {r[1] for r in con.execute("PRAGMA table_info(prices)")}
+    if "currency" not in prcols:
+        # what the page quoted in; a column of pounds that silently holds kroner is worse than two columns
+        con.execute("ALTER TABLE prices ADD COLUMN currency TEXT")
+        con.commit()
     if "until" not in prcols:
         # the last day a quoted price holds, when the page says so (a promotion is a fact with a date)
         con.execute("ALTER TABLE prices ADD COLUMN until TEXT")
@@ -1482,7 +1486,7 @@ def view_price_one(con, u, qs):
     if "product_id" in w.keys() and w["product_id"]:
         prod = con.execute("SELECT name, code FROM products WHERE client_id = ? AND id = ?",
                            (cid, w["product_id"])).fetchone()
-    rows = con.execute("SELECT value, at, line FROM prices WHERE client_id = ? AND source_id = ? "
+    rows = con.execute("SELECT value, at, line, currency FROM prices WHERE client_id = ? AND source_id = ? "
                        "ORDER BY id", (cid, w["id"])).fetchall()
     name = f'“{prod["name"]}”' if prod else esc(w["sid"])
     head = (f'<section class="hero"><div><p class="eyebrow">price history</p><h1>{name}</h1>'
@@ -1513,10 +1517,14 @@ def view_price_one(con, u, qs):
         body = notice + head + ('<p class="empty">No price has been read from this page yet. The next sweep '
                                 'will record the first one if it can find a price.</p>') + alert_html
         return page("Price history", body, u, here="/grid")
+    # the newest reading's currency is what is on screen: converting the history would be inventing numbers
+    # the page never showed, and a change of currency shows up as a label, not as a price move
+    cur_code = _cur_of(rows[-1])
     cur, first = rows[-1]["value"], rows[0]["value"]
-    pct = 100 * (cur / first - 1) if first else 0
+    pct = 100 * (cur / first - 1) if first and _cur_of(rows[0]) == cur_code else 0
     cls = "up" if pct > 0 else "down" if pct < 0 else ""
-    body = notice + head + (f'<p class="kv"><span>Now</span><b>{fmt_price(cur)}</b> '
+    home = _home_note(rows[-1])
+    body = notice + head + (f'<p class="kv"><span>Now</span><b>{fmt_money(cur, cur_code)}</b>{home} '
                    f'<span class="{cls}">{pct:+.1f}% since the first reading</span> '
                    f'<span class="mut">· last moved {(rows[-1]["at"] or "").replace("T", " ")[:16]}</span></p>'
                    f'<p>{price_spark(rows)}</p>')
@@ -1529,7 +1537,7 @@ def view_price_one(con, u, qs):
             delta = f'{p:+.1f}%'
         prev = r["value"]
         trs += (f'<tr><td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
-                f'<td><b>{fmt_price(r["value"])}</b></td><td>{delta or "first"}</td>'
+                f'<td><b>{fmt_money(r["value"], _cur_of(r))}</b></td><td>{delta or "first"}</td>'
                 f'<td class="mut">{esc(r["line"] or "")}</td></tr>')
     body += alert_html
     body += ('<table class="summary"><thead><tr><th>When</th><th>Price</th><th>Change</th>'
@@ -1562,7 +1570,7 @@ def view_grid_csv(con, u):
     out = io.StringIO()
     wr = csv.writer(out)
     wr.writerow(["product", "code", "site", "price", "previous", "change_pct", "last_move", "watch",
-                 "promo_until"])
+                 "promo_until", "currency", "price_gbp"])
     latest = grid_latest(con, [w["id"] for w in watches])
     for p in rows:
         paired = False
@@ -1573,7 +1581,7 @@ def view_grid_csv(con, u):
             two = latest.get(w["id"], [])
             if not two:
                 wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), "", "", "",
-                             "", w["sid"], ""])
+                             "", w["sid"], "", "", ""])
                 continue
             cur = two[0]["value"]
             prev = two[1]["value"] if len(two) > 1 else None
@@ -1582,13 +1590,17 @@ def view_grid_csv(con, u):
                 until = two[0]["until"] or ""
             except (KeyError, IndexError):
                 until = ""
+            cur_code = _cur_of(two[0])
+            gbp = _to_gbp(cur, cur_code)
             wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), _host(w["url"]), f"{cur:.2f}",
                          f"{prev:.2f}" if prev is not None else "", pct,
-                         (two[0]["at"] or "").replace("T", " ")[:16], w["sid"], until])
+                         (two[0]["at"] or "").replace("T", " ")[:16], w["sid"], until, cur_code,
+                         f"{gbp:.2f}" if gbp is not None else ""])
         if not paired:
             # the grid shows this product with a dash across it; the export says the same thing rather
             # than quietly dropping the row (found 2026-12-27: a client's unlinked products vanished)
-            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), "", "", "", "", "", "", ""])
+            wr.writerow([_csv_safe(p["name"]), _csv_safe(p["code"] or ""), "", "", "", "", "", "", "",
+                         "", ""])
     return out.getvalue()
 
 
@@ -1798,14 +1810,78 @@ def grid_latest(con, watch_ids, per_watch=2):
     out = {}
     for i in range(0, len(ids), 400):
         part = ids[i:i + 400]
-        q = ("WITH r AS (SELECT source_id, value, at, \"until\", ROW_NUMBER() OVER "
+        q = ("WITH r AS (SELECT source_id, value, at, \"until\", currency, ROW_NUMBER() OVER "
              f"(PARTITION BY source_id ORDER BY id DESC) AS rn FROM prices "
              f"WHERE source_id IN ({','.join('?' * len(part))})) "
-             f"SELECT source_id, value, at, \"until\" FROM r WHERE rn <= {int(per_watch)} "
+             f"SELECT source_id, value, at, \"until\", currency FROM r WHERE rn <= {int(per_watch)} "
              "ORDER BY source_id, rn")
         for row in con.execute(q, part):
             out.setdefault(row["source_id"], []).append(row)
     return out
+
+
+_FX = {}
+
+
+def _fx():
+    """platform/fx.py, loaded by path: the platform is imported as a module by the tests and run as a script
+    by the service, and a plain `import fx` only works in one of those worlds."""
+    if "m" in _FX:
+        return _FX["m"]
+    try:
+        import fx as _m
+    except ImportError:
+        import importlib.util
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fx.py")
+        spec = importlib.util.spec_from_file_location("qw_fx", path)
+        _m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_m)
+    _FX["m"] = _m
+    return _m
+
+
+def fmt_money(value, cur=None):
+    """The figure in the currency the page used. Historic rows have no currency and were pounds."""
+    if value is None:
+        return "—"
+    try:
+        return _fx().money(value, cur or "GBP")
+    except Exception:
+        return fmt_price(value)
+
+
+def _cur_of(row):
+    try:
+        return row["currency"] or "GBP"
+    except (KeyError, IndexError):
+        return "GBP"
+
+
+def _home_note(row):
+    """ "(~£149)" under a figure quoted in another currency, or a plain warning when no rate is known."""
+    try:
+        cur = row["currency"] or "GBP"
+        value = row["value"]
+    except (KeyError, IndexError):
+        return ""
+    if cur == "GBP":
+        return ""
+    try:
+        conv, note = _fx().to_home(value, cur)
+    except Exception:
+        conv, note = None, "no rate"
+    if conv is None:
+        return f'<br><small class="mut">no {esc(cur)} rate: not compared with pounds</small>'
+    return f'<br><small class="mut">~{_fx().money(conv, "GBP")}</small>'
+
+
+def _to_gbp(value, cur):
+    """The figure in pounds, or None when the currency is unknown or has no rate."""
+    try:
+        conv, _ = _fx().to_home(value, cur)
+        return conv
+    except Exception:
+        return None
 
 
 def _until_note(row):
@@ -1938,8 +2014,8 @@ def view_grid(con, u, notice="", err="", qs=None):
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
                 tds += (f'<td><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
-                        f'<b>{fmt_price(cur["value"])}</b></a>{delta}{moved}'
-                        + _until_note(cur) + '</td>')
+                        f'<b>{fmt_money(cur["value"], _cur_of(cur))}</b></a>{_home_note(cur)}'
+                        f'{delta}{moved}' + _until_note(cur) + '</td>')
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
             if "size" in p.keys() and p["size"]:
                 code += f' <span class="tag">{esc(p["size"])}</span>'

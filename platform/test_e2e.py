@@ -765,7 +765,8 @@ req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": str
 _s, _b, _ = req(op, "/grid.csv")
 check("the grid exports as CSV with the price columns",
       _s == 200 and _b.splitlines()[0]
-      == "product,code,site,price,previous,change_pct,last_move,watch,promo_until", _b[:140])
+      == "product,code,site,price,previous,change_pct,last_move,watch,promo_until,currency,price_gbp",
+      _b[:160])
 check("and the export carries the linked pair", "22.00" in _b and "uk-consultations" in _b, _b[:200])
 req(op, "/grid/link", {"csrf": _cg, "sid": "uk-consultations", "product_id": ""})
 # the testing pass of 2026-12-27: things a client would hit before we did
@@ -1195,6 +1196,56 @@ check("the end of a promotion is named as the reason the price moved",
       dict(_pv) if _pv else None)
 con.execute("DELETE FROM prices WHERE source_id=?", (_prsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_prsid,))
+con.commit()
+# ---- a shop that quotes in another currency must not be compared with pounds as if it were pounds
+_fxmod = __import__("importlib").import_module("fx") if False else None
+_spec = __import__("importlib.util").util.spec_from_file_location(
+    "fx", __file__.rsplit("/", 1)[0] + "/fx.py")
+_fx = __import__("importlib.util").util.module_from_spec(_spec)
+_spec.loader.exec_module(_fx)
+_fx.table = lambda: {"base": "GBP", "rates": {"GBP": 1.0, "DKK": 8.9285, "EUR": 1.1945},
+                     "as_of": "2026-12-24", "fetched": "2026-12-28T00:00:00+00:00"}
+check("a rate table turns kroner into pounds", round(_fx.to_home(1328, "DKK")[0], 2) == 148.74,
+      _fx.to_home(1328, "DKK"))
+check("an unknown currency is not guessed at", _fx.to_home(1328, "XYZ")[0] is None, _fx.to_home(1328, "XYZ"))
+_dkk = ('<script type="application/ld+json">{"@type":"Product","name":"Boot",'
+        '"offers":{"@type":"Offer","price":"1328.00","priceCurrency":"DKK"}}</script>')
+check("the currency the page quotes in is read, not assumed",
+      _tg3.currency_of(_dkk) == "DKK", _tg3.currency_of(_dkk))
+_pcur = con.execute("INSERT INTO products (client_id, code, name, created) VALUES (?,?,?,?)",
+                    (_ph, "FX-1", "Boot that two shops price", "2026-12-28T00:00:00+00:00")).lastrowid
+con.commit()
+_ids = []
+for site, val in (("gbp-a.test", 149.0), ("gbp-b.test", 165.0)):
+    sid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                      "created, product_id) VALUES (?,?,?,?,?,?,?,?)",
+                      (_ph, f"fx-{site}", f"https://{site}/p", 720, "", "", "2026-12-28T00:00:00+00:00",
+                       _pcur)).lastrowid
+    con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) "
+                "VALUES (?,?,?,?,?,?)", (_ph, sid, "2026-12-28T00:00:00+00:00", val, "read", "GBP"))
+    _ids.append(sid)
+_fxsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                     "created, product_id) VALUES (?,?,?,?,?,?,?,?)",
+                     (_ph, "fx-dkk-shop", "https://dk.test/p", 720, "", "", "2026-12-28T00:00:00+00:00",
+                      _pcur)).lastrowid
+con.commit()
+_fxrow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts "
+                     "FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?",
+                     (_fxsid,)).fetchone()
+_sw.fx = _fx                      # the sweeper's own module handle, with a fixed table
+_sw.record_price(con, _fxrow, ["Boot", "1.328,00 kr"], raw=_dkk)
+_rec = con.execute("SELECT value, currency, line FROM prices WHERE source_id=? ORDER BY id DESC LIMIT 1",
+                   (_fxsid,)).fetchone()
+check("a kroner reading keeps its own number and currency",
+      _rec and _rec["value"] == 1328.0 and _rec["currency"] == "DKK", dict(_rec) if _rec else None)
+check("and it is not called an outlier against pounds it was never compared with",
+      _rec and "check this" not in (_rec["line"] or ""), _rec["line"] if _rec else None)
+_s, _b, _ = req(op, f"/price?sid=fx-dkk-shop")
+check("the history page shows the figure in kroner and its pound value",
+      _s == 200 and "kr 1,328.00" in _b and "£148.74" in _b, _b[_b.find("Now"):][:200])
+con.execute("DELETE FROM prices WHERE source_id IN (?,?,?)", tuple(_ids + [_fxsid]))
+con.execute("DELETE FROM sources WHERE id IN (?,?,?)", tuple(_ids + [_fxsid]))
+con.execute("DELETE FROM products WHERE id=?", (_pcur,))
 con.commit()
 # ---- one source, two opinions: the page's own text against the page's own data
 check("a page repeating a figure that is not the price we read is caught",
