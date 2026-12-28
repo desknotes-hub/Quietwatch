@@ -1614,6 +1614,7 @@ def view_prices(con, u):
     base, args = ("s.client_id = ?", [cid]) if cid else ("1=1", [])
     rows = con.execute(f"""SELECT s.id, s.sid, s.client_id, s.url, s.price_rule,
                                   (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS cur,
+                                  (SELECT currency FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS cur_code,
                                   (SELECT at FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS at,
                                   (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1 OFFSET 1) AS prev,
                                   (SELECT COUNT(*) FROM prices p WHERE p.source_id = s.id) AS moves
@@ -1636,7 +1637,7 @@ def view_prices(con, u):
                 cls = "up" if pct > 0 else "down" if pct < 0 else ""
                 delta = f'{pct:+.1f}%'
             trs += (f'<tr><td><b>{esc(r["sid"])}</b></td>'
-                    f'<td>{fmt_price(r["cur"])}</td>'
+                    f'<td>{fmt_money(r["cur"], r["cur_code"])}</td>'
                     f'<td class="{cls}">{delta or "—"}</td>'
                     f'<td>{fmt_price(r["prev"]) if r["prev"] else "—"}</td>'
                     f'<td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
@@ -1773,13 +1774,15 @@ def grid_movers(con, products, watches, days=7, limit=4):
     pname = {p["id"]: p["name"] for p in products}
     watch_of = {w["id"]: w for w in watches}
     span = {}
+    cur_of = {}
     for i in range(0, len(ids), 400):
         part = ids[i:i + 400]
-        q = (f"SELECT source_id, value FROM prices WHERE at >= ? AND value > 0 AND source_id IN "
+        q = (f"SELECT source_id, value, currency FROM prices WHERE at >= ? AND value > 0 AND source_id IN "
              f"({','.join('?' * len(part))}) ORDER BY source_id, id")
         for r in con.execute(q, [cutoff] + part):
             first, last = span.get(r["source_id"], (None, None))
             span[r["source_id"]] = (r["value"] if first is None else first, r["value"])
+            cur_of[r["source_id"]] = r["currency"] or "GBP"
     out = []
     for sid_w, (was, cur) in span.items():
         if not was or not cur or sid_w not in watch_of:
@@ -1788,7 +1791,7 @@ def grid_movers(con, products, watches, days=7, limit=4):
         if abs(pct) < 0.5:
             continue
         w = watch_of[sid_w]
-        out.append({"pct": pct, "cur": cur, "was": was, "sid": w["sid"],
+        out.append({"pct": pct, "cur": cur, "was": was, "sid": w["sid"], "currency": cur_of.get(sid_w),
                     "name": pname.get(w["product_id"], w["sid"]), "host": _host(w["url"])})
     out.sort(key=lambda m: -abs(m["pct"]))
     return out[:limit]
@@ -1977,7 +1980,7 @@ def view_grid(con, u, notice="", err="", qs=None):
                 f'<li><a href="/price?sid={urllib.parse.quote(m["sid"])}">{esc(m["name"])}</a> '
                 f'<span class="mut">{esc(m["host"])}</span> '
                 f'<span class="{"up" if m["pct"] > 0 else "down"}">{m["pct"]:+.1f}%</span> '
-                f'<span class="mut">{fmt_price(m["was"])} to {fmt_price(m["cur"])}</span></li>'
+                f'<span class="mut">{fmt_money(m["was"], m.get("currency"))} to {fmt_money(m["cur"], m.get("currency"))}</span></li>'
                 for m in top)
             body += (f'<div class="sect"><h2>Biggest moves, last 7 days</h2>'
                      f'<span class="tag">{len(top)}</span></div>'
