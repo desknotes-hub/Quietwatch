@@ -305,6 +305,42 @@ def symbol_for(cur):
     return _SYMBOLS.get((cur or "GBP").upper(), (cur or "GBP").upper() + " ")
 
 
+_SELECT = re.compile(r"(?is)<select\b([^>]*)>(.*?)</select>")
+_OPTION = re.compile(r"(?is)<option\b([^>]*)>(.*?)</option>")
+_ARIA_SEL = re.compile(r"""(?is)<[^>]+aria-selected\s*=\s*["']true["'][^>]*>([^<]{0,40})""")
+
+
+def selected_size(raw_html):
+    """The size the page says is on screen ("UK 9"), or None.
+
+    A page that prices its sizes apart publishes only the price of the variant it has selected, and the
+    selected one is the shop's default, not the size the client watches. Nothing on such a page states
+    which size that figure belongs to unless the selector is read, so the reading cannot honestly be
+    called "the UK 9 price" (BACKLOG 0.12). Two cheap, specific signals are read: a <select> whose own
+    attributes mention size, and the option it marks selected; and any element carrying
+    aria-selected="true" whose text is a size. Both must yield a real size token, so a tab or a colour
+    swatch cannot be mistaken for a size.
+    """
+    if not raw_html:
+        return None
+    if isinstance(raw_html, bytes):
+        raw_html = raw_html.decode("utf-8", "replace")
+    for attrs, body in _SELECT.findall(raw_html):
+        if not re.search(r"(?i)size", attrs):
+            continue
+        for oattrs, otext in _OPTION.findall(body):
+            if not re.search(r"(?i)\bselected\b", oattrs):
+                continue
+            m = _SIZE_SYS.search(otext)
+            if m:
+                return f"{m.group(1).upper()} {m.group(2)}"
+    for text in _ARIA_SEL.findall(raw_html):
+        m = _SIZE_SYS.search(text)
+        if m:
+            return f"{m.group(1).upper()} {m.group(2)}"
+    return None
+
+
 def structured_price(raw_html, want=None, want_size=None):
     """(value, line) from the page's own product data (JSON-LD offers, meta tags), or None.
 
@@ -386,8 +422,19 @@ def structured_price(raw_html, want=None, want_size=None):
     if len(distinct) == 1:
         label = f"{sym}{distinct[0]:.2f} from the page's own product data"
         if sizeless:
-            label += (f" (one price for the whole size run: the page does not price sizes apart, so "
-                      f"{want_size.strip()} is not checked one by one)")
+            shown = selected_size(raw_html)
+            if shown and desired and size_key(shown) & desired:
+                label += f" (this is the size the page has selected, {shown}, the one asked for)"
+            elif shown:
+                # the page picks a default size and publishes that one price. Recording it as the
+                # watched size would be a guess that reads like a fact, so the reading says which size
+                # the page is showing (BACKLOG 0.12). Not a refusal: the figure is real, and refusing
+                # would repeat the "not on this page" mistake of NOTES §94.
+                label += (f" (the page has {shown} selected, so this may be that size's price: "
+                          f"{want_size.strip()} is not shown on its own)")
+            else:
+                label += (f" (one price for the whole size run: the page does not price sizes apart, so "
+                          f"{want_size.strip()} is not checked one by one)")
         return distinct[0], label
     if want:
         wsize = _size_tokens(want)

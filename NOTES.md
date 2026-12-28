@@ -1993,3 +1993,36 @@ about a page's own data being wrong: it was not wrong, and a number without its 
 * Not done: an alert threshold is still pounds only; if a client ever wants to be alerted in another currency
   the form needs a currency beside the number. And a shop that changes currency again will show up as a
   relabelled row the way Tower London just did, which is honest but easy to miss on a page of numbers.
+
+## 98. The size the page has selected, not the size we hoped for
+
+The other half of the size question (BACKLOG 0.12). A page that prices its sizes apart still publishes one
+figure, the price of whichever variant the shop has selected. Before this, a watch set to UK 9 on such a page
+recorded the default size's price with nothing on the reading to say so: the label said "from the page's own
+product data", which reads as the product's price and is really the UK 8's.
+
+`tagging.selected_size(raw)` reads the page's own answer, from two narrow signals: a `<select>` whose own
+attributes mention size, and the `<option>` it marks `selected`; and any element with
+`aria-selected="true"` whose text is a real size token. Both must produce a `UK 9`-shaped token, so a colour
+swatch or a content tab that happens to be selected is not read as a size.
+
+Then, in the single-price branch:
+
+* selected size is the wanted one: "£180.00 ... (this is the size the page has selected, UK 9, the one
+  asked for)". Now verifiable at a glance.
+* selected size is a different one: "£180.00 ... (the page has UK 8 selected, so this may be that size's
+  price: UK 9 is not shown on its own)". The reading is kept, and it names the size it belongs to.
+* no selector at all: unchanged, "one price for the whole size run ... not checked one by one" (JD Sports).
+
+Deliberately a caveat, not a refusal. §94 is the reason: refusing to record on a page that does sell the size
+was a false statement about a real shop, and "the page is showing UK 8" is a fact the reading can carry. A
+watched size being absent is the case that refuses, and only with evidence (a named variant list in that
+size system).
+
+Not done, and why: reading a per-size price map out of the page's own script data. The shops that publish one
+(the ones that would prove it) answer our reads with a bot wall or 403: schuh and office both refused a
+plain fetch on 2026-12-28, and the two live size watches we have are JD Sports (no per-size pricing) and
+Tower London (one JSON-LD price, in kroner). Writing a parser for a shape no live page of ours shows is a
+guess, so it stays in BACKLOG 0.12 with the reason recorded rather than shipped untested. Five suite checks
+cover the selector reading: option text, the swatch that is not a size, the wanted size selected, another
+size selected, and that the latter is still a reading.

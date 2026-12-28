@@ -1149,6 +1149,28 @@ _flat = ('<script type="application/ld+json">{"@type":"Product","name":"Nike Air
 _v, _ln = _tg3.structured_price(_flat, want="Nike Air Force 1", want_size="UK 9")
 check("a page that quotes one price for the size run is not reported as missing the size",
       _v == 110.0 and "one price for the whole size run" in _ln, (_v, _ln))
+# the page that prices sizes apart but publishes only the one it has selected (BACKLOG 0.12)
+_selshoe = ('<select name="size" id="size-select">'
+            '<option value="uk-8">UK 8</option><option value="uk-9" selected>UK 9</option>'
+            '</select>'
+            '<script type="application/ld+json">{"@type":"Product","name":"Dr. Martens 1460",'
+            '"offers":{"@type":"Offer","price":"180.00"}}</script>')
+check("the size a page has selected is read from its selector",
+      _tg3.selected_size(_selshoe) == "UK 9", _tg3.selected_size(_selshoe))
+check("a colour swatch marked selected is not read as a size",
+      _tg3.selected_size('<button aria-selected="true">Black</button>') is None,
+      _tg3.selected_size('<button aria-selected="true">Black</button>'))
+_v, _ln = _tg3.structured_price(_selshoe, want="Dr. Martens 1460", want_size="UK 9")
+check("when the page's selected size is the one asked for, the reading says so",
+      _v == 180.0 and "the size the page has selected, UK 9" in _ln, (_v, _ln))
+_selshoe8 = _selshoe.replace('<option value="uk-9" selected>UK 9</option>',
+                             '<option value="uk-9">UK 9</option>'
+                             '<option value="uk-8" selected>UK 8</option>')
+_v, _ln = _tg3.structured_price(_selshoe8, want="Dr. Martens 1460", want_size="UK 9")
+check("when the page has another size selected, the reading names that size, not the watched one",
+      _v == 180.0 and "the page has UK 8 selected" in _ln and "UK 9 is not shown on its own" in _ln,
+      (_v, _ln))
+check("and it is still a reading, not a refusal: the page did show a price", _v is not None, _v)
 _szsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
                      "created, size) VALUES (?, 'price-size-probe', 'https://example.org/shoe', 60, '', "
                      "'', '2026-12-22T00:00:00+00:00', 'UK 9')", (_ph,)).lastrowid

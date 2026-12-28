@@ -361,7 +361,7 @@ morning brief that needs a person ("2 things need you today").
 - **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
   item 1 (price watching) lands.
 
-### 0.12 Sizes are matched on the page, not chosen by the shop (half closed, 2026-12-28)
+### 0.12 Sizes are matched on the page, not chosen by the shop (closed except the script-data map, 2026-12-28)
 
 A desired size is matched against the variant names a page happens to publish. The dangerous half is fixed:
 a page that publishes one price and no per-size data (JD Sports, the best shoe source we have) used to be
@@ -369,6 +369,14 @@ answered "UK 9 is not on this page" and record nothing, which is a false stateme
 UK 9. It now reads "£110.00 ... (one price for the whole size run: the page does not price sizes apart, so
 UK 9 is not checked one by one)". Notes §94.
 
-**Still open:** the size the page has selected is not read, so on a page that does price sizes apart but
-only publishes the one on screen, the price is the page's default size's. Fixed means reading the size
-selector's current value and, where the page's own script data carries a per-size price map, using it.
+**Done 2026-12-28 (NOTES §98):** the size the page has selected is read from its own selector (a `<select>`
+whose attributes mention size and the `<option>` it marks selected, or an `aria-selected="true"` element whose
+text is a size), and the reading now says which size it belongs to: "this is the size the page has selected,
+UK 9" or "the page has UK 8 selected, so this may be that size's price: UK 9 is not shown on its own". A
+caveat, not a refusal, for the §94 reason. Five suite checks.
+
+**Still open, small:** reading a per-size price map out of the page's own script data. No live page we can
+read shows that shape: schuh and office answer our fetch with 403, and our two size watches are JD Sports (no
+per-size pricing) and Tower London (one JSON-LD price, in kroner). **Fixed means** a parser written against a
+real page's script data (a JSON variant list with a size and a price per entry) plus a fixture taken from
+that page, so the shape is proven rather than guessed.
