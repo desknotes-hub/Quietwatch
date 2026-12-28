@@ -2114,3 +2114,25 @@ hour. It never is.
 Live: Phantom Accountant 3 gov.uk pages every 60 → read about every 20 minutes; Kent Garden 14 perrywood pages
 every 240 → every 17 minutes; Stride & Sole 14 JD Sports pages every 360 → every 26 minutes. Seven suite
 checks (grouping, one-per-host silence, the floor case, both wordings, the suggestion). Both runs green.
+
+## 102. Two small honesties: a role check that answers the right code, and a promo you can see
+
+**A member's refused suggestion answered 400.** `POST /grid/match` looked the suggestion up and then fell
+through to "That suggestion cannot be accepted." for anything it did not like. A team member pressing "It is
+this" therefore got a 400, which says their request was malformed when what is wrong is that the product list
+is not theirs to change (the same rule `/grid/import` and `/grid/product/remove` already enforced with a 403).
+The role check now comes first, before the row lookup, and answers 403 with the sentence the other two use.
+Nothing leaked before and nothing leaks now; the difference is whether the message is true. Suite: a member
+posting to `/grid/match` gets 403 and the word "owner", and the existing isolation case (another client's
+suggestion, as the owner) still gets its 404.
+
+**The promo window is drawn, not just dated.** The history page listed each reading with "promo until 28 Dec"
+inside the line text; the sparkline showed shape with no idea that part of the shape was a temporary price. Now
+every reading carrying an end date shades the stretch it was in force on the sparkline (`<rect>` with
+`opacity=".13"` on currentColor, so the stylesheet does not move and no asset bump is needed), the table gains a
+"Promo until" column, and the SVG's aria-label says "shaded where the page quoted an end date". The column only
+appears when the page has ever quoted one: a column of dashes trains nobody and pushes the line that matters
+off a phone screen. Suite: a promo watch's page has the shading, the column and "28 Dec"; a watch that never had
+a promotion has no such column.
+
+Both runs exit 0 twice, service restarted, /health 200.

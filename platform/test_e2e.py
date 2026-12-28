@@ -386,6 +386,9 @@ check("and the grid does not offer a member those buttons",
       "Remove</button>" not in b and "name=csv" not in b, str(s))
 s, b, _ = req(mop, "/watch/alert", {"csrf": mcsrf, "sid": "uk-consultations", "below": "9", "above": ""})
 check("a member can still set a price alert", s in (200, 303), str(s))
+s, b, _ = req(mop, "/grid/match", {"csrf": mcsrf, "id": "1", "action": "accept"})
+check("a member's refused suggestion answers 403 forbidden, not 400 bad request",
+      s == 403 and "owner" in b, (s, b[b.find("<h1>"):][:80] if b else ""))
 req(op, "/watch/alert", {"csrf": c5, "sid": "uk-consultations", "below": "", "above": ""})
 s, b, _ = req(op, "/team/reset", {"csrf": c5, "user": mid})
 check("the owner resets a passphrase", s == 200 and "<pre>" in b, str(s))
@@ -1241,6 +1244,14 @@ _pv = con.execute("SELECT value, line, \"until\" FROM prices WHERE source_id=? O
 check("the end of a promotion is named as the reason the price moved",
       _pv and _pv["value"] == 9.99 and not _pv["until"] and "promotion has ended" in _pv["line"],
       dict(_pv) if _pv else None)
+_ps, _pb, _ = req(op, "/price?sid=promo-probe")
+check("the history page draws the promo window: a shaded stretch and an end date per reading",
+      _ps == 200 and "<rect" in _pb and 'opacity=".13"' in _pb and "Promo until" in _pb
+      and "28 Dec" in _pb, (_ps, "rect" in _pb, "Promo until" in _pb))
+check("and the shading is described for a screen reader, not only seen",
+      "shaded where the page quoted an end date" in _pb, "")
+_ws, _wb, _ = req(op, "/price?sid=uk-consultations")
+check("a watch that has never had a promotion gets no column of dashes", "Promo until" not in _wb, "")
 con.execute("DELETE FROM prices WHERE source_id=?", (_prsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_prsid,))
 con.commit()

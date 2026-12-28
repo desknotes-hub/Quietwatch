@@ -24,6 +24,10 @@ defect that gets shipped again.
       alerts and impossible bands were accepted; a member could edit the product list; the new grid
       controls had no CSS. Each now has a check in the suite.
 
+- [x] **2026-12-27 · Minor: a member's refused suggestion action answers 400, not 403 (fixed 2026-12-28).**
+      **Fixed:** the role check in `/grid/match` now runs before the row lookup and answers 403 for a non-owner
+      with the same sentence `/grid/import` uses; suite check added (a member gets 403 and "owner"), and the
+      owner's cross-client case still 404s. NOTES §102.
 - [ ] **2026-12-27 · Minor: a member's refused suggestion action answers 400, not 403.** A member who
       presses "It is this" on someone else's suggestion gets "That suggestion cannot be accepted." with a
       400. Nothing leaks and nothing changes, but the status should say forbidden. **Fixed means** the
@@ -84,8 +88,10 @@ defect that gets shipped again.
       (`priceValidUntil` the next day). Shipped as NOTES §91: `prices.until` holds the date,
       `tagging.promo_until()` reads it, the line and the grid cell say "promo until 28 Dec", the CSV has a
       `promo_until` column, and a reading that loses its date says "(the promotion has ended)" so a jump to
-      full price is not read as a rival's choice. Live on six Perrywood lines the same evening. Still open in
-      spirit: the history page does not yet draw the promo window, only the date on each reading.
+      full price is not read as a rival's choice. Live on six Perrywood lines the same evening.
+      **The history page half is done 2026-12-28 (NOTES §102):** the sparkline shades the stretch each promotional
+      reading was in force, the table has a "Promo until" column (only when the page has ever quoted one), and
+      the aria-label says what the shading means.
 
 - [ ] **2026-12-27 · At 500+ products, one thing left will bite before the grid does.** Measured in
       NOTES §86. (a) **fixed 2026-12-28, NOTES §95:** matching was 57.7 s for 500 products x one

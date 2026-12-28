@@ -1456,8 +1456,30 @@ def client_max_sources(con, cid):
     return 25
 
 
+def _short_date(iso):
+    """ "28 Dec" for a stored date, or the text as it came if it is not a date."""
+    try:
+        return datetime.fromisoformat(iso).strftime("%-d %b")
+    except (TypeError, ValueError):
+        return iso or ""
+
+
+def _promo_until(row):
+    """The ISO date a reading was quoted until, or ""."""
+    try:
+        return row["until"] or ""
+    except (KeyError, IndexError):
+        return ""
+
+
 def price_spark(rows, width=220, height=44):
-    """An inline SVG of the price history, newest last. No library, no JavaScript, no request."""
+    """An inline SVG of the price history, newest last. No library, no JavaScript, no request.
+
+    A reading the page quoted "until" a date is shaded across the stretch it was in force, so a promotion is
+    visible as a period rather than only as a date on one row: the drop and its end date are one story, and
+    the shape of the line alone cannot tell a promo from a rival's cut (BACKLOG §0, "the history page does not
+    draw the promo window"). The shading uses opacity on currentColor, so no rule in the stylesheet has to move.
+    """
     vals = [r["value"] for r in rows]
     if len(vals) < 2:
         return ""
@@ -1466,11 +1488,20 @@ def price_spark(rows, width=220, height=44):
     step = width / (len(vals) - 1)
     pts = " ".join(f"{i * step:.1f},{height - 4 - (v - lo) / span * (height - 8):.1f}"
                    for i, v in enumerate(vals))
+    bands = ""
+    for i, r in enumerate(rows):
+        if not _promo_until(r):
+            continue
+        x0 = i * step
+        x1 = min(width, x0 + step)
+        bands += (f'<rect x="{x0:.1f}" y="0" width="{max(1.0, x1 - x0):.1f}" height="{height}" '
+                  f'fill="currentColor" opacity=".13"/>')
     up = vals[-1] >= vals[0]
     cls = "up" if up else "down"
     return (f'<svg class="spark {cls}" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
             f'role="img" aria-label="price history, {len(vals)} readings, from {fmt_price(vals[0])} '
-            f'to {fmt_price(vals[-1])}"><polyline points="{pts}" fill="none" stroke="currentColor" '
+            f'to {fmt_price(vals[-1])}{"" if not bands else ", shaded where the page quoted an end date"}"'
+            f'>{bands}<polyline points="{pts}" fill="none" stroke="currentColor" '
             f'stroke-width="2" stroke-linejoin="round"/></svg>')
 
 
@@ -1489,8 +1520,8 @@ def view_price_one(con, u, qs):
     if "product_id" in w.keys() and w["product_id"]:
         prod = con.execute("SELECT name, code FROM products WHERE client_id = ? AND id = ?",
                            (cid, w["product_id"])).fetchone()
-    rows = con.execute("SELECT value, at, line, currency FROM prices WHERE client_id = ? AND source_id = ? "
-                       "ORDER BY id", (cid, w["id"])).fetchall()
+    rows = con.execute('SELECT value, at, line, currency, "until" FROM prices '
+                       'WHERE client_id = ? AND source_id = ? ORDER BY id', (cid, w["id"])).fetchall()
     name = f'“{prod["name"]}”' if prod else esc(w["sid"])
     head = (f'<section class="hero"><div><p class="eyebrow">price history</p><h1>{name}</h1>'
             f'<p class="sub">{esc(_host(w["url"]))} · {esc(w["sid"])} · '
@@ -1543,17 +1574,25 @@ def view_price_one(con, u, qs):
                    f'<p>{price_spark(rows)}</p>')
     trs = ""
     prev = None
+    # the promo column appears only when the page has ever quoted an end date: a table of dashes teaches
+    # nothing and pushes the line that matters off a phone screen
+    has_promo = any(_promo_until(r) for r in rows)
     for r in rows:
         delta = ""
         if prev:
             p = 100 * (r["value"] / prev - 1) if prev else 0
             delta = f'{p:+.1f}%'
         prev = r["value"]
+        promo = ""
+        if has_promo:
+            u = _promo_until(r)
+            promo = f'<td class="mut">{esc(_short_date(u)) if u else "—"}</td>'
         trs += (f'<tr><td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
                 f'<td><b>{fmt_money(r["value"], _cur_of(r))}</b></td><td>{delta or "first"}</td>'
-                f'<td class="mut">{esc(r["line"] or "")}</td></tr>')
+                f'{promo}<td class="mut">{esc(r["line"] or "")}</td></tr>')
     body += alert_html
     body += ('<table class="summary"><thead><tr><th>When</th><th>Price</th><th>Change</th>'
+             + ('<th>Promo until</th>' if has_promo else '') +
              '<th>Read from</th></tr></thead><tbody>' + trs + "</tbody></table>"
              '<p class="hint">One row per movement, not per sweep: a price that sits still is a gap in '
              'this table, not a missing reading. A reading with several prices on the page is the '
@@ -3654,6 +3693,13 @@ class App(BaseHTTPRequestHandler):
                                                    qs=self.qs))
             if path == "/grid/match":
                 cid = cid_of(u)
+                # the role check comes first, on purpose: a member pressing "It is this" gets "forbidden"
+                # rather than a row-lookup miss dressed up as a bad request. Nothing leaked either way, but
+                # a 400 tells the person their request was malformed when what is wrong is their role.
+                if u.get("role") != "owner" and not u.get("is_operator"):
+                    return self.send(403, page("Forbidden", "<h1>Only the account owner can change the "
+                                               "product list.</h1><p>Ask them, or link watches to the "
+                                               "products already on it.</p>", u))
                 try:
                     mid = int(f.get("id") or 0)
                 except ValueError:
