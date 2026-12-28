@@ -2026,3 +2026,41 @@ Tower London (one JSON-LD price, in kroner). Writing a parser for a shape no liv
 guess, so it stays in BACKLOG 0.12 with the reason recorded rather than shipped untested. Five suite checks
 cover the selector reading: option text, the swatch that is not a size, the wanted size selected, another
 size selected, and that the latter is still a reading.
+
+## 99. The price was on the page all along; our number reader was English-only
+
+The rendered-price blind spot (BACKLOG §0, the item that would not close). The belief was that Tower
+London's product price arrives only after JavaScript runs, so no rival-free check could see it. It is not
+true. The page the sweeper already fetches carries the price four times as visible text:
+
+    1.328,00 kr
+
+and our money reader only matched `£`/`$`/`€` *before* the number and a `.` decimal, so it saw no figure at
+all. The blindness was in `_MONEY`, not in the page. Measured by rendering the page in Chromium (677 KB) and
+diffing against the plain fetch (594 KB): the amounts are identical, nothing about the price is added by
+JavaScript. That also settles the "read the add-to-basket element" plan: it would have meant a browser launch
+per watch, about 6 s each, to fetch a figure that is already in the response we have.
+
+`_money_number()` now reads both conventions: "1.328,00", "1,328.00", "1,328", "9,99", "1.234.567,89". Rule:
+when both separators appear the last one is the decimal; a lone comma with exactly three digits after it is a
+thousands separator; anything else is a decimal. `visible_mismatch()` scans with the same reader, so on a
+continental page it can finally disagree: `visible_mismatch(lines, 170.0, "DKK")` on the live page now answers
+"the page itself shows kr 1,328.00" where before it answered "" for every value. Reviews and ratings joined
+the furniture list, because "34,000+ reviews" is a number on the page that is not a price.
+
+**The size map was in the same response.** Each size option is `UK 6 / EU 39 / US 8 - 1.328,00 kr`, and
+`disabled="disabled"` is the size the shop does not have. `tagging.size_prices()` reads that as
+`{("UK","6"): (1328.0, False), ...}`, so BACKLOG 0.12's last open half is answered from the page's markup
+rather than from its JavaScript. Live on the one size watch we have (Tower London, UK 6):
+
+    before: kr 1,327.00 for UK 6 ("Dr. Martens 1460 Smooth Women's - UK 6 /")
+    after:  kr 1,328.00 for UK 6 (the page's own size list, sold out on this page)
+
+A size outside the list is refused with the sizes the page does list, in the wanted size system only ("UK 11
+is not on this page (it lists UK 3, UK 4, UK 5, UK 6, UK 6.5, UK 7, UK 8)"), not with all 21 UK/EU/US entries.
+The per-size map is checked before the JSON-LD variant list and before the single-price shortcut, because it
+is the shop's own statement about each size.
+
+Twelve suite checks cover the new ground: the size map (priced, sold out, not listed), the money reader in
+both conventions, and the continental visible-mismatch case (flagged in the shop's currency, silent when the
+page agrees). Both runs exit 0, service restarted, /health 200.

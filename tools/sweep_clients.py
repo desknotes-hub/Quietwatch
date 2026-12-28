@@ -619,7 +619,7 @@ def record_price(con, r, lines, raw=None):
                 line = (line or "") + outlier
     # a second opinion that does not need a rival shop: the page's own visible text. Only speaks when the
     # page repeats a figure and that figure is not the one we read.
-    mismatch = visible_mismatch(lines, value) if not rule else ""
+    mismatch = visible_mismatch(lines, value, cur) if not rule else ""
     if mismatch:
         line = (line or "") + f" (check this: {mismatch}, not this figure)"
     last = con.execute("SELECT id, value, line, until, currency FROM prices WHERE source_id = ? "

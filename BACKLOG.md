@@ -59,6 +59,16 @@ defect that gets shipped again.
       needs a rival shop (the cross-shop flag, which needs two) or someone who knows the product. Fixed means
       reading the rendered add-to-basket element on the watches whose page renders its price after load, which
       widens the check to more pages but cannot settle this one.
+      **Closed 2026-12-28, first half (NOTES §99), and the premise was wrong.** The Tower London price is not
+      rendered: the page the sweeper already fetches shows "1.328,00 kr" four times, and our money reader only
+      understood `£` in front of the number with a `.` decimal. Rendering the page in Chromium (677 KB) and
+      diffing against the plain fetch (594 KB) showed no price added by JavaScript. `_money_number()` now reads
+      both conventions, so `visible_mismatch()` works on continental pages too: live, it answers "the page
+      itself shows kr 1,328.00" where it used to answer nothing for every value.
+      **Still open, small and unproven:** a page whose price genuinely arrives only after JavaScript *and*
+      publishes no structured data at all. No live watch of ours is such a page (every price watch we have
+      carries JSON-LD or a meta price), so the add-to-basket reader stays unbuilt: a browser launch per watch
+      to cover a case we cannot point at yet. **Fixed means** one real page of that kind, kept as a fixture.
 
 - [x] **2026-12-27 · A promotional price is stored like any other price (fixed the same day).** Found
       during coverage work: five Westland lines at Perrywood read £6.99, and the page's JSON-LD says why
@@ -375,8 +385,8 @@ text is a size), and the reading now says which size it belongs to: "this is the
 UK 9" or "the page has UK 8 selected, so this may be that size's price: UK 9 is not shown on its own". A
 caveat, not a refusal, for the §94 reason. Five suite checks.
 
-**Still open, small:** reading a per-size price map out of the page's own script data. No live page we can
-read shows that shape: schuh and office answer our fetch with 403, and our two size watches are JD Sports (no
-per-size pricing) and Tower London (one JSON-LD price, in kroner). **Fixed means** a parser written against a
-real page's script data (a JSON variant list with a size and a price per entry) plus a fixture taken from
-that page, so the shape is proven rather than guessed.
+**Done 2026-12-28, the same day (NOTES §99):** the per-size price map *was* in the page the sweeper already
+fetches, in the size selector: `UK 6 / EU 39 / US 8 - 1.328,00 kr`, with `disabled="disabled"` marking the
+sizes the shop does not have. `tagging.size_prices()` reads it, is checked before the JSON-LD variants and the
+single price, and says "sold out on this page" where that is the case. Tower London's UK 6 watch now reads from
+the list. Fully closed: no part of §0.12 is open.

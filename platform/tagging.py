@@ -295,6 +295,71 @@ def _size_tokens(text):
         return set()
 
 
+_MONEY_OPT = re.compile(r"""(?:(?P<pre>[£$€])\s?(?P<a>\d[\d.,]*))"""
+                        r"""|(?:(?P<b>\d[\d.,]*)\s?(?P<cur>kr|DKK|SEK|NOK|EUR|CHF|PLN|GBP|USD)\b)""",
+                        re.IGNORECASE)
+
+
+def _money_number(s):
+    """"1.328,00" -> 1328.0, "1,328.00" -> 1328.0, "1,328" -> 1328.0, "9,99" -> 9.99.
+
+    A shop quoting kroner or euros prints the number the other way round, and tower-london.com's own size
+    list reads "UK 6 / EU 39 / US 8 - 1.328,00 kr": a parser that assumed an English decimal point would
+    read that as 1.328 kroner and be wrong by a factor of a thousand (NOTES §99).
+    """
+    s = (s or "").strip().replace("\u00a0", " ")
+    if not s:
+        return None
+    if "." in s and "," in s:
+        dec = "." if s.rfind(".") > s.rfind(",") else ","
+        s = s.replace("," if dec == "." else ".", "").replace(dec, ".")
+    elif "," in s:
+        head, _, tail = s.rpartition(",")
+        if len(tail) == 3 and head.replace(",", "").replace(" ", "").isdigit():
+            s = s.replace(",", "")            # 1,328 -> a thousands separator
+        else:
+            s = head.replace(",", "") + "." + tail
+    elif s.count(".") >= 2:
+        s = s.replace(".", "")
+    try:
+        v = float(s)
+    except ValueError:
+        return None
+    return v if v > 0 else None
+
+
+def size_prices(raw_html):
+    """{(system, number): (value, in_stock)} from the page's own size list, or {}.
+
+    The last piece of the size question (BACKLOG 0.12). A page that prices sizes apart publishes the map
+    in its size selector: tower-london.com's options read "UK 6 / EU 39 / US 8 - 1.328,00 kr", and an
+    option carrying disabled="disabled" is the size it does not have. Before this, a watch set to UK 6 on
+    that page got the default (UK 3) price, and the only honest thing to say was "the page has UK 3
+    selected". Read from the markup, not from JavaScript: the same options are in the page the sweeper
+    already fetches, so this costs nothing and needs no browser (NOTES §99).
+    """
+    if not raw_html:
+        return {}
+    if isinstance(raw_html, bytes):
+        raw_html = raw_html.decode("utf-8", "replace")
+    out = {}
+    for attrs, text in _OPTION.findall(raw_html):
+        text = re.sub(r"(?is)<[^>]+>", " ", text)
+        keys = size_key(text)
+        if not keys:
+            continue
+        m = _MONEY_OPT.search(text)
+        if not m:
+            continue
+        value = _money_number(m.group("a") or m.group("b"))
+        if not value:
+            continue
+        stocked = not re.search(r"(?i)\bdisabled\b", attrs)
+        for k in keys:
+            out[k] = (round(value, 2), stocked)
+    return out
+
+
 _SYMBOLS = {"GBP": "\u00a3", "DKK": "kr ", "EUR": "\u20ac", "USD": "$", "SEK": "kr ", "NOK": "kr ",
             "CHF": "CHF ", "PLN": "z\u0142 ", "AUD": "A$", "CAD": "C$"}
 
@@ -326,9 +391,14 @@ def selected_size(raw_html):
     if isinstance(raw_html, bytes):
         raw_html = raw_html.decode("utf-8", "replace")
     for attrs, body in _SELECT.findall(raw_html):
-        if not re.search(r"(?i)size", attrs):
+        opts = _OPTION.findall(body)
+        # the select does not have to say "size" to be a size run: Shopify names it id="id" and prints the
+        # size in each option ("UK 6 / EU 39 / US 8 - 1.328,00 kr"). Requiring two sized options keeps a
+        # quantity picker or a one-off dropdown out of it.
+        sized = [o for o in opts if _SIZE_SYS.search(o[1])]
+        if len(sized) < 2 and not re.search(r"(?i)size", attrs):
             continue
-        for oattrs, otext in _OPTION.findall(body):
+        for oattrs, otext in opts:
             if not re.search(r"(?i)\bselected\b", oattrs):
                 continue
             m = _SIZE_SYS.search(otext)
@@ -394,6 +464,21 @@ def structured_price(raw_html, want=None, want_size=None):
         # single-price shortcut, because one price for seven sizes still does not answer "do you have
         # a UK 9".
         desired = size_key(want_size)
+        per_size = size_prices(raw_html) if desired else {}
+        if per_size:
+            # the page's own size list, complete with which sizes it does not have: the strongest answer
+            # available, and the one shape a live page actually shows (tower-london.com, NOTES §99)
+            hit = [k for k in sorted(desired) if k in per_size]
+            if hit:
+                v, stocked = per_size[hit[0]]
+                label = (f"{sym}{v:,.2f} for {want_size.strip()} (the page's own size list"
+                         f"{'' if stocked else ', sold out on this page'})")
+                return v, label
+            systems = {s for s, _ in desired}
+            have = [(s_, n) for s_, n in per_size if s_ in systems]
+            listed = ", ".join(f"{s_} {n}" for s_, n in sorted(have, key=lambda k: (k[0], float(k[1]))))
+            return None, (f"{want_size.strip()} is not on this page (it lists {listed}), so no price "
+                          f"was read")
         named = [(n, round(v, 2)) for n, v in vals if n]
         if desired and named:
             fit = [(n, v) for n, v in named if desired.issubset(size_key(n))]
@@ -457,10 +542,10 @@ _MONEY = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
 # flagged "(the page itself shows £50.00)" because the sidebar's band filter says £50 four times.
 _FURNITURE = re.compile(r"(?i)(\b(up to|above|under|over|between|from|spend|orders? (over|above))\b\s*[£$€]"
                         r"|[£$€]\s?\d[\d,.]*\s*[-–—]\s*[£$€]?\s*\d"
-                        r"|\b(delivery|shipping|postage|free)\b)")
+                        r"|\b(delivery|shipping|postage|free|reviews?|ratings?|rated|stars?)\b)")
 
 
-def visible_mismatch(lines, value):
+def visible_mismatch(lines, value, currency=None):
     """"the page itself shows £170.00" when the page's text never mentions the price we read, or "".
 
     Some pages keep a correct structured price; some publish a wrong one in their own data (tower-london:
@@ -476,12 +561,10 @@ def visible_mismatch(lines, value):
     for line in lines or []:
         if _FURNITURE.search(line or ""):
             continue
-        for m in _MONEY.finditer(line):
-            try:
-                v = round(float(m.group(1).replace(",", "")), 2)
-            except ValueError:
-                continue
-            if v > 1:
+        for m in _MONEY_OPT.finditer(line):
+            v = _money_number(m.group("a") or m.group("b"))
+            if v and v > 1:
+                v = round(v, 2)
                 seen[v] = seen.get(v, 0) + 1
     if not seen:
         return ""
@@ -490,4 +573,4 @@ def visible_mismatch(lines, value):
     repeats = sorted((v for v, n in seen.items() if n >= 2), key=lambda v: -seen[v])
     if not repeats:
         return ""
-    return f"the page itself shows £{repeats[0]:,.2f}"
+    return f"the page itself shows {symbol_for(currency)}{repeats[0]:,.2f}"

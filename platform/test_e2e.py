@@ -1157,6 +1157,30 @@ _selshoe = ('<select name="size" id="size-select">'
             '"offers":{"@type":"Offer","price":"180.00"}}</script>')
 check("the size a page has selected is read from its selector",
       _tg3.selected_size(_selshoe) == "UK 9", _tg3.selected_size(_selshoe))
+# the per-size price map in the page's own size list (tower-london.com's markup, copied 2026-12-28)
+_sizelist = ('<select name="id">'
+             '<option selected="selected" value="1">UK 3 / EU 36 / US 5 - 1.328,00 kr</option>'
+             '<option disabled="disabled" value="2">UK 6 / EU 39 / US 8 - 1.328,00 kr</option>'
+             '</select>'
+             '<script type="application/ld+json">{"@type":"Product","name":"Dr. Martens 1460",'
+             '"offers":{"type":"Offer","price":"1328.00","priceCurrency":"DKK"}}</script>')
+_sp = _tg3.size_prices(_sizelist)
+check("the page's own size list is read as a price per size",
+      _sp.get(("UK", "6")) == (1328.0, False) and _sp.get(("UK", "3")) == (1328.0, True), _sp)
+check("a continental price reads as 1.328,00 = one thousand three hundred and twenty-eight",
+      _tg3._money_number("1.328,00") == 1328.0 and _tg3._money_number("1,328.00") == 1328.0
+      and _tg3._money_number("9,99") == 9.99,
+      (_tg3._money_number("1.328,00"), _tg3._money_number("9,99")))
+_v, _ln = _tg3.structured_price(_sizelist, want="Dr. Martens 1460", want_size="UK 6")
+check("a size in that list is priced from it, and says it is sold out",
+      _v == 1328.0 and "kr 1,328.00 for UK 6" in _ln and "sold out" in _ln, (_v, _ln))
+_v, _ln = _tg3.structured_price(_sizelist, want="Dr. Martens 1460", want_size="UK 3")
+check("a size the list has in stock is priced without the sold-out note",
+      _v == 1328.0 and "UK 3" in _ln and "sold out" not in _ln, (_v, _ln))
+_v, _ln = _tg3.structured_price(_sizelist, want="Dr. Martens 1460", want_size="UK 11")
+check("a size outside the list is refused, naming the sizes it does list",
+      _v is None and "UK 11 is not on this page" in _ln and "UK 6" in _ln and "EU 36" not in _ln,
+      (_v, _ln))
 check("a colour swatch marked selected is not read as a size",
       _tg3.selected_size('<button aria-selected="true">Black</button>') is None,
       _tg3.selected_size('<button aria-selected="true">Black</button>'))
@@ -1285,6 +1309,15 @@ check("a page repeating the price we read is not flagged",
       _tg3.visible_mismatch(["£170.00", "£170.00"], 170.0) == "", "")
 check("a single figure in a delivery line is not a product price to argue with",
       _tg3.visible_mismatch(["Free delivery over £70"], 1328.0) == "", "")
+# the same check on a shop that prints its numbers the continental way (tower-london, NOTES §99)
+check("a continental price with the currency after the number is read as a figure",
+      _tg3.visible_mismatch(["1.328,00 kr", "1.328,00 kr"], 170.0, "DKK")
+      == "the page itself shows kr 1,328.00",
+      _tg3.visible_mismatch(["1.328,00 kr", "1.328,00 kr"], 170.0, "DKK"))
+check("and a page that does show the reading is still not flagged",
+      _tg3.visible_mismatch(["1.328,00 kr", "1.328,00 kr"], 1328.0) == "", "")
+check("the currency in the sentence is the shop's, not a guessed pound sign",
+      "kr " in _tg3.visible_mismatch(["1.328,00 kr", "1.328,00 kr"], 170.0, "DKK"), "")
 _smsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
                      "created, alert_above) VALUES (?, 'mismatch-probe', 'https://example.org/m', 60, '', "
                      "'', '2026-12-27T00:00:00+00:00', 50)", (_ph,)).lastrowid
