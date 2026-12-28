@@ -395,8 +395,14 @@ morning brief that needs a person ("2 things need you today").
   says so in a line. Nothing to do here.
 - **Should the no-login link be the entry tier?** The market numbers say the smallest businesses want no login;
   the platform is login-first. Half a page of thinking before item 4 is designed.
-- **What paid price monitoring costs in the UK**, so the per-pair tier is priced against something real when
-  item 1 (price watching) lands.
+- **What paid price monitoring costs in the UK** (researched 2026-12-28): the note is
+  `10-topics/uk-price-monitoring/notes/2026-12-28-market-rates.md`. Tool-side anchors, verified: Distill $15 /
+  $35 / $80+ a month (£12–£63 for 50–500 monitors), Visualping's free plan 5 pages / 150 checks a month with no
+  paid figure readable (JS table), Skuuudle aimed at budgets from €10,000. Service-side anchor: the official UK
+  Tenders Alert Service is **£100 + VAT a year** after a three-month trial. Consequence for pricing: at those
+  tool prices a per-pair premium has to be justified by the person keeping the filter right, so the per-pair
+  tier should be argued per year against the £100 tender-alert subscription and the £15–35/hr VA hour, not
+  against Visualping.
 
 ### 0.12 Sizes are matched on the page, not chosen by the shop (closed except the script-data map, 2026-12-28)
 
