@@ -2245,3 +2245,37 @@ Suite: marked view served, links back to page and change, not sandboxed (it is o
 client's 404, the deep-line window, and the removed-only case. Both runs exit 0, service restarted, /health
 200. Checked against six live snapshots: events 181 and 183 mark their one changed line with 25 window rows;
 the removed-only events (178–180, 182) list what left the page.
+
+## 108. The free reader returned a bare list, so the only reader watch could never succeed (2026-12-28)
+
+Auditing the live catalogue (65 active watches across 4 clients) turned up one watch with no text at all:
+`bramble-garden-centre/dobbies-offers` (kind `reader`, `error_kind challenge`, 11 errors, `paused_until`
+2026-12-30, no `last_lines`). Its log was a trail of `TypeError: sequence item 0: expected str instance,
+list found`, `TypeError: can only concatenate list (not "tuple") to list` and `ValueError: too many values
+to unpack`, all against the same thing: `fetch(kind="reader")` returned `_lines_from_markdown(...)[0]`, a
+bare list of lines, while every caller (`read_source`, which unpacks `lines, links, _`) expected the same
+three-part answer as `html` and `render`. So a reader watch failed on its own *success*: the reader did
+get through on 26 December (17 lines kept as a baseline), the next sweep blew up, and after enough
+failures the backoff parked the watch for days against a wall the reader had already passed.
+
+Fixed in `tools/sweep_clients.py`:
+
+- `kind="reader"` now returns `(lines, links, None)`, with the links `_lines_from_markdown` already
+  collected (it returned them and the caller threw them away).
+- A watch whose kind is `reader` and whose reader is handed a wall, blocked, rate limited or failing now
+  tries the local browser and switches to `render` for good, instead of raising immediately. The browser
+  fallback existed for `html` watches only, which is how a watch that had already landed on the reader
+  could sit out a week of backoff while a renderer that gets through dobbies.com was on the same box.
+
+Three suite checks: the reader answer shape (with a real markdown sample and a link), a reader watch
+handed a bot wall switching to `render`, and both routes failing keeping the original `challenge` error
+rather than a crash. Both runs exit 0.
+
+Live: unpaused the dobbies watch and swept it by hand. The reader got through this time: baseline, 370
+lines, hash 1fedd08e681ac04c, `error_count` 0, `paused_until` NULL, kind still `reader`. Its 7 old events
+are all reviewed (five corrected as bot walls, two annotated as real reads that included navigation
+furniture).
+
+Also re-checked the structured-line suspicion from the same audit: across the newest 400 events no added
+line matches a tag, JSON or `\uXXXX` escape; the event that had looked structured (108) was already
+corrected on 27 December for the entity bug. Nothing to do there.

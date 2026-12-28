@@ -347,10 +347,12 @@ def fetch(url, kind="html", etag=None):
         if kind == "reader":
             # the reader answers 200 with its own apology when the wall holds, so content decides, not the
             # status: this is the path that put "Title: Just a moment..." into a client's feed
-            lines = _lines_from_markdown(read_with_jina(url), url)[0]
+            lines, links, _ = _lines_from_markdown(read_with_jina(url), url)
             if _wall_in_body(" ".join(lines[:20])) or "target url returned error" in " ".join(lines[:5]).lower():
                 raise FetchError("challenge", "the reader got the wall, not the page", 6, False)
-            return lines
+            # the same three-part answer as every other kind: the caller unpacks (lines, links, etag) and
+            # a bare list made every reader sweep die on ValueError/TypeError instead of being compared
+            return lines, links, None
         if kind != "render":
             with _opener.open(req, timeout=FETCH_TIMEOUT) as r:
                 raw = r.read(4_000_000)
@@ -857,6 +859,23 @@ def read_source(r, kind):
     """
     if kind == "feed":
         return fetch_feed(r["url"]) + (None,)
+    if kind == "reader":
+        # a watch already on the free reader: when the reader is handed a wall or is rate limited, the
+        # real browser on this box is the better route and takes over for good, instead of the watch
+        # sitting out a week of backoff against the same wall
+        try:
+            return fetch(r["url"], kind="reader") + (None,)
+        except FetchError as e:
+            if e.kind not in ("challenge", "blocked", "reader_busy", "reader_failed"):
+                raise
+            log(f'{r["client_slug"]}/{r["sid"]}: the free reader did not get through ({e.kind}), trying a real browser')
+            try:
+                lines, links, _ = fetch(r["url"], kind="render")
+            except FetchError as e2:
+                log(f'{r["client_slug"]}/{r["sid"]}: the browser did not get through either ({e2.kind})')
+                raise e
+            log(f'{r["client_slug"]}/{r["sid"]}: the browser got through, using it from now on')
+            return lines, links, None, "render"
     etag = r["etag"] if "etag" in r.keys() else None
     wall = None
     try:

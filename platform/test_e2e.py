@@ -1446,6 +1446,46 @@ check("and it does not fire the client's alert while two sources disagree",
 con.execute("DELETE FROM prices WHERE source_id=?", (_smsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_smsid,))
 con.commit()
+# ---- the free reader answers in the same shape as every other fetch, and a reader watch can leave it
+# (found 2026-12-28: fetch(kind='reader') returned a bare list while every caller unpacked three values,
+# so a reader watch — the only one is dobbies-offers — died on every successful read, and a reader
+# handed a bot wall never tried the browser that does get through)
+_rsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created, "
+                    "kind) VALUES (?, 'reader-probe', 'https://example.org/r', 60, '', '', "
+                    "'2026-12-28T00:00:00+00:00', 'reader')", (_ph,)).lastrowid
+con.commit()
+_rrow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts "
+                    "FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?", (_rsid,)).fetchone()
+_sw.read_with_jina = lambda url: ("# Example Shop\n\n[Home](https://example.org/)\n\n"
+                                  "A plain page with enough words to be a page.\n\n"
+                                  + "Item line\n\n" * 25 + "[Boots](https://example.org/boots)\n")
+_rl, _rlinks, _retag = _sw.fetch("https://example.org/r", kind="reader")
+check("a reader fetch answers (lines, links, etag) like every other kind, not a bare list",
+      isinstance(_rl, list) and len(_rl) > 20 and _rlinks.get("Home") == "https://example.org/",
+      (type(_rl).__name__, _rlinks))
+_sw.read_with_jina = lambda url: "Title: Just a moment...\n\nPerforming security verification\n"
+_sw.render_with_browser = lambda url, timeout=None: (
+    "<html><body>" + "".join(f"<p>Rendered line {i} of the page</p>" for i in range(60)) + "</body></html>")
+_rlines, _rlinks2, _retag2, _rswitch = _sw.read_source(_rrow, "reader")
+check("a reader watch handed a bot wall tries the real browser and switches to it",
+      _rswitch == "render" and len(_rlines) > 40 and "Rendered line 7 of the page" in _rlines,
+      (_rswitch, len(_rlines or [])))
+
+
+def _render_walled(url, timeout=None):
+    raise _sw.FetchError("render_failed", "local browser: exit 1", 2, False)
+
+
+_sw.render_with_browser = _render_walled
+try:
+    _sw.read_source(_rrow, "reader")
+    _rerr = None
+except _sw.FetchError as _e:
+    _rerr = _e.kind
+check("and when neither the reader nor the browser gets through the watch keeps its wall, not a crash",
+      _rerr == "challenge", _rerr)
+con.execute("DELETE FROM sources WHERE id=?", (_rsid,))
+con.commit()
 # ---- a failed read is one watch's problem, and a 304 must not take the sweep down with it
 # (found 2026-12-28: read_source called len() on the None a 304 returns, and the handler it then called,
 # record_failure, did not exist - so one changed page could end the run for every client)
