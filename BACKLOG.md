@@ -37,11 +37,9 @@ defect that gets shipped again.
       **Fixed:** the role check in `/grid/match` now runs before the row lookup and answers 403 for a non-owner
       with the same sentence `/grid/import` uses; suite check added (a member gets 403 and "owner"), and the
       owner's cross-client case still 404s. NOTES §102.
-- [ ] **2026-12-27 · Minor: a member's refused suggestion action answers 400, not 403.** A member who
-      presses "It is this" on someone else's suggestion gets "That suggestion cannot be accepted." with a
-      400. Nothing leaks and nothing changes, but the status should say forbidden. **Fixed means** the
-      role check comes before the row lookup in `/grid/match`, answering 403 for a non-owner, with a suite
-      check.
+- [x] **2026-12-27 · Minor: a member's refused suggestion action answers 400, not 403.** Closed 2026-12-28
+      by the entry above (role check first in `/grid/match`, 403, suite check). Kept only so the numbering
+      stays readable.
 
 - [x] **2026-12-27 · Accepting a suggestion could hang the request (fixed the same day).** The watch id
       was `f"{product}-{site}"[:40]` and the dedupe loop appended `-2` then truncated it away, so for two
@@ -102,7 +100,7 @@ defect that gets shipped again.
       reading was in force, the table has a "Promo until" column (only when the page has ever quoted one), and
       the aria-label says what the shading means.
 
-- [ ] **2026-12-27 · At 500+ products, one thing left will bite before the grid does.** Measured in
+- [x] **2026-12-27 · At 500+ products, one thing left will bite before the grid does.** Closed 2026-12-28.
       NOTES §86. (a) **fixed 2026-12-28, NOTES §95:** matching was 57.7 s for 500 products x one
       10,862-candidate catalogue; tokens are now cached and a title sharing no word with the product is
       skipped before it is scored, measured 87.5 s -> 2.4 s (37x) in `tools/bench_match.py` with the same
