@@ -418,6 +418,15 @@ def has_snapshot(eid):
     return os.path.exists(snapshot_path(eid))
 
 
+def baseline_snapshot_path(source_id):
+    # the page as it was on the first read; written once by the sweeper (tools/sweep_clients.save_baseline)
+    return os.path.join(SNAP_DIR, f"base-{int(source_id)}.html.gz")
+
+
+def has_baseline(source_id):
+    return os.path.exists(baseline_snapshot_path(source_id))
+
+
 def event_links(r):
     """The label -> URL map captured when the page was fetched, or an empty map."""
     try:
@@ -2393,6 +2402,10 @@ not a rebuild.</p></div><div class="badges">
                 quoted = " · ".join(f'“{esc(str(l)[:70])}”' for l in _read[:2])
                 more = f' <span class="mut">+{len(_read) - 2} more</span>' if len(_read) > 2 else ""
                 read_html = f'<p class="kv"><span>Read</span>{quoted}{more}</p>'
+            if has_baseline(r["id"]):
+                read_html += (f'<p class="hintline"><a href="/snapshot?first='
+                              f'{urllib.parse.quote(r["sid"])}">the page as it was when we started</a>'
+                              f'</p>')
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
 <header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
@@ -3198,6 +3211,29 @@ class App(BaseHTTPRequestHandler):
                                  extra={"Content-Disposition": 'attachment; filename="price-grid.csv"'})
             if path == "/numbers":
                 return self.send(200, view_numbers(con, u, qs))
+            if path == "/snapshot" and (qs.get("first") or [""])[0]:
+                # the baseline: what the page said when we started watching it. Same sandbox as a change
+                # snapshot, same client filter: the watch is looked up inside the caller's own account.
+                cid = cid_of(u)
+                bs = (qs.get("first") or [""])[0]
+                w = con.execute("SELECT id, url FROM sources WHERE client_id = ? AND sid = ?",
+                                (cid, bs)).fetchone() if cid else None
+                if not w or not has_baseline(w["id"]):
+                    return self.send(404, page("No snapshot", "<h1>No page was kept when this watch "
+                                               "started.</h1><p class=mut>It is kept from the first read "
+                                               "on, so a watch added before that has none.</p>", u))
+                import gzip as _gz
+                with _gz.open(baseline_snapshot_path(w["id"]), "rb") as f:
+                    raw = f.read().decode("utf-8", "replace")
+                base = (f'<base href="{esc(safe_href(w["url"]))}">' if safe_href(w["url"]) else "")
+                if re.search(r"(?i)<head[^>]*>", raw):
+                    raw = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base, raw, count=1)
+                else:
+                    raw = base + raw
+                return self.send(200, raw, "text/html; charset=utf-8", extra={
+                    "Content-Security-Policy": "sandbox; default-src 'none'; img-src https: data:; "
+                                               "style-src 'unsafe-inline' https:",
+                    "Content-Disposition": f'inline; filename="baseline-{w["id"]}.html"'})
             if path == "/snapshot":
                 try:
                     eid = int((qs.get("id") or ["0"])[0])

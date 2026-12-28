@@ -538,6 +538,45 @@ _s, _b, _h = req(op, "/snapshot?id=999999")
 check("and a change that does not exist is not found", _s == 404, _s)
 _s, _b, _h = req(op, "/snapshot?id=notanumber")
 check("and a junk id is not a file path", _s == 404, _s)
+# the baseline: what the page said when the watch started, kept from the first read
+import importlib.util as _ilub
+_swb_spec = _ilub.spec_from_file_location(
+    "qw_sw_base", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "tools", "sweep_clients.py"))
+_swb = _ilub.module_from_spec(_swb_spec)
+_swb_spec.loader.exec_module(_swb)
+for _old_b in con.execute("SELECT id FROM sources WHERE client_id=? AND sid='baseline-probe'", (_ph,)):
+    try:
+        os.unlink(_swb.baseline_path(_old_b["id"]))
+    except OSError:
+        pass
+con.execute("DELETE FROM sources WHERE client_id=? AND sid='baseline-probe'", (_ph,))
+con.commit()
+_src2 = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                    "created) VALUES (?, 'baseline-probe', 'https://example.org/base', 60, '', '', "
+                    "'2026-12-28T00:00:00+00:00')", (_ph,))
+con.commit()
+_bpid = _src2.lastrowid
+_swb.save_baseline(_bpid, b"<html><head><title>b</title></head><body><p>the page as we first saw it"
+                          b"</p></body></html>")
+check("the page as it was on the first read is kept once",
+      _swb.save_baseline(_bpid, b"<html><body>a later page</body></html>") is None
+      and os.path.exists(_swb.baseline_path(_bpid)), _swb.baseline_path(_bpid))
+_s, _b, _h = req(op, "/snapshot?first=baseline-probe")
+check("the baseline page is served from the watch card's own link",
+      _s == 200 and "the page as we first saw it" in _b, _s)
+check("and it carries the same sandbox as a change snapshot",
+      "sandbox" in (_h.get("Content-Security-Policy") or ""), _h.get("Content-Security-Policy"))
+_s, _b, _h = req(op3, "/snapshot?first=baseline-probe")
+check("isolation: another client cannot open this watch's baseline page", _s == 404, _s)
+con.execute("DELETE FROM sources WHERE id = ?", (_bpid,))
+con.commit()
+try:
+    os.unlink(_swb.baseline_path(_bpid))
+except OSError:
+    pass
+_s, _b, _h = req(op, "/sources")
+check("the card offers the baseline link only while the file exists", "first=baseline-probe" not in _b, "")
 con.execute("DELETE FROM events WHERE id = ?", (_split_ev,))
 con.execute("DELETE FROM sources WHERE id = ?", (_src.lastrowid,))
 con.commit()

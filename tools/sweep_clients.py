@@ -759,6 +759,22 @@ def save_snapshot(event_id, raw, url):
     return path
 
 
+def baseline_path(source_id):
+    return os.path.join(SNAPSHOTS, f"base-{int(source_id)}.html.gz")
+
+
+def save_baseline(source_id, raw):
+    """File the page as it was on the FIRST read, so "what did it say when we started watching" has an
+    answer a client can open, not just a memory. Written once: a later re-baseline (lines cleared by hand)
+    must not lose the page the client was first shown."""
+    if not raw or os.path.exists(baseline_path(source_id)):
+        return None
+    os.makedirs(SNAPSHOTS, exist_ok=True)
+    with gzip.open(baseline_path(source_id), "wb") as f:
+        f.write(raw[:SNAPSHOT_MAX_BYTES])
+    return baseline_path(source_id)
+
+
 def prune_snapshots(con, source_id, keep=KEEP_PER_WATCH):
     """Keep the newest `keep` pages for one watch and delete the files of the rest. Events are untouched: a
     change without its snapshot still says what changed, it just cannot show the page."""
@@ -962,6 +978,10 @@ def sweep_one(con, r, dry=False):
     if not prev_lines:
         log(f'{sid}: baseline, {len(lines)} lines, hash {h}')
         if not dry:
+            try:
+                save_baseline(r["id"], LAST_PAGE.get("raw"))
+            except Exception as e:
+                log(f'{sid}: baseline snapshot not written ({e})')   # the watch is still armed
             con.execute("""UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?,
                            etag = ?, last_error = NULL, error_kind = NULL, error_count = 0,
                            paused_until = NULL WHERE id = ?""",

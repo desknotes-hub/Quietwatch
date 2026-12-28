@@ -317,9 +317,10 @@ does not), and what to do when the first fetch meets a bot wall (today: the stat
 ## 3. A snapshot of the page at each change (shipped 2026-12-26)
 
 Done: `/snapshot?id=<event>` serves the page as it was, gzipped on disk, 50 kept per watch, sandboxed with a
-CSP so a stranger's HTML cannot run on our origin. See NOTES §45. Still open: showing a thumbnail or the
-matching lines overlaid on the snapshot, and keeping a snapshot at baseline (the first read) as well as at
-each change, so "what did it say when we started watching" has an answer too.
+CSP so a stranger's HTML cannot run on our origin. See NOTES §45. **Baseline snapshot done 2026-12-28
+(NOTES §106):** the first read is kept once as `base-<source_id>.html.gz`, `/snapshot?first=<sid>` serves it
+under the same sandbox and client filter, and the watch card links it while the file exists. Still open:
+showing a thumbnail or the matching lines overlaid on the snapshot, which needs a rendering step.
 
 ## 4. Read-only links (shipped 2026-12-27, both halves)
 

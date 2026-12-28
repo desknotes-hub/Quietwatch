@@ -2204,3 +2204,21 @@ are the operator's (a suggestion accepted on `/grid/match`, a discovered page), 
 that delay.
 
 Both suite runs exit 0, service restarted, /health 200.
+
+## 106. The page as it was when we started watching
+
+The other half of BACKLOG §3 (the snapshot at each change shipped on 2026-12-26): a watch now keeps its
+*baseline* page too, so "what did it say when we started" has an answer a client can open instead of a
+memory. `tools/sweep_clients.save_baseline()` runs on the first successful read (`prev_lines` empty) and
+writes `base-<source_id>.html.gz` beside the change snapshots, gzipped and capped like them. It writes once:
+a re-baseline later (lines cleared by hand) must not overwrite the page the client was first shown.
+
+`/snapshot?first=<sid>` serves it, under the same CSP sandbox as a change snapshot, with the same `<base>`
+so its relative links point at the original page, and with the watch looked up inside the caller's own
+account first, so another client's baseline is a 404 like everything else. The watch card links it ("the page
+as it was when we started") but only while the file exists: watches that were already running before this
+have no baseline, and a link to a 404 would be worse than no link.
+
+Suite: baseline written once and not overwritten; served; sandboxed; another client gets 404; the card's
+link disappears with the file. Both runs exit 0. Not done: the thumbnail or overlay on the snapshot, which
+needs a rendering step and stays in BACKLOG §3.
