@@ -39,6 +39,13 @@ defect that gets shipped again.
       default busy timeout. **Fixed:** commit per product, 60 s busy timeout in discovery, 30 s in the
       platform and sweeper; two concurrent runs now both finish. NOTES §89.
 
+- [x] **2026-12-28 · Walked back: the £1,328 Dr Martens was 1,328 **kroner**, our bug, not the shop's.**
+      Tower London quotes in DKK (`"priceCurrency":"DKK"`, 45 places) and 1,328 DKK is about £149, the price
+      every other shop charges. Fixed as NOTES §97: `prices.currency`, `platform/fx.py` daily rates,
+      currency-aware labels, comparisons and alert thresholds in pounds, and `currency`/`price_gbp` in the CSV.
+      END is in euros too. The entry below is kept only to record how it was first diagnosed and why that was
+      wrong.
+
 - [x] **2026-12-27 · A price the shop publishes wrongly, with only one source (partly fixed the same
       day).** Tower London's £1,328 Dr Martens was flagged only when the same product had two or more other
       readings (NOTES §89). Shipped in NOTES §92: `tagging.visible_mismatch()` compares the reading against

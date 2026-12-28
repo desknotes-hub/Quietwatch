@@ -1961,3 +1961,35 @@ twenty-nine sat idle. At 2,000 watches on a 60-minute interval, that is a walk a
 * Live: two sweeps running at the same time, four workers each (eight readers, eight writers), both finished
   with **0 errors and 0 "database is locked"**, which is the failure mode that adding writers invites.
 * Suite: both runs exit 0. The per-watch failure path is unchanged and covered since NOTES §93.
+
+## 97. The £1,328 Dr Martens was 1,328 kroner, and that was our bug (2026-12-28)
+
+Jonas spotted it on the grid: Tower London's cells were in a different currency from every other shop. The
+page's own JSON-LD says `"priceCurrency":"DKK"` (45 times, all consistent), and 1,328 DKK is about **£149** -
+which is exactly what every other shop charges for that boot. So there was never a shop publishing a wrong
+price. We were reading a number and calling it pounds.
+
+That also rewrites two earlier notes: the cross-shop outlier flag "caught" a currency mismatch, and the
+visible-text check's silence on that page was not the interesting part. The lesson is in the NOTES §92 entry
+about a page's own data being wrong: it was not wrong, and a number without its currency is only half a fact.
+
+* `tagging.currency_of(raw)` reads the code from JSON-LD `priceCurrency`/`currencyCode` and the price meta
+  tags, taking the mode rather than the first hit. `tagging.symbol_for()` puts the right sign in every label,
+  so a kroner reading now reads "kr 1,327.00 for UK 6" instead of "£1,327.00".
+* `prices.currency` stores what the page quoted in. Old rows are labelled: Tower London DKK, END EUR
+  (endclothing also quotes euros - 33 EUR is £27.63, not £33), everything else GBP.
+* `platform/fx.py`: one request a day to a free rate service (frankfurter), cached in `data/fx.json`, and if
+  the service is unreachable the last table is used. No table at all means **no conversion and no
+  comparison** - a figure in the wrong currency is worse than a figure with no comparison.
+* Comparisons happen in pounds: the cross-shop outlier check, the alert thresholds (clients set them in
+  pounds) and the previous-reading comparison all convert first, and a shop whose currency has no rate is not
+  counted as a witness.
+* Display: the grid cell shows the shop's own figure with "~£149" under it, the history page the same, and
+  the CSV grew `currency` and `price_gbp` columns so a spreadsheet cannot silently add kroner to pounds.
+* Live after one sweep: END cells read "€33.00" with the pound value, Tower London "kr 1,327.00", no
+  invented outliers. Suite: six checks (rate table, unknown currency, currency read from a page, a kroner
+  reading stored as kroner and not called an outlier, the history page, the grid cell and the CSV), both runs
+  exit 0.
+* Not done: an alert threshold is still pounds only; if a client ever wants to be alerted in another currency
+  the form needs a currency beside the number. And a shop that changes currency again will show up as a
+  relabelled row the way Tower London just did, which is honest but easy to miss on a page of numbers.

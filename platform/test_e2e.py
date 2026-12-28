@@ -1243,6 +1243,14 @@ check("and it is not called an outlier against pounds it was never compared with
 _s, _b, _ = req(op, f"/price?sid=fx-dkk-shop")
 check("the history page shows the figure in kroner and its pound value",
       _s == 200 and "kr 1,328.00" in _b and "£148.74" in _b, _b[_b.find("Now"):][:200])
+_req_grid = req(op, "/grid?q=Boot+that+two+shops")
+_s, _b = _req_grid[0], _req_grid[1]
+_gfx = _grid_only(_b)
+check("the grid shows a kroner cell in kroner, with the pound value under it",
+      _s == 200 and "kr 1,328.00" in _gfx and "~£148.74" in _gfx, _gfx[-400:])
+_csv_fx = req(op, "/grid.csv")[1]
+check("and the CSV says which currency each figure is in",
+      "currency,price_gbp" in _csv_fx and "DKK" in _csv_fx and "148.74" in _csv_fx, "")
 con.execute("DELETE FROM prices WHERE source_id IN (?,?,?)", tuple(_ids + [_fxsid]))
 con.execute("DELETE FROM sources WHERE id IN (?,?,?)", tuple(_ids + [_fxsid]))
 con.execute("DELETE FROM products WHERE id=?", (_pcur,))
