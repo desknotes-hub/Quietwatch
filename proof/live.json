@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-28T21:10:02Z",
- "sweeps": 1096,
- "changes": 1455,
+ "generated": "2026-12-28T22:10:01Z",
+ "sweeps": 1102,
+ "changes": 1461,
  "pages": 6,
- "last": "22:10",
+ "last": "23:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "22:10",
-   "text": "107 held back",
+   "at": "23:10",
+   "text": "1 sent, 111 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "22:10",
+   "at": "23:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6526,
- "sent": 2525,
- "armed": "nothing sent since 22:00",
+ "checks": 6562,
+ "sent": 2527,
+ "armed": "nothing sent since 23:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "22:00",
-  "line": "Show HN: Learn to crew and skipper a yacht - theory and 3D simulated exercises",
+  "at": "23:10",
+  "line": "Show HN: Outfit \u2013 Portable Ruby for Computers and Smartphones",
   "sent": true,
-  "note": "119 lines came and went that hour. one matched the filter."
+  "note": "112 lines came and went that hour. one matched the filter."
  }
 }
