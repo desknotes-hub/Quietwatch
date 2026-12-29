@@ -719,6 +719,16 @@ check("an availability line is labelled stock", _tg.tag_line("Out of stock") == 
 check("a new product is labelled new", _tg.tag_line("New range of terracotta pots") == "new", "")
 check("a moved page is labelled moved", _tg.tag_line("This page has moved to /shop") == "moved", "")
 check("and a plain line keeps no label", _tg.tag_line("We are open on Sundays") == "", _tg.tag_line("We are open on Sundays"))
+# a shop that publishes the same money twice (115.00 and 11500 cents) is giving one price, not two
+_dup_html = ('<html><head><script type="application/ld+json">'
+             '{"@type":"Product","offers":{"@type":"Offer","price":"115.00","priceCurrency":"EUR"}}'
+             '</script><script type="application/ld+json">'
+             '{"@type":"Product","offers":{"@type":"Offer","price":"11500","priceCurrency":"EUR"}}'
+             '}</script></head><body>\u20ac115.00</body></html>')
+_dup = _tg.structured_price(_dup_html)
+check("a price written both in units and in cents is one price, not two",
+      _dup and abs(_dup[0] - 115.0) < 0.01 and "lowest of" not in _dup[1], _dup)
+
 check("the brief words the counts in English", _tg.words("price", 3) == "3 price changes" and
       _tg.words("new", 1) == "1 new product", "")
 con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why, flags)

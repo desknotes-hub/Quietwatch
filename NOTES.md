@@ -2451,3 +2451,31 @@ Worth knowing for the next vendor: schuh, office, drmartens, vans, newbalance, z
 403 to a plain fetch even with a browser UA; size.co.uk answers 403 on product pages; footasylum and
 sportsdirect publish no product list we can match (size.co.uk is in the RIVALS list but is not usable
 without the render path).
+
+## 114. The grid got its vendors, and the "lowest of N prices" guess cost the demo its credibility (2026-12-29)
+
+Follow-on from §113. With four shops on the grid and 38 priced cells, the demo showed an Adidas Samba OG
+at "kr 1.33, -97.0%" and a 40,265% spread, and a Gazelle Indoor spread of 244%. Both came from the reading,
+not from the display.
+
+Two things were wrong in `platform/tagging.py`:
+
+1. **The same money counted twice.** endclothing publishes the price twice in its product data, in units
+   and in cents (`115.00` and `11500`). The extractor read them as two different prices, so the
+   "several prices, take the lowest" path fired on pages that really give one price, and on the Samba the
+   pair (`1.33` and `133`) produced kr 1.33. Now a value whose hundredfold partner is also present is
+   dropped, so those pages read as the single price they are. A suite check covers it.
+2. **The lowest of several prices was presented as the product's own.** It is a floor: on a page with a
+   size run, a sale price and a related-product price there is no way to know which is this product's.
+   It is still recorded, because the page does say it, but the line now ends `check this: the page gives
+   more than one price and this is the lowest, so it may be another variant`, which the prices page treats
+   as suspect (dashes the change) and the brief does not read as a move. If the figures disagree by a
+   factor of ten or more it is a unit confusion, not a variant, and nothing is recorded at all.
+
+Live effect: 38 priced cells on 38 watches kept, no absurd figures left in the table (was one at kr 1.33),
+the Samba spread gone. Still open in BACKLOG §0: the Gazelle Indoor's €33 against a €110 page, where the
+page's own product data disagrees with its own text and the reading cannot tell which block is the product.
+
+Method note: to re-read after a rule change, clear `last_hash`/`last_lines` for the watches whose prices
+were dropped, or the sweep answers "unchanged" and never takes a new reading. and when a rule refuses,
+delete the rows the old rule wrote, or the grid keeps showing them.

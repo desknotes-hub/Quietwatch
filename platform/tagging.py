@@ -457,7 +457,12 @@ def structured_price(raw_html, want=None, want_size=None):
     vals = [(n, v) for n, v in vals if v and v > 0]
     if not vals:
         return None
-    distinct = sorted({round(v, 2) for _, v in vals})
+    # the same money written twice: a shop that publishes both 115.00 and 11500 (cents) in its product
+    # data is giving one price, not two. Left in, it read as "several prices, take the lowest" and once as
+    # a hundredfold gap (endclothing's Adidas Samba OG read kr 1.33, 2026-12-29). The smaller figure is the
+    # one in currency units, so the hundredfold partner is dropped.
+    _uniq = sorted({round(v, 2) for _, v in vals})
+    distinct = [v for v in _uniq if not any(abs(v / 100 - o) < 0.01 for o in _uniq if o != v)]
     if want_size:
         # a size the client asked for beats everything else: "the price of this shoe in UK 9" is the
         # question a shoe shop asks, and the page may list one price per size. It is checked before the
@@ -530,10 +535,25 @@ def structured_price(raw_html, want=None, want_size=None):
                 prices = sorted({v for _, v in fit})
                 if len(prices) == 1:
                     return prices[0], (f'{sym}{prices[0]:.2f}, the page\'s own price for "{fit[0][0][:80]}"')
+                # several variants of this product at different prices: the lowest is recorded as a floor
+                # and flagged, because which variant it is is not something the page told us
                 return prices[0], (f'from {sym}{prices[0]:.2f} (lowest of {len(prices)} variants of this '
-                                   f'product the page lists)')
+                                   f'product the page lists) check this: a floor, not necessarily '
+                                   f'{want_size.strip()}\'s own')
+    # several prices in the page's product data and nothing tying any of them to this product. The lowest
+    # was read as if it were the price, which is what put a 760% "move" on Koda 16 and a 244% spread
+    # between shops on the Adidas Gazelle Indoor (€33 against a €110 product) - BACKLOG §0, 2026-12-29.
+    # It is still recorded (the page does say it) but it is flagged, so the prices page dashes the change
+    # and the brief does not read it as a move.
+    if distinct[-1] >= distinct[0] * 10:
+        # a hundredfold gap is not a size run or a sale, it is a unit confusion: endclothing's Adidas
+        # Samba OG read kr 1.33 next to a 4,000% spread because one structured figure was in cents and
+        # the other in units. Nothing here can be the product's price, so nothing is recorded.
+        return None, (f"the page's own prices disagree by a factor of {distinct[-1] / distinct[0]:.0f} "
+                      f"({sym}{distinct[0]:.2f} against {sym}{distinct[-1]:.2f}), so no price was read")
     return distinct[0], (f"from {sym}{distinct[0]:.2f} (lowest of {len(distinct)} prices the page gives "
-                         f"for the product)")
+                         f"for the product) check this: the page gives more than one price and this is the "
+                         f"lowest, so it may be another variant")
 
 
 _MONEY = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d{1,2})?)")
