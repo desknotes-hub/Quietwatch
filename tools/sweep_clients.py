@@ -1056,12 +1056,16 @@ def sweep_one(con, r, dry=False):
             why = "page changed; nothing in it matched this watch's pattern"
     else:
         why = "page changed"
-    log(f'{sid}: changed, +{len(added)} -{len(removed)} lines, {len(sent)} to send, '
-        f'{len(held)} held{", quiet hours" if quiet else ""}')
+    if noise_pairs and not added and not removed:
+        log(f'{sid}: {noise_pairs} line(s) differed by a rounding, no change worth an event')
+    else:
+        log(f'{sid}: changed, +{len(added)} -{len(removed)} lines, {len(sent)} to send, '
+            f'{len(held)} held{", quiet hours" if quiet else ""}'
+            + (f" ({noise_pairs} rounding pair(s) left out)" if noise_pairs else ""))
     if dry:
         for line in sent[:3]:
             log(f"   would send: {line[:110]}")
-        return "quiet" if noise_pairs and not added and not removed else "changed"
+        return "noise" if noise_pairs and not added and not removed else "changed"
 
     if noise_pairs and not added and not removed:
         # the only difference was one digit ... the reading itself is kept by record_price; the baseline has to
@@ -1135,7 +1139,7 @@ def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
     workers = max(1, int(workers or SWEEP_WORKERS))
     opener = opener or connect
     gate = HostGate(spacing)
-    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0, "other": 0}
+    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0, "noise": 0, "other": 0}
     lock = threading.Lock()
     queue = list(rows)
     taken = [False] * len(queue)
@@ -1221,7 +1225,7 @@ def main():
 
     counts = sweep_rows(rows, a.workers, a.dry)
     log(f"swept {len(rows)} watches: {counts['changed']} changed, {counts['no change']} unchanged, "
-        f"{counts['baseline']} baseline, {counts['error']} errors")
+        f"{counts['noise']} rounding only, {counts['baseline']} baseline, {counts['error']} errors")
     return 0
 
 
