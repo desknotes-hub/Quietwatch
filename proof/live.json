@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T02:10:01Z",
- "sweeps": 1126,
- "changes": 1486,
+ "generated": "2026-12-29T03:10:01Z",
+ "sweeps": 1132,
+ "changes": 1493,
  "pages": 6,
- "last": "03:10",
+ "last": "04:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "03:10",
-   "text": "83 held back",
+   "at": "04:10",
+   "text": "1 sent, 94 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "03:10",
-   "text": "2 held back",
-   "state": "hot"
+   "at": "04:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6706,
- "sent": 2535,
- "armed": "nothing sent since 02:20",
+ "checks": 6742,
+ "sent": 2536,
+ "armed": "nothing sent since 04:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "02:20",
-  "line": "Show HN: Uncraq: Put Humpty Dumpty back together with AI in the browser",
+  "at": "04:10",
+  "line": "Show HN: Learn to crew and skipper a yacht - theory and 3D simulated exercises",
   "sent": true,
-  "note": "89 lines came and went that hour. one matched the filter."
+  "note": "95 lines came and went that hour. one matched the filter."
  }
 }
