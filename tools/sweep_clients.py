@@ -527,6 +527,7 @@ from tagging import (flags_for as tags_for, currency_of, extract_price,  # noqa:
                      promo_until, structured_price, visible_mismatch)
 import fx  # noqa: E402  # daily rates, cached on disk, never a reason for a sweep to fail
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
+from brieftext import drop_noise as _drop_noise  # noqa: E402  one definition of "one unit"
 
 
 def record_price(con, r, lines, raw=None):
@@ -1022,6 +1023,11 @@ def sweep_one(con, r, dry=False):
     new = set(lines)
     added = [l for l in lines if l not in old]
     removed = [l for l in prev_lines if l not in new]
+    # a figure that moved by one digit is a rounding artifact of the page, not news: "Save 19%" re-rendered
+    # as "Save 20%", "629,00 kr" as "628,00 kr", "1.329,00 kr" as "1.330,00 kr" (Jonas, 2026-12-29: "plus
+    # minus 1 kroner is likely just an artifact"). Such a pair is dropped from the diff before anything is
+    # classified, so it neither fires an alert nor takes a line in the brief. Reproduced in NOTES §112.
+    added, removed, noise_pairs = _drop_noise(added, removed)
     sent, held = classify(added + removed, r["keep_rule"], r["drop_rule"])
     quiet = in_quiet_hours(r)
     sent_now = bool(sent) and not quiet
@@ -1055,7 +1061,18 @@ def sweep_one(con, r, dry=False):
     if dry:
         for line in sent[:3]:
             log(f"   would send: {line[:110]}")
-        return "changed"
+        return "quiet" if noise_pairs and not added and not removed else "changed"
+
+    if noise_pairs and not added and not removed:
+        # the only difference was one digit ... the reading itself is kept by record_price; the baseline has to
+        # move on, or the same one-digit difference would be re-reported on every sweep for ever
+        log(f'{sid}: {noise_pairs} line(s) differed by one unit, no change worth an event')
+        con.execute("UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?, "
+                    "last_error = NULL, error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?",
+                    (now().isoformat(timespec="seconds"), h, json.dumps(lines),
+                     now().isoformat(timespec="seconds"), r["id"]))
+        con.commit()
+        return "noise"
 
     _cur = con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
                    why, links, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",

@@ -766,6 +766,45 @@ con.execute("DELETE FROM prices WHERE source_id=?", (_bpsid,))
 con.execute("DELETE FROM sources WHERE id=?", (_bpsid,))
 con.commit()
 
+# ---- a figure that moved by one unit is a re-render, not news (NOTES §112; Jonas 2026-12-29:
+# "plus minus 1 kroner is likely just an artifact")
+# reused databases are the normal case, so clear any row an interrupted earlier run left behind
+con.execute("DELETE FROM prices WHERE source_id IN (SELECT id FROM sources WHERE client_id=? "
+            "AND sid='brief-noise-probe')", (_ph,))
+con.execute("DELETE FROM events WHERE source_id IN (SELECT id FROM sources WHERE client_id=? "
+            "AND sid='brief-noise-probe')", (_ph,))
+con.execute("DELETE FROM sources WHERE client_id=? AND sid='brief-noise-probe'", (_ph,))
+con.commit()
+_bn = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                  "VALUES (?, 'brief-noise-probe', 'https://example.shop/q', 60, '', '', "
+                  "'2026-12-28T00:00:00+00:00')", (_ph,)).lastrowid
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _bn, _nowiso, 629.00, "629,00 kr", "DKK"))
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _bn, _nowiso, 628.00, "628,00 kr", "DKK"))
+con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (_ph, _bn, _nowiso, "https://example.shop/q", json.dumps(["628,00 kr"]),
+             json.dumps(["629,00 kr"]), "[]", 1, "e2e brief noise fixture"))
+con.commit()
+_s, _b, _ = req(op, "/brief?hours=24")
+check("a one-unit price difference is left out of the brief and said so, not shown as a move",
+      _s == 200 and "now kr 628.00" not in _b and "628,00 kr" not in _b
+      and "left out: too small to be a price" in _b,
+      _b[_b.find("Worth reading"):_b.find("Worth reading") + 500])
+_btspec = _ilu.spec_from_file_location(
+    "qw_brieftext2", os.path.join(os.path.dirname(os.path.abspath(__file__)), "brieftext.py"))
+_bt = _ilu.module_from_spec(_btspec)
+_btspec.loader.exec_module(_bt)
+check("the one-unit rule keeps a real move: 15 pounds to 12 is a change",
+      _bt.trivial_move(628, 629) and _bt.trivial_move(1330, 1329)
+      and not _bt.trivial_move(15, 12) and not _bt.trivial_move(1330, 1328)
+      and not _bt.trivial_move(499, 57.99), "trivial_move disagrees")
+con.execute("DELETE FROM events WHERE why='e2e brief noise fixture'")
+con.execute("DELETE FROM prices WHERE source_id=?", (_bn,))
+con.execute("DELETE FROM sources WHERE id=?", (_bn,))
+con.commit()
+
 # ---- item 1, first slice: a watch can track a price, and /prices is the grid
 import importlib.util as _ilu3
 import importlib.util

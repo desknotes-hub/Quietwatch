@@ -2381,3 +2381,41 @@ Trap worth remembering: the platform edits had already been committed by the hou
 `git add -A` before I got to them (commit 95b10a0, message "watch: ... (auto)"), so the brief work sits
 inside a commit whose message says nothing about it. Anything uncommitted after a sweep can be taken by
 that cron. Noted in BACKLOG §0.
+
+## 112. A figure that moved by one unit is not a change (2026-12-29)
+
+Jonas on the fixed brief: "much better, but plus minus 1 kroner is likely just an artifact of something and
+not actually worth noting." He is right, and the brief was printing it three times (629,00 kr → 628,00 kr,
+1.329,00 kr → 1.330,00 kr, and the "was" line behind them, 1.779,00 kr → 1.781,00 kr).
+
+One rule, defined once in `platform/brieftext.py` and used in three places:
+
+- `one_unit_apart(a, b)` — the two lines must have the same skeleton with every run of digits replaced by
+  `#`, so a line that gained or lost a word is never swallowed; and every figure must differ by one unit,
+  or by two when that is under half a percent of the figure (the derived "was" price of a one-kroner move,
+  1.779 → 1.781). A cheap product moving £15 → £13 is still a change.
+- `drop_noise(added, removed)` pairs those lines out of a diff.
+- `trivial_move(a, b)` is the same idea on the recorded price: |a-b| <= 1.
+
+Where it bites:
+
+1. `tools/sweep_clients.py` drops the pairs before `classify`, so such a line no longer becomes an event at
+   all: no alert, no held line, no brief row. When that leaves nothing, the sweep logs "differed by one
+   unit, no change worth an event", still moves `last_lines`/`last_hash` on (or the same difference would be
+   re-reported every sweep for ever) and returns `noise`. The reading itself is still recorded by
+   `record_price`, so the prices page and the grid keep the true figure.
+2. `brieftext.what_changed` returns kind `noise` for an event whose only content is such a difference, and
+   the diff branches now use the post-drop lists, so `out: 1.329,00 kr · in: 1.330,00 kr` cannot be printed
+   as a change. This catches the rows recorded before the rule existed.
+3. Both renderers skip `noise`, count it separately, and the live brief says so in one line: "3 further
+   differences of one unit in a figure on a page, left out: too small to be a price." Silent dropping would
+   be worse: the reader should know the page moved and we judged it too small.
+
+Checked: `./tools/selftest.sh` exit 0 twice; two new suite checks (a one-unit fixture is left out and said
+so; the rule still keeps 15 → 12 and 1330 → 1328). Screenshot of /brief as stride-shoe-demo: four rows before,
+three after, 0 horizontal overflow at 1440 and 390. BACKLOG §0's 1-kr item closed.
+
+Along the way the suite caught its own trap twice: the noise fixture's `INSERT` hit the
+`sources(client_id, sid)` unique index on the second run, because an aborted run had left the row behind —
+the fixture now deletes any leftover first. That is the "tests must pass on a database that has been used
+before" rule doing its job.

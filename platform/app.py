@@ -966,8 +966,14 @@ def view_brief(con, u, qs):
         # losing the same menu line stay one row. Printing added[0] made the brief read "black" and
         # "628,00 kr" — raw fragments of a variant list, not a thing that happened (2026-12-29, second pass).
         items, index = [], {}
+        dropped_kr = 0
         for r in sent:
             kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
+            if kind == "noise":
+                # one unit of the page's own currency: a re-render, not a price. The sweeper no longer makes
+                # an event of it (NOTES §112); this skips the ones recorded before that rule existed.
+                dropped_kr += 1
+                continue
             key = (("price", r["id"]) if kind == "price"
                    else (kind, tuple(json.loads(r["added"] or "[]")), tuple(json.loads(r["removed"] or "[]"))))
             if key not in index:
@@ -978,12 +984,17 @@ def view_brief(con, u, qs):
         # move", and a swatch that lost its colour should not sit above a price
         rank = {"price": 0, "gone": 1, "changed": 2, "new": 3}
         items.sort(key=lambda it: rank.get(it["kind"], 9))
-        if len(items) < len(sent):
-            tag = f"{len(sent)} changes, {len(items)} distinct"
+        kept = len(sent) - dropped_kr
+        if len(items) < kept:
+            tag = f"{kept} change" + ("" if kept == 1 else "s") + f", {len(items)} distinct"
         else:
             tag = f"{len(items)} change" + ("" if len(items) == 1 else "s")
         body += (f'<div class="sect"><h2>Worth reading</h2><span class="tag">{tag}</span></div>'
                  '<ul class="brieflist">')
+        if dropped_kr:
+            w = "difference" if dropped_kr == 1 else "differences"
+            body += (f'<li class="noise"><span class="what">{dropped_kr} further {w} of one unit in a '
+                     'figure on a page, left out: too small to be a price.</span></li>')
         for it in items:
             evs = it["evs"]
             first = evs[0]
@@ -1041,6 +1052,8 @@ def view_brief(con, u, qs):
             kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
             nm = ((r["product_name"] if "product_name" in r.keys() else "") or
                   (r["source_sid"] or "watch").replace("-", " "))
+            if kind == "noise":
+                continue
             lines.append(f"  {human_when(r['detected_at'])} · {nm} ({r['source_sid'] or 'watch'}): "
                          f"{what[:140]}")
     elif held:
