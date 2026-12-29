@@ -958,16 +958,55 @@ def view_brief(con, u, qs):
         body += (f'<p class="hintline">In the {len(sent)} change{"s" if len(sent) != 1 else ""} we sent: '
                  f'{esc(see)}.</p>')
     if sent:
-        body += ('<div class="sect"><h2>Worth reading</h2><span class="tag">we sent these</span></div>'
-                 '<ul class="brieflist">')
+        # 15 pages on one shop all losing the same menu line is one thing that happened, not 15. Grouped by
+        # the lines themselves, a removal reads as a removal, and the `why` sentence ("matched the keep
+        # rule: .") is shown only when there is no line at all — it used to be the headline of every
+        # removal-only change, which is what made this page useless (2026-12-29).
+        groups, order = {}, []
         for r in sent:
-            added = json.loads(r["added"] or "[]")
-            first = (added[0] if added else "") or r["why"] or "the page changed"
-            more = f" and {len(added) - 1} more new line{'s' if len(added) - 1 != 1 else ''}" if len(added) > 1 else ""
-            body += (f'<li><a href="/event?id={r["id"]}">{esc(first[:120])}</a>'
-                     f'<span class="tag">{esc(r["source_sid"] or "watch")} · '
-                     f'{human_when(r["detected_at"])}</span>'
-                     + (f'<span class="sub">{esc(more.strip())}</span>' if more else "") + '</li>')
+            key = (tuple(json.loads(r["added"] or "[]")), tuple(json.loads(r["removed"] or "[]")))
+            if key not in groups:
+                groups[key] = []
+                order.append(key)
+            groups[key].append(r)
+        if len(order) < len(sent):
+            tag = f"{len(sent)} changes, {len(order)} distinct"
+        else:
+            tag = f"{len(sent)} change" + ("" if len(sent) == 1 else "s")
+        body += (f'<div class="sect"><h2>Worth reading</h2><span class="tag">{tag}</span></div>'
+                 '<ul class="brieflist">')
+        for key in order:
+            evs = groups[key]
+            added, removed = list(key[0]), list(key[1])
+            first = evs[0]
+            host = _host(first["url"] or "") or ""
+            where = (f"{len(evs)} page" + ("" if len(evs) == 1 else "s") + f" on {host}") if host else "changed"
+            if added:
+                text = esc(added[0][:120])
+                more = (f"and {len(added) - 1} more new line" + ("" if len(added) - 1 == 1 else "s")
+                        if len(added) > 1 else "")
+            elif removed:
+                text = '<span class="mut">gone: </span><span class="down">' + esc(removed[0][:120]) + '</span>'
+                more = (f"and {len(removed) - 1} more line" + ("" if len(removed) - 1 == 1 else "s")
+                        + " left the page" if len(removed) > 1 else "")
+            else:
+                text = esc((first["why"] or "the page changed")[:120])
+                more = ""
+            names = []
+            for e in evs:
+                nm = e["source_sid"] or ""
+                if nm and nm not in names:
+                    names.append(nm)
+            tail = ""
+            if len(evs) > 1:
+                tail = ('<span class="sub">' + esc(", ".join(names[:3]))
+                        + (f" and {len(names) - 3} more" if len(names) > 3 else "") + '</span>')
+            elif names:
+                tail = f'<span class="sub">{esc(names[0])}</span>'
+            body += (f'<li><a href="/event?id={first["id"]}">{text}</a>'
+                     + (f' <span class="mut">{esc(more)}</span>' if more else "")
+                     + f'<span class="tag">{esc(where)} · {human_when(first["detected_at"])}</span>'
+                     + tail + '</li>')
         body += '</ul>'
     elif not held:
         body += ('<p class="empty">Nothing was sent in this window, and nothing is waiting. That is the product '
@@ -1001,8 +1040,10 @@ def view_brief(con, u, qs):
         lines.append("Worth reading:")
         for r in sent[:20]:
             added = json.loads(r["added"] or "[]")
-            lines.append(f"  {human_when(r['detected_at'])} · {r['source_sid']}: "
-                         f"{(added[0] if added else r['why'] or 'changed')[:120]}")
+            removed = json.loads(r["removed"] or "[]")
+            what = (added[0] if added else ("gone: " + removed[0] if removed else "")
+                    or r["why"] or "changed")
+            lines.append(f"  {human_when(r['detected_at'])} · {r['source_sid']}: {what[:120]}")
     elif held:
         lines.append(f"Nothing was sent. {len(held)} change{'s' if len(held) != 1 else ''} were held back, "
                      f"none of them needing you.")
@@ -1748,46 +1789,122 @@ def view_grid_csv(con, u):
     return out.getvalue()
 
 
+def _price_histories(con, ids, per_watch=40):
+    """The last `per_watch` readings for every tracked watch, oldest first, in one windowed query."""
+    out = {}
+    ids = sorted({int(i) for i in ids})
+    for i in range(0, len(ids), 400):
+        part = ids[i:i + 400]
+        q = ("WITH r AS (SELECT source_id, id, value, at, \"until\", currency, line, ROW_NUMBER() OVER "
+             "(PARTITION BY source_id ORDER BY id DESC) AS rn FROM prices "
+             f"WHERE source_id IN ({','.join('?' * len(part))})) "
+             f"SELECT source_id, value, at, \"until\", currency, line FROM r WHERE rn <= {int(per_watch)} "
+             "ORDER BY source_id, rn DESC")
+        for row in con.execute(q, part):
+            out.setdefault(row["source_id"], []).append(row)
+    return out
+
+
+def _price_suspect(row):
+    """A reading the sweeper itself said to check (the page's own text disagrees with it)."""
+    return row is not None and "check this" in ((row["line"] if "line" in row.keys() else "") or "")
+
+
 def view_prices(con, u):
-    """The price grid: one row per watch that tracks a price, its current figure and last move.
+    """Every watch that shows a price today, grouped by the shop, with its move and its shape.
 
     Item 1's first slice: the sweeper writes one row per movement into `prices` and this reads the
-    newest two per watch. Client-filtered server-side unless the operator has no client selected,
-    which is the same branch every other list uses."""
+    histories in one windowed query (not one per row). Client-filtered server-side unless the operator
+    has no client selected, which is the same branch every other list uses.
+
+    Rewritten 2026-12-29: the table used to show the watch's slug (`acer-palmatum-trompenb-marshallsgarden-c`)
+    with an unformatted "before" and no room for what the row is. Now each row is the product it is, on the
+    shop it is, linked to its history, with the previous figure in the same currency and a sparkline of every
+    reading. A move from a reading that was flagged to check is shown as a dash, not a percentage.
+    """
     cid = cid_of(u)
     base, args = ("s.client_id = ?", [cid]) if cid else ("1=1", [])
-    rows = con.execute(f"""SELECT s.id, s.sid, s.client_id, s.url, s.price_rule,
-                                  (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS cur,
-                                  (SELECT currency FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS cur_code,
-                                  (SELECT at FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1) AS at,
-                                  (SELECT value FROM prices p WHERE p.source_id = s.id ORDER BY p.id DESC LIMIT 1 OFFSET 1) AS prev,
-                                  (SELECT COUNT(*) FROM prices p WHERE p.source_id = s.id) AS moves
-                           FROM sources s WHERE {base} AND s.active = 1
-                           ORDER BY s.sid""", args).fetchall()
-    tracked = [r for r in rows if r["cur"] is not None]
-    untracked = [r for r in rows if not r["price_rule"] and r["cur"] is None]
-    pending = [r for r in rows if r["price_rule"] and r["cur"] is None]
+    rows = con.execute(f"""SELECT s.id, s.sid, s.client_id, s.url, s.price_rule, s.price_note,
+                                  s.product_id, p.name AS product_name
+                           FROM sources s LEFT JOIN products p ON p.id = s.product_id
+                           WHERE {base} AND s.active = 1 ORDER BY s.sid""", args).fetchall()
+    hist = _price_histories(con, [r["id"] for r in rows])
+    tracked = [r for r in rows if hist.get(r["id"])]
+    untracked = [r for r in rows if not r["price_rule"] and not hist.get(r["id"])]
+    pending = [r for r in rows if r["price_rule"] and not hist.get(r["id"])]
+
+    def label(r):
+        name = (r["product_name"] if "product_name" in r.keys() else "") or ""
+        return name or r["sid"].replace("-", " ")
+
+    sites = {}
+    for r in tracked:
+        sites.setdefault(_host(r["url"]) or "other", []).append(r)
+    moved7 = promos = checks = 0
+    for r in tracked:
+        reads = hist[r["id"]]
+        cur = reads[-1]
+        prev = reads[-2] if len(reads) > 1 else None
+        if _promo_until(cur):
+            promos += 1
+        if _price_suspect(cur):
+            checks += 1
+        if prev and not _price_suspect(prev) and prev["value"] and _fresh(cur["at"], hours=168):
+            if abs(100 * (cur["value"] / prev["value"] - 1)) >= 0.5:
+                moved7 += 1
+
     body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
-            f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} with a price. '
-            f'Each figure is the last number the page showed, and the time is when it last moved. A page '
-            f'with one clear amount is tracked without being asked; a range needs a pattern.</p></div>'
-            f'<div class="badges"><span class="pill">{len(tracked)} tracked</span></div></section>')
+            f'<p class="sub">{len(tracked)} watch{"es" if len(tracked) != 1 else ""} with a price, across '
+            f'{len(sites)} shop{"" if len(sites) == 1 else "s"}. Each figure is the last number the page '
+            f'showed and the shape is every reading we have. A page with one clear amount is tracked '
+            f'without being asked; a range needs a pattern.</p></div>'
+            f'<div class="badges"><span class="pill">{len(tracked)} tracked</span>'
+            f'<a class="pill" href="/grid">the grid</a></div></section>')
+    body += f"""<div class="strip">
+<div class="s"><p class="n">{len(tracked)}<small>priced</small></p><p class="l">watches with a figure today</p></div>
+<div class="s"><p class="n">{len(sites)}<small>shops</small></p><p class="l">each with at least one price read</p></div>
+<div class="s"><p class="n">{moved7}<small>moved 7d</small></p><p class="l">at least half a percent against the reading before</p></div>
+<div class="s"><p class="n">{promos}<small>on promo</small></p><p class="l">{checks} reading{"s" if checks != 1 else ""} flagged to check</p></div>
+</div>"""
+
     if tracked:
-        trs = ""
-        for r in tracked:
-            delta, cls = "", ""
-            if r["prev"]:
-                pct = 100 * (r["cur"] / r["prev"] - 1) if r["prev"] else 0
-                cls = "up" if pct > 0 else "down" if pct < 0 else ""
-                delta = f'{pct:+.1f}%'
-            trs += (f'<tr><td><b>{esc(r["sid"])}</b></td>'
-                    f'<td>{fmt_money(r["cur"], r["cur_code"])}</td>'
-                    f'<td class="{cls}">{delta or "—"}</td>'
-                    f'<td>{fmt_price(r["prev"]) if r["prev"] else "—"}</td>'
-                    f'<td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
-                    f'<td>{r["moves"]}</td></tr>')
-        body += ('<table class="summary"><thead><tr><th>Watch</th><th>Now</th><th>Moved</th><th>Before</th>'
-                 '<th>Last move</th><th>Moves</th></tr></thead><tbody>' + trs + "</tbody></table>")
+        for host in sorted(sites):
+            group = sites[host]
+            gm = 0
+            for r in group:
+                reads = hist[r["id"]]
+                if len(reads) > 1 and reads[-2]["value"] and not _price_suspect(reads[-2]):
+                    if abs(100 * (reads[-1]["value"] / reads[-2]["value"] - 1)) >= 0.5:
+                        gm += 1
+            trs = ""
+            for r in sorted(group, key=lambda x: label(x).lower()):
+                reads = hist[r["id"]]
+                cur = reads[-1]
+                prev = reads[-2] if len(reads) > 1 else None
+                delta, cls = "—", ""
+                if prev and prev["value"] and not _price_suspect(prev):
+                    pct = 100 * (cur["value"] / prev["value"] - 1)
+                    cls = "up" if pct > 0 else "down" if pct < 0 else ""
+                    delta = f'{pct:+.1f}%'
+                flag = ' <span class="tag">check</span>' if _price_suspect(cur) else ""
+                trs += (f'<tr><td><a href="/price?sid={urllib.parse.quote(r["sid"])}"><b>{esc(label(r))}</b></a>'
+                        f'{flag}<br><span class="mut">{esc(r["sid"])}</span></td>'
+                        f'<td><b>{fmt_money(cur["value"], _cur_of(cur))}</b>{_home_note(cur)}'
+                        f'{_until_note(cur)}</td>'
+                        f'<td class="{cls}">{delta}</td>'
+                        f'<td>' + (fmt_money(prev["value"], _cur_of(prev)) if prev else "—") + '</td>'
+                        f'<td>{human_when(cur["at"])}</td>'
+                        f'<td>{len(reads)}</td>'
+                        f'<td>{price_spark(reads, width=110, height=26)}</td></tr>')
+            body += (f'<div class="sect"><h2>{esc(host)}</h2><span class="tag">{len(group)} '
+                     f'watch{"es" if len(group) != 1 else ""}'
+                     + (f' · {gm} moved' if gm else '') + '</span></div>'
+                     '<table class="summary"><thead><tr><th>Product</th><th>Now</th><th>Moved</th>'
+                     '<th>Before</th><th>Last move</th><th>Reads</th><th>Trend</th></tr></thead><tbody>'
+                     + trs + '</tbody></table>')
+        body += ('<p class="hint">A dash under Moved means there is no trustworthy earlier reading to compare '
+                 'with: either this is the first reading, or the one before it was flagged check. "check" '
+                 "beside a price means the page's own text disagrees with the figure we read.</p>")
     else:
         body += ('<p class="empty">No watch tracks a price yet. On <a href="/sources">Watches</a>, give one a '
                  'price pattern and the sweeper starts recording the number.</p>')
@@ -2184,7 +2301,39 @@ def view_grid(con, u, notice="", err="", qs=None):
     if err:
         body += f'<p class="problem"><b>Not added.</b> {esc(err)}</p>'
 
+    # how much of the grid actually has a number in it, and what that number says about the row: a
+    # wall of dashes with no totals reads as "nothing works"; the same table with counts reads as
+    # "25 of 108 pairs priced, 6 moved, 9 on promo" (2026-12-29).
+    priced_cells = moved_cells = promo_cells = 0
+    cell_stats = {}
+    for p in products:
+        vals = []
+        for h in hosts:
+            w = cells.get((p["id"], h))
+            reads = latest.get(w["id"], []) if w else []
+            if not reads:
+                continue
+            cur = reads[0]
+            prev = reads[1] if len(reads) > 1 else None
+            priced_cells += 1
+            if prev and prev["value"] and abs(100 * (cur["value"] / prev["value"] - 1)) >= 0.5:
+                moved_cells += 1
+            if _promo_until(cur):
+                promo_cells += 1
+            gbp = _to_gbp(cur["value"], _cur_of(cur))
+            if gbp:
+                vals.append((gbp, cur["value"], _cur_of(cur), h))
+        cell_stats[p["id"]] = vals
     if products and hosts:
+        body += (f'<div class="strip">'
+                 f'<div class="s"><p class="n">{priced_cells}<small>prices</small></p><p class="l">cells '
+                 f'with a figure today, of {len(products) * len(hosts)} product × shop pairs</p></div>'
+                 f'<div class="s"><p class="n">{moved_cells}<small>moved</small></p><p class="l">cells that '
+                 f'differ from the reading before them</p></div>'
+                 f'<div class="s"><p class="n">{promo_cells}<small>on promo</small></p><p class="l">figures '
+                 f'a page quoted with an end date</p></div>'
+                 f'<div class="s"><p class="n">{len(linked)}<small>linked</small></p><p class="l">watches '
+                 f'tied to a product on this list</p></div></div>')
         top = grid_movers(con, products, linked)
         if top:
             items = "".join(
@@ -2203,6 +2352,7 @@ def view_grid(con, u, notice="", err="", qs=None):
                      + (f' <a class="pill" href="/grid">All {len(products)}</a>' if q else "")
                      + '</form>')
         th = "".join(f"<th>{esc(h)}</th>" for h in hosts)
+        th += "<th>Lowest</th><th>Spread</th>"
         trs = ""
         for p in shown:
             tds = ""
@@ -2230,18 +2380,44 @@ def view_grid(con, u, notice="", err="", qs=None):
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
                         f'<b>{fmt_money(cur["value"], _cur_of(cur))}</b></a>{_home_note(cur)}'
                         f'{delta}{moved}' + _until_note(cur) + '</td>')
+            vals = cell_stats.get(p["id"]) or []
+            if vals:
+                lo = min(vals, key=lambda x: x[0])
+                hi = max(vals, key=lambda x: x[0])
+                spread = (100 * (hi[0] / lo[0] - 1)) if lo[0] else 0
+                tds += (f'<td><b>{fmt_money(lo[1], lo[2])}</b><br><span class="mut">{esc(lo[3])}</span></td>'
+                        f'<td' + (' class="up"' if spread >= 1 else '') + f'>{spread:.1f}%</td>')
+            else:
+                tds += '<td class="mut">—</td><td class="mut">—</td>'
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
             if "size" in p.keys() and p["size"]:
                 code += f' <span class="tag">{esc(p["size"])}</span>'
             trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
+        # one footer row, so each shop column says how much of it has a number and how much moved
+        foot = '<tr><td class="mut">Across the list</td>'
+        for h in hosts:
+            hn = hm = 0
+            for p in products:
+                w = cells.get((p["id"], h))
+                reads = latest.get(w["id"], []) if w else []
+                if not reads:
+                    continue
+                hn += 1
+                prev = reads[1] if len(reads) > 1 else None
+                if prev and prev["value"] and abs(100 * (reads[0]["value"] / prev["value"] - 1)) >= 0.5:
+                    hm += 1
+            foot += f'<td class="mut">{hn} priced · {hm} moved</td>'
+        foot += '<td></td><td></td></tr>'
         count = (f'<span class="tag">showing {len(shown)} of {len(hits)}'
                  + (f' matching “{esc(q)}”' if q else "") + f' x {len(hosts)}</span>')
         body += (f'<div class="sect"><h2>The grid</h2>{count}</div>'
                  f'<table class="summary"><thead><tr><th>Product</th>{th}</tr></thead><tbody>{trs}'
-                 f'</tbody></table>'
+                 f'</tbody><tfoot>{foot}</tfoot></table>'
                  + _pager("/grid", page_n, pages, q)
                  + '<p class="hint">A dash means no watch is linked for that pair. Not every product is sold '
-                 'everywhere, and a blank is left blank rather than filled with a guess.</p>')
+                 'everywhere, and a blank is left blank rather than filled with a guess. Lowest and Spread '
+                 'compare the figures in pounds, so a shop quoting another currency is not called cheapest '
+                 'for the wrong reason.</p>')
     elif products:
         body += ('<p class="hintline">No watch is linked to a product yet. Link one below and the grid fills '
                  'in on the next sweep.</p>')
