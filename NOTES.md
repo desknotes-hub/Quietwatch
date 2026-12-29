@@ -2376,3 +2376,8 @@ overflow, six rows now read as sentences.
 
 Left in BACKLOG §0: the two kroner watches flip by 1 kr (629→628, 1329→1330, "Save 19%"↔"Save 20%") and each
 flip is sent as a price change. That is a real diff but probably not something a shop owner wants to read.
+
+Trap worth remembering: the platform edits had already been committed by the hourly watcher's own
+`git add -A` before I got to them (commit 95b10a0, message "watch: ... (auto)"), so the brief work sits
+inside a commit whose message says nothing about it. Anything uncommitted after a sweep can be taken by
+that cron. Noted in BACKLOG §0.
