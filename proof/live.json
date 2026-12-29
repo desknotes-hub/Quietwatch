@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T08:10:01Z",
- "sweeps": 1162,
- "changes": 1526,
+ "generated": "2026-12-29T09:10:01Z",
+ "sweeps": 1168,
+ "changes": 1533,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "1 sent, 92 held",
+   "at": "10:10",
+   "text": "1 sent, 79 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "10:10",
+   "text": "8 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6922,
- "sent": 2538,
- "armed": "nothing sent since 09:10",
+ "checks": 6958,
+ "sent": 2552,
+ "armed": "nothing sent since 10:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "09:10",
+  "at": "10:10",
   "line": "Show HN: Stem Fission, a new music source separation model",
   "sent": true,
-  "note": "93 lines came and went that hour. one matched the filter."
+  "note": "80 lines came and went that hour. one matched the filter."
  }
 }
