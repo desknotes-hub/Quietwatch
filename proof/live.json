@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T22:10:01Z",
- "sweeps": 1246,
- "changes": 1648,
+ "generated": "2026-12-29T22:20:02Z",
+ "sweeps": 1247,
+ "changes": 1649,
  "pages": 6,
- "last": "23:10",
+ "last": "23:20",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "23:10",
-   "text": "1 sent, 74 held",
+   "at": "23:20",
+   "text": "3 sent, 127 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "23:10",
+   "at": "23:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "23:10",
+   "at": "23:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "23:10",
+   "at": "23:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "23:10",
+   "at": "23:20",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "23:10",
+   "at": "23:20",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 7426,
- "sent": 2729,
- "armed": "nothing sent since 23:10",
+ "checks": 7432,
+ "sent": 2732,
+ "armed": "nothing sent since 23:20",
  "catch": {
   "src": "Hacker News front page",
-  "at": "23:10",
-  "line": "Show HN: Uncraq \u2013 Put Humpty Dumpty back together with AI in the browser",
+  "at": "23:20",
+  "line": "Show HN: Trapman \u2013 Endless honeypot maze for AI attack agents like ARTEX",
   "sent": true,
-  "note": "75 lines came and went that hour. one matched the filter."
+  "note": "130 lines came and went that hour. one matched the filter."
  }
 }
