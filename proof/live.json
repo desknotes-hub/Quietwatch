@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T00:10:01Z",
- "sweeps": 1114,
- "changes": 1473,
+ "generated": "2026-12-29T01:10:01Z",
+ "sweeps": 1120,
+ "changes": 1479,
  "pages": 6,
- "last": "01:10",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:10",
-   "text": "97 held back",
+   "at": "02:10",
+   "text": "89 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 6634,
- "sent": 2533,
- "armed": "nothing sent since 00:50",
+ "checks": 6670,
+ "sent": 2534,
+ "armed": "nothing sent since 01:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "00:50",
-  "line": "Show HN: Macbeth as Puppet Theater",
+  "at": "01:40",
+  "line": "Show HN: Uncraq: Put Humpty Dumpty back together with AI in the browser",
   "sent": true,
-  "note": "96 lines came and went that hour. one matched the filter."
+  "note": "95 lines came and went that hour. one matched the filter."
  }
 }
