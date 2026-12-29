@@ -689,7 +689,9 @@ check("and opening it stops the nagging", "brief is waiting" not in b, "")
 # ---- a line with a date on it is labelled, and can be filtered for
 con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why)
                VALUES (?,?,?,?,?,?,?,?,?)""",
-            (_ph, None, "2026-12-22T09:00:00+00:00", "https://example.gov/consultation",
+            (_ph, None, __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc).isoformat(timespec="seconds"),
+             "https://example.gov/consultation",
              json.dumps(["Deadline for responses: 19 February 2027"]), "[]", "[]", 1, "e2e deadline fixture"))
 con.execute("UPDATE events SET flags = ? WHERE why = 'e2e deadline fixture'",
             (json.dumps({"Deadline for responses: 19 February 2027": "deadline"}),))

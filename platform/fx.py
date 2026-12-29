@@ -17,7 +17,9 @@ import urllib.request
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HERE, "data", "fx.json")
+CACHE = os.environ.get("QW_FX_FILE") or os.path.join(HERE, "data", "fx.json")
+# the suite pins its own table and turns the daily refresh off, so a rate moving overnight cannot
+# turn a passing check into a failing one (found 2026-12-29: DKK 8.9285 -> 8.9477 broke two checks)
 HOME = "GBP"
 SYMBOL = {"GBP": "\u00a3", "DKK": "kr ", "EUR": "\u20ac", "USD": "$", "SEK": "kr ", "NOK": "kr ",
           "CHF": "CHF ", "PLN": "z\u0142 ", "AUD": "A$", "CAD": "C$"}
@@ -61,7 +63,7 @@ def table():
                      - datetime.fromisoformat(d.get("fetched") or "")).total_seconds() / 3600
         except ValueError:
             age_h = 999
-        if age_h < 24:
+        if age_h < 24 or os.environ.get("QW_FX_OFFLINE") not in ("", None):
             return d
     return _refresh(d)
 

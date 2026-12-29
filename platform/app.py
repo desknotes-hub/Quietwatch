@@ -2384,9 +2384,13 @@ def view_grid(con, u, notice="", err="", qs=None):
             if vals:
                 lo = min(vals, key=lambda x: x[0])
                 hi = max(vals, key=lambda x: x[0])
-                spread = (100 * (hi[0] / lo[0] - 1)) if lo[0] else 0
+                if len(vals) < 2:
+                    spread_html = '<td class="mut" title="only one shop prices this here">—</td>'
+                else:
+                    spread = (100 * (hi[0] / lo[0] - 1)) if lo[0] else 0
+                    spread_html = ('<td' + (' class="up"' if spread >= 1 else '') + f'>{spread:.1f}%</td>')
                 tds += (f'<td><b>{fmt_money(lo[1], lo[2])}</b><br><span class="mut">{esc(lo[3])}</span></td>'
-                        f'<td' + (' class="up"' if spread >= 1 else '') + f'>{spread:.1f}%</td>')
+                        + spread_html)
             else:
                 tds += '<td class="mut">—</td><td class="mut">—</td>'
             code = f' <span class="mut">{esc(p["code"])}</span>' if p["code"] else ""
@@ -2394,7 +2398,7 @@ def view_grid(con, u, notice="", err="", qs=None):
                 code += f' <span class="tag">{esc(p["size"])}</span>'
             trs += f'<tr><td>{esc(p["name"])}{code}</td>{tds}</tr>'
         # one footer row, so each shop column says how much of it has a number and how much moved
-        foot = '<tr><td class="mut">Across the list</td>'
+        foot = '<tr class="tot"><td class="mut">Across the list</td>'
         for h in hosts:
             hn = hm = 0
             for p in products:

@@ -13,9 +13,21 @@ cd "$(dirname "$0")/.."
 DB=$(mktemp -u /tmp/qw-selftest-XXXXXX.db)
 SNAP=$(mktemp -d /tmp/qw-selftest-snap-XXXXXX)
 KEY=$(mktemp -u /tmp/qw-selftest-XXXXXX.key)
+FX=$(mktemp /tmp/qw-selftest-fx-XXXXXX.json)
 PORT=${QW_TEST_PORT:-8098}
 LOG=$(mktemp /tmp/qw-selftest-log-XXXXXX)
-trap 'kill "${SRV:-0}" 2>/dev/null; rm -f "$DB" "$KEY"; rm -rf "$SNAP"' EXIT
+trap 'kill "${SRV:-0}" 2>/dev/null; rm -f "$DB" "$KEY" "$FX"; rm -rf "$SNAP"' EXIT
+
+# a pinned rate table, so the suite does not fail because the real one moved overnight (the checks
+# quote 1,328 kroner = 148.74 pounds, which is only true at 8.9285)
+python3 - "$FX" <<'PY'
+import datetime, json, sys
+json.dump({"base": "GBP", "as_of": "2026-12-24",
+           "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+           "source": "pinned by tools/selftest.sh",
+           "rates": {"GBP": 1.0, "DKK": 8.9285, "EUR": 1.1945, "USD": 1.2775}},
+          open(sys.argv[1], "w"))
+PY
 
 seed=$(python3 platform/seed.py --db "$DB" --demo 2>&1) || { echo "$seed"; exit 1; }
 client_user=${QW_TEST_CLIENT_USER:-phantom-accountant}
@@ -28,7 +40,8 @@ fi
 
 # QW_PROBE_FAKE keeps the suite off the network: adding a watch normally fetches the page once
 QW_DB="$DB" QW_SECRET="$KEY" QW_PROBE_FAKE=1 QW_NOTIFY_JSON=/nonexistent/notify.json \
-  QW_SNAPSHOT_DIR="$SNAP" python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
+  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 \
+  python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
 SRV=$!
 for _ in $(seq 1 40); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health" 2>/dev/null)
@@ -46,7 +59,7 @@ rc=0
 for run in 1 2; do
   QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
   QW_PROBE_FAKE=1 QW_NOTIFY_JSON=/nonexistent/notify.json \
-  QW_SNAPSHOT_DIR="$SNAP" \
+  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 \
   QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
     python3 platform/test_e2e.py > "/tmp/qw-suite-$run.log" 2>&1
   this=$?

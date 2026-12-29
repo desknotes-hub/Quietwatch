@@ -2310,3 +2310,43 @@ Checked: `tools/site_check.py` clean, `--browser` clean at all nine widths; a Pl
 state (detail hidden until a row is picked, marked line present, baseline reveals, empty state on a filter
 with no rows, council detail says paused) at 1280 and 390 px with 0 horizontal overflow and no console
 errors (only the expected `file://` font CORS). No `assets/site.css` change, so no bump.
+
+## 110. Prices grouped and readable, the brief collapses repeats, the grid gets its numbers (2026-12-29)
+
+Jonas: "we need the prices page fixed, brief page is still useless, so either we do a full rewamp or we scrap
+it. we also need to get some more numbers in the grid, theres way too much empty space."
+
+**Prices (`/prices`).** The page was a 26-row dump of watch slugs (`acer-palmatum-trompenb-marshallsgarden-c`),
+"before" printed without a currency, and no room for what a row is. Rewritten: one table per shop, each row
+the product (linked to its history) with the watch slug underneath, Now / Moved / Before (formatted in the
+reading's own currency) / Last move / Reads / Trend (sparkline of the stored readings, promo shading included).
+A four-number strip (priced, shops, moved 7d, on promo) opens it. A move is shown as a dash, not a percentage,
+when the reading before it was flagged "check this" — the sweeper's own second opinion. The whole table is two
+windowed queries (`_price_histories`, `_price_suspect`), not one per row.
+
+**Brief (`/brief`).** It was useless for one reason: 15 of 15 "Worth reading" items read
+`matched the keep rule: .` — a removal-only event has `added=[]`, so the view fell back to the `why` string
+as the headline, and 13 perrywood pages losing the same menu line were 13 rows. Now sent events are grouped
+by their exact `(added, removed)` lines: "gone: Tiptree Christmas Dining and 3 more lines left the page —
+13 pages on perrywood.co.uk", with the page names underneath and "15 changes, 3 distinct" in the section tag.
+`why` is only used when there is no line at all. Additions read as additions; removals as struck text. The
+plain-text copy says "gone: …" too. Not scrapped: the verdict, Needs you, quiet hours and held-back counts
+were already right; it was the list under them that was broken.
+
+**Grid (`/grid`).** 25 of 108 product × shop cells had a number. Added: a four-number strip (prices, moved,
+on promo, linked watches), `Lowest` and `Spread` columns per row (compared in pounds, so a kroner shop is not
+called cheapest for the wrong reason; a dash where only one shop prices it), and a footer row per shop
+("3 priced · 0 moved"). Cells with no reading are still an honest dash.
+
+Two suite time bombs found while running it, both nothing to do with the pages:
+
+- The checks quoted `1,328 DKK = £148.74` but the app read the live `platform/data/fx.json`, and the daily
+  refresh moved DKK from 8.9285 to 8.9477 overnight: two checks failed for a reason that had nothing to do
+  with the code. `platform/fx.py` now honours `QW_FX_FILE` and `QW_FX_OFFLINE`; `tools/selftest.sh` writes a
+  pinned rate table and passes both to the scratch server and the suite. A test must not depend on today's rate.
+- A deadline fixture was dated `2026-12-22T09:00` and queried inside a 168h window: it was inside the window
+  on the 28th and outside it on the 29th. Now stamped `now`.
+
+Checked: `./tools/selftest.sh` green twice; screenshots of all three pages at 1440 as kent-demo; 0 horizontal
+overflow at 390 px on all three (tables scroll, strips go 2-up). Open item left in BACKLOG §0 for the
+`lowest of 2 prices` reading behind the Koda 760% move — that one is a reading problem, not a display one.
