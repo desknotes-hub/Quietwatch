@@ -305,12 +305,13 @@ def sitemap_candidates(site):
 
 
 def verify_url(url):
-    """('ok'|'gone'|'unknown', detail) for a suggested page.
+    """('ok'|'gone'|'unknown', detail, final_url) for a suggested page.
 
     A sitemap can outlive the pages it lists: Squires' plant_finder URLs now 301 to the homepage. A
-    suggestion is only offered when its URL answers at its own path. 'unknown' (rate limit, timeout)
+    suggestion is only offered when its URL answers as the same product. 'unknown' (rate limit, timeout)
     keeps the suggestion rather than throwing away a good match on a bad minute; 'gone' (404/410, or a
-    redirect that lands somewhere else) drops it, and its alternatives are tried in order."""
+    redirect that lands somewhere else) drops it, and its alternatives are tried in order. The final URL
+    comes back with an 'ok', because a locale prefix is a URL to use, not a reason to reject a match."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*",
                                                "Accept-Language": "en-GB,en;q=0.9"})
     try:
@@ -319,17 +320,23 @@ def verify_url(url):
             r.read(2048)
         up, uf = urllib.parse.urlsplit(url), urllib.parse.urlsplit(final)
         if re.sub(r"^www\.", "", (up.hostname or "")) != re.sub(r"^www\.", "", (uf.hostname or "")):
-            return "gone", f"redirected off-site to {uf.hostname}"
+            return "gone", f"redirected off-site to {uf.hostname}", None
         p1, p2 = up.path.rstrip("/"), uf.path.rstrip("/")
         if p1 and p2 != p1:
-            return "gone", f"redirected to {p2 or '/'}"
-        return "ok", ""
+            # a locale or region prefix is not a moved page: endclothing answers /products/<slug> with
+            # /en-eu/products/<slug>, the same product. Calling that "gone" threw away a perfect match for
+            # every one of its 30 products (2026-12-29). The last segment is the product, so if it is the
+            # same the page is the same page and the redirect target is the URL the watch should use.
+            if p2.rsplit("/", 1)[-1] == p1.rsplit("/", 1)[-1]:
+                return "ok", f"redirected to {p2}", final
+            return "gone", f"redirected to {p2 or '/'}", None
+        return "ok", "", final
     except urllib.error.HTTPError as e:
         if e.code in (404, 410):
-            return "gone", f"HTTP {e.code}"
-        return "unknown", f"HTTP {e.code}"
+            return "gone", f"HTTP {e.code}", None
+        return "unknown", f"HTTP {e.code}", None
     except Exception as e:
-        return "unknown", str(e)[:80]
+        return "unknown", str(e)[:80], None
 
 
 def catalogue(site, cap=None):
@@ -416,17 +423,19 @@ def run(con, client_slug, sites=None, dry=False, cap=None):
                     if s2:
                         sug, alts, via_p = s2, a2, via_s
             if sug and not dry:
-                verdict, _why = verify_url(sug["url"])
+                verdict, _why, final = verify_url(sug["url"])
+                if verdict == "ok" and final and final != sug["url"]:
+                    sug = {**sug, "url": final}      # the redirect target is where the page lives
                 if verdict == "gone":
                     n_gone += 1
                     picked = None
                     for a in alts:
                         if not a.get("url"):
                             continue
-                        v2, _w2 = verify_url(a["url"])
+                        v2, _w2, f2 = verify_url(a["url"])
                         if v2 == "ok":
-                            picked = {"title": a.get("title", ""), "url": a["url"], "price": a.get("price"),
-                                      "sku": None, "score": a.get("score")}
+                            picked = {"title": a.get("title", ""), "url": f2 or a["url"],
+                                      "price": a.get("price"), "sku": None, "score": a.get("score")}
                             break
                         if v2 == "gone":
                             continue

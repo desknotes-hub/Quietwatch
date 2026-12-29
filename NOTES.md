@@ -2419,3 +2419,35 @@ Along the way the suite caught its own trap twice: the noise fixture's `INSERT` 
 `sources(client_id, sid)` unique index on the second run, because an aborted run had left the row behind —
 the fixture now deletes any leftover first. That is the "tests must pass on a database that has been used
 before" rule doing its job.
+
+## 113. More prices per product: the locale-redirect bug was costing a whole vendor (2026-12-29)
+
+Jonas: "can we get more matching prices on the grid? like nb 9060 can we get prices from all 3 vendors?
+if not then we need to add more vendors, and likely atleast a couple more."
+
+The grid had 16 priced cells on 23 watches and 14 products with no price at all. Not because the pages
+were unreadable but because `discover.verify_url` rejected a perfect match: endclothing answers
+`/products/<slug>` with a 301 to `/en-eu/products/<slug>` -- the same product with a locale prefix -- and
+verify_url called any path change "gone". Every suggested endclothing page was thrown away, and
+endclothing is the one rival whose sitemap is open (18,994 product URLs).
+
+Fixed: a redirect is "gone" only when the last path segment changes; when it is the same product the
+verdict is "ok" and the redirect target is returned, because that is the URL the watch should use.
+
+Result on the Stride demo after one discovery run and accepting 12 suggestions: **38 priced cells on 38
+watches** (was 16 on 23), four products priced by three shops (Vans Old Skool, New Balance 574, New
+Balance 9060, ... ), eight by two, ten by one. NB 9060 now reads jdsports (GBP), endclothing (EUR) and
+offspring (GBP) -- Jonas's example.
+
+A third vendor, offspring.co.uk: readable, product pages give a structured £ price, but their search is
+script-only and their sitemap names products by machine id, so `discover.py` cannot match them. Their
+brand browse pages (`/view/brand/new+balance`) are server-rendered, so the New Balance products were
+found by reading 40 product pages off that page, taking each `<title>` and structured price, and matching
+on the title: 9060 £110, 530 £100-110, 574 £75. Three watches added, three prices read. **This route is
+not in discover.py yet** -- it was done by hand for one brand, and it is in BACKLOG §0 as the next
+discovery improvement.
+
+Worth knowing for the next vendor: schuh, office, drmartens, vans, newbalance, zalando and asos answer
+403 to a plain fetch even with a browser UA; size.co.uk answers 403 on product pages; footasylum and
+sportsdirect publish no product list we can match (size.co.uk is in the RIVALS list but is not usable
+without the render path).

@@ -1052,8 +1052,33 @@ _thing = con.execute("SELECT id FROM products WHERE client_id=? AND name='thing'
 _nf = con.execute("SELECT state FROM matches WHERE client_id=? AND site='rival2.test' AND product_id=?",
                   (_ph, _thing)).fetchone()
 check("a product with no clear match is recorded not found, not suggested", _nf and _nf["state"] == "not_found", _nf)
+# a locale prefix is the same product, and the redirect target is the URL the watch keeps (endclothing,
+# 2026-12-29: /products/<slug> answers /en-eu/products/<slug>, and calling that "gone" cost the whole site)
+class _H:
+    def __init__(self, final):
+        self.final = final
+    def geturl(self):
+        return self.final
+    def read(self, n=0):
+        return b"<html></html>"
+    def __enter__(self):
+        return self
+    def __exit__(self, *a):
+        return False
+def _stub_open(final):
+    return lambda req, timeout=None: _H(final)
+_orig_open = _ds.urllib.request.urlopen
+_ds.urllib.request.urlopen = _stub_open("https://rival.test/en-gb/products/rocking-horse")
+_vv, _wd, _vf = _ds.verify_url("https://rival.test/products/rocking-horse")
+check("a locale-prefixed redirect is the same page, and its target is returned",
+      _vv == "ok" and _vf == "https://rival.test/en-gb/products/rocking-horse", (_vv, _wd, _vf))
+_ds.urllib.request.urlopen = _stub_open("https://rival.test/collections/all")
+_vv2, _wd2, _vf2 = _ds.verify_url("https://rival.test/products/rocking-horse")
+check("a redirect that lands on something else is still a moved page", _vv2 == "gone" and _vf2 is None, _wd2)
+_ds.urllib.request.urlopen = _orig_open
+
 # a suggestion whose page no longer exists is dropped, and a live alternative is suggested instead
-_ds.verify_url = lambda url: ("gone", "301") if "dead" in url else ("ok", "")
+_ds.verify_url = lambda url: (("gone", "301", None) if "dead" in url else ("ok", "", None))
 _ds.catalogue = lambda site, cap=None: ([
     {"title": "Bamboo Cane 1.2m", "url": "https://rival3.test/products/bamboo-cane-12m-dead", "price": 3.99,
      "sku": None},
@@ -1067,7 +1092,7 @@ _canem = con.execute("SELECT * FROM matches WHERE client_id=? AND site='rival3.t
                      (_ph, _canep)).fetchone()
 check("a suggestion whose page has gone is replaced by its live alternative",
       _canem and _canem["state"] == "suggested" and _canem["url"].endswith("bamboo-cane-12m-pack"), _canem)
-_ds.verify_url = lambda url: ("gone", "301")
+_ds.verify_url = lambda url: ("gone", "301", None)
 con.execute("DELETE FROM matches WHERE client_id=? AND site='rival3.test'", (_ph,))
 con.commit()
 _ds.run(con, "phantom-accountant", ["https://rival3.test"])
@@ -1154,7 +1179,7 @@ con.commit()
 con.execute("DELETE FROM sources WHERE client_id=? AND sid LIKE 'scale-%'", (_ph,))
 con.execute("DELETE FROM products WHERE client_id=? AND code LIKE 'S-%'", (_ph,))
 con.commit()
-_ds.verify_url = lambda url: ("ok", "")
+_ds.verify_url = lambda url: ("ok", "", None)
 _ds.catalogue = lambda site, cap=None: ([{"title": "Lawn seed 20kg", "url": "https://rival4.test/products/lawn-seed",
                                           "price": 12.0, "sku": None}], "sitemap", "https://rival4.test/sitemap.xml")
 _ds.SEARCH_MISSES = 99   # this block needs one product reached past the ones the stub cannot place
