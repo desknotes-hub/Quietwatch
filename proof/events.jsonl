@@ -1512,3 +1512,9 @@
 {"t": "2026-12-29T05:50:01Z", "src": "Hacker News front page", "sent": [], "held": ["148 points", "73 comments", "276 points", "194 comments", "14 points", "21 minutes ago"], "added": 44, "removed": 45}
 {"t": "2026-12-29T06:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["178 points", "94 comments", "292 points", "206 comments", "21 points", "31 minutes ago"], "added": 48, "removed": 44}
 {"t": "2026-12-29T06:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["308 points", "213 comments", "25 points", "41 minutes ago", "3 comments", "39 points"], "added": 40, "removed": 45}
+{"t": "2026-12-29T06:20:01Z", "src": "Hacker News front page", "sent": [], "held": ["327 points", "227 comments", "29 points", "51 minutes ago", "44 points", "13 comments"], "added": 43, "removed": 43}
+{"t": "2026-12-29T06:30:01Z", "src": "Hacker News front page", "sent": [], "held": ["339 points", "236 comments", "35 points", "45 points", "144 points", "63 comments"], "added": 42, "removed": 44}
+{"t": "2026-12-29T06:40:02Z", "src": "Hacker News front page", "sent": [], "held": ["350 points", "248 comments", "39 points", "47 points", "149 points", "65 comments"], "added": 42, "removed": 41}
+{"t": "2026-12-29T06:50:02Z", "src": "Hacker News front page", "sent": [], "held": ["371 points", "256 comments", "40 points", "21 points", "2 comments", "50 points"], "added": 38, "removed": 38}
+{"t": "2026-12-29T07:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["383 points", "262 comments", "36 points", "43 points", "776 points", "14 hours ago"], "added": 35, "removed": 37}
+{"t": "2026-12-29T07:10:01Z", "src": "Hacker News front page", "sent": ["Show HN: gpucc \u2013 A C compiler that runs on the GPU"], "held": ["45 points", "20 comments", "396 points", "271 comments", "46 points", "138 points"], "added": 43, "removed": 43}
