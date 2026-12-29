@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T11:10:01Z",
- "sweeps": 1180,
- "changes": 1552,
+ "generated": "2026-12-29T12:10:01Z",
+ "sweeps": 1186,
+ "changes": 1559,
  "pages": 6,
- "last": "12:10",
+ "last": "13:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "12:10",
-   "text": "70 held back",
+   "at": "13:10",
+   "text": "89 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "12:10",
+   "at": "13:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 7030,
- "sent": 2608,
- "armed": "nothing sent since 12:00",
+ "checks": 7066,
+ "sent": 2621,
+ "armed": "nothing sent since 13:00",
  "catch": {
-  "src": "GOV.UK statistics list",
-  "at": "12:00",
-  "line": "A list of unclaimed estates held by the Treasury Solicitor. Last updated 29th December 2026.",
+  "src": "Hacker News front page",
+  "at": "12:20",
+  "line": "Show HN: Stem Fission, a new music source separation model",
   "sent": true,
-  "note": "3 lines came and went that hour. one matched the filter."
+  "note": "97 lines came and went that hour. one matched the filter."
  }
 }
