@@ -791,3 +791,8 @@ td form.inline input[name=product]{width:14rem;max-width:100%}
   /* the grid already scrolls sideways in its own box; the pager must not widen the page */
   .pager{display:flex;gap:.6rem;flex-wrap:wrap}
 }
+
+/* the brief's one sentence per change: what actually happened, under the product name */
+ul.brieflist li .what{display:block;font-size:.92rem;color:var(--ink);margin:.15rem 0 .1rem}
+ul.brieflist li .what.price{color:#8fd4a6}
+ul.brieflist li .what.gone{color:var(--ember-soft)}

@@ -2350,3 +2350,29 @@ Two suite time bombs found while running it, both nothing to do with the pages:
 Checked: `./tools/selftest.sh` green twice; screenshots of all three pages at 1440 as kent-demo; 0 horizontal
 overflow at 390 px on all three (tables scroll, strips go 2-up). Open item left in BACKLOG §0 for the
 `lowest of 2 prices` reading behind the Koda 760% move — that one is a reading problem, not a display one.
+
+## 111. The brief says what changed in a sentence (2026-12-29)
+
+Jonas sent a screenshot of the Stride & Sole demo brief: "still no use at all for this page". The first fix
+(§110) grouped repeats but the headline was still the first raw diff line — `black`, `628,00 kr`,
+`1.330,00 kr` — so a reader had to reconstruct what happened from two shop strings and a currency code.
+
+New `platform/brieftext.py` is the one place that turns an event into a sentence, and both renderers use it
+(the live page in `view_brief` and the 07:30 archive in `tools/build_digests.py`):
+
+- `price` — "now kr 628.00, was kr 629.00 (-0.2%)", with ", the first reading" or ", the page says until 30
+  Dec" when those apply. The previous reading is taken within a 15-minute window around the event, from
+  `prices`, and shown in the reading's own currency (DKK cells stay kroner, no fx guess).
+- `gone` — "no longer on the page: ASICS GEL-KAYANO 14 Women's"
+- `new` — "new on the page: black"
+- `changed` — "out: Nike Vomero 18 · in: adidas Sportswear Adizero EVO SL Trainers"
+- else the sentence is the event's `why`, clipped to 120 chars, never a bare diff token.
+
+Both queries now join `products` so the product name is the headline and the watch slug is a quieter line
+under it. Rows sort price, gone, changed, new. A suite check asserts the price sentence appears in /brief
+and that the raw "628,00 kr" string is gone from the Worth reading block. `./tools/selftest.sh` green twice,
+also on a previously used DB. Screenshot of /brief as stride-shoe-demo at 1440 and 390: 0 horizontal
+overflow, six rows now read as sentences.
+
+Left in BACKLOG §0: the two kroner watches flip by 1 kr (629→628, 1329→1330, "Save 19%"↔"Save 20%") and each
+flip is sent as a price change. That is a real diff but probably not something a shop owner wants to read.

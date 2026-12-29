@@ -15,6 +15,9 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+_PLATFORM = os.path.join(os.path.dirname(HERE), "platform")
+sys.path.insert(0, _PLATFORM)
+import brieftext  # noqa: E402  the same one-sentence-per-change the live Brief page prints
 DB = os.environ.get("QW_DB") or os.path.join(os.path.dirname(HERE), "platform", "data", "quietwatch.db")
 SEND_HOUR = 7          # local hour the brief is built for
 WINDOW_MIN = 90        # how late the job may still build it
@@ -53,7 +56,9 @@ def build(con, client, now_local, day=None):
     """
     day = day or now_local.strftime("%Y-%m-%d")
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
-    rows = con.execute("""SELECT e.*, s.sid AS sid FROM events e LEFT JOIN sources s ON s.id = e.source_id
+    rows = con.execute("""SELECT e.*, s.sid AS sid, s.product_id, p.name AS product_name FROM events e
+                          LEFT JOIN sources s ON s.id = e.source_id
+                          LEFT JOIN products p ON p.id = s.product_id
                           WHERE e.client_id = ? AND e.detected_at >= ?
                           ORDER BY e.sent DESC, e.detected_at DESC""",
                        (client["id"], cutoff)).fetchall()
@@ -99,11 +104,14 @@ def build(con, client, now_local, day=None):
         lines.append("")
         lines.append("Worth reading:")
         for r in readable[:12]:
-            added = json.loads(r["added"] or "[]")
-            first = added[0] if added else (r["why"] or "the page changed")
+            # the product and the thing that happened to it, not the first raw diff line: the old line
+            # printed "black" and "628,00 kr" as the change worth reading (2026-12-29)
+            kind, what = brieftext.what_changed(
+                con, r, r["product_name"] if "product_name" in r.keys() else None)
+            nm = ((r["product_name"] if "product_name" in r.keys() else "")
+                  or (r["sid"] or "watch").replace("-", " "))
             stamp = (r["detected_at"] or "").replace("T", " ")[5:16]
-            more = f" (+{len(added) - 1} more new line{'s' if len(added) - 1 != 1 else ''})" if len(added) > 1 else ""
-            lines.append(f"  · {first[:130]}{more}")
+            lines.append(f"  · {nm}: {what[:130]}")
             lines.append(f"    {r['sid'] or 'watch'} · {stamp}")
     elif not needs:
         lines.append("")

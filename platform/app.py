@@ -42,6 +42,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # the one place a line is given a kind; the sweeper writes the same labels at capture time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tagging import tag_line, flags_for, count_kinds, words, KINDS  # noqa: E402
+import brieftext  # noqa: E402  one plain sentence per change, shared with tools/build_digests.py
 import notify as _notify  # noqa: E402  # the #clients channel; never raises, never in the repo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -872,8 +873,10 @@ def view_brief(con, u, qs):
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
 
     base, args = ("e.client_id = ?", [cid]) if cid else ("1=1", [])
-    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule FROM events e
+    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule, s.product_id,
+                                  p.name AS product_name FROM events e
                            LEFT JOIN sources s ON s.id = e.source_id
+                           LEFT JOIN products p ON p.id = s.product_id
                            WHERE {base} AND e.detected_at >= ?
                            ORDER BY e.sent DESC, e.detected_at DESC""", args + [cutoff]).fetchall()
     sent = [r for r in rows if r["sent"]]
@@ -958,40 +961,36 @@ def view_brief(con, u, qs):
         body += (f'<p class="hintline">In the {len(sent)} change{"s" if len(sent) != 1 else ""} we sent: '
                  f'{esc(see)}.</p>')
     if sent:
-        # 15 pages on one shop all losing the same menu line is one thing that happened, not 15. Grouped by
-        # the lines themselves, a removal reads as a removal, and the `why` sentence ("matched the keep
-        # rule: .") is shown only when there is no line at all — it used to be the headline of every
-        # removal-only change, which is what made this page useless (2026-12-29).
-        groups, order = {}, []
+        # One sentence per change, from brieftext: a price move when there was one ("now kr 1,330.00, was
+        # kr 1,329.00 (+0.1%)"), else what left or arrived. Grouped by those lines, so thirteen pages
+        # losing the same menu line stay one row. Printing added[0] made the brief read "black" and
+        # "628,00 kr" — raw fragments of a variant list, not a thing that happened (2026-12-29, second pass).
+        items, index = [], {}
         for r in sent:
-            key = (tuple(json.loads(r["added"] or "[]")), tuple(json.loads(r["removed"] or "[]")))
-            if key not in groups:
-                groups[key] = []
-                order.append(key)
-            groups[key].append(r)
-        if len(order) < len(sent):
-            tag = f"{len(sent)} changes, {len(order)} distinct"
+            kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
+            key = (("price", r["id"]) if kind == "price"
+                   else (kind, tuple(json.loads(r["added"] or "[]")), tuple(json.loads(r["removed"] or "[]"))))
+            if key not in index:
+                index[key] = {"evs": [], "kind": kind, "what": what}
+                items.append(index[key])
+            index[key]["evs"].append(r)
+        # prices first, then what left the page, then the rest: the morning question is "did anything
+        # move", and a swatch that lost its colour should not sit above a price
+        rank = {"price": 0, "gone": 1, "changed": 2, "new": 3}
+        items.sort(key=lambda it: rank.get(it["kind"], 9))
+        if len(items) < len(sent):
+            tag = f"{len(sent)} changes, {len(items)} distinct"
         else:
-            tag = f"{len(sent)} change" + ("" if len(sent) == 1 else "s")
+            tag = f"{len(items)} change" + ("" if len(items) == 1 else "s")
         body += (f'<div class="sect"><h2>Worth reading</h2><span class="tag">{tag}</span></div>'
                  '<ul class="brieflist">')
-        for key in order:
-            evs = groups[key]
-            added, removed = list(key[0]), list(key[1])
+        for it in items:
+            evs = it["evs"]
             first = evs[0]
+            prod = (first["product_name"] if "product_name" in first.keys() else "") or ""
+            name = prod or (first["source_sid"] or "watch").replace("-", " ")
             host = _host(first["url"] or "") or ""
             where = (f"{len(evs)} page" + ("" if len(evs) == 1 else "s") + f" on {host}") if host else "changed"
-            if added:
-                text = esc(added[0][:120])
-                more = (f"and {len(added) - 1} more new line" + ("" if len(added) - 1 == 1 else "s")
-                        if len(added) > 1 else "")
-            elif removed:
-                text = '<span class="mut">gone: </span><span class="down">' + esc(removed[0][:120]) + '</span>'
-                more = (f"and {len(removed) - 1} more line" + ("" if len(removed) - 1 == 1 else "s")
-                        + " left the page" if len(removed) > 1 else "")
-            else:
-                text = esc((first["why"] or "the page changed")[:120])
-                more = ""
             names = []
             for e in evs:
                 nm = e["source_sid"] or ""
@@ -1003,9 +1002,9 @@ def view_brief(con, u, qs):
                         + (f" and {len(names) - 3} more" if len(names) > 3 else "") + '</span>')
             elif names:
                 tail = f'<span class="sub">{esc(names[0])}</span>'
-            body += (f'<li><a href="/event?id={first["id"]}">{text}</a>'
-                     + (f' <span class="mut">{esc(more)}</span>' if more else "")
-                     + f'<span class="tag">{esc(where)} · {human_when(first["detected_at"])}</span>'
+            body += (f'<li><a href="/event?id={first["id"]}">{esc(name)}</a> '
+                     f'<span class="what {it["kind"]}">{esc(it["what"])}</span>'
+                     f'<span class="tag">{esc(where)} · {human_when(first["detected_at"])}</span>'
                      + tail + '</li>')
         body += '</ul>'
     elif not held:
@@ -1039,11 +1038,11 @@ def view_brief(con, u, qs):
     if sent:
         lines.append("Worth reading:")
         for r in sent[:20]:
-            added = json.loads(r["added"] or "[]")
-            removed = json.loads(r["removed"] or "[]")
-            what = (added[0] if added else ("gone: " + removed[0] if removed else "")
-                    or r["why"] or "changed")
-            lines.append(f"  {human_when(r['detected_at'])} · {r['source_sid']}: {what[:120]}")
+            kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
+            nm = ((r["product_name"] if "product_name" in r.keys() else "") or
+                  (r["source_sid"] or "watch").replace("-", " "))
+            lines.append(f"  {human_when(r['detected_at'])} · {nm} ({r['source_sid'] or 'watch'}): "
+                         f"{what[:140]}")
     elif held:
         lines.append(f"Nothing was sent. {len(held)} change{'s' if len(held) != 1 else ''} were held back, "
                      f"none of them needing you.")

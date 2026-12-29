@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-29T14:10:01Z",
- "sweeps": 1198,
- "changes": 1576,
+ "generated": "2026-12-29T15:10:02Z",
+ "sweeps": 1204,
+ "changes": 1587,
  "pages": 6,
- "last": "15:10",
+ "last": "16:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "15:10",
-   "text": "105 held back",
+   "at": "16:10",
+   "text": "112 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 7138,
- "sent": 2651,
- "armed": "nothing sent since 14:40",
+ "checks": 7174,
+ "sent": 2656,
+ "armed": "nothing sent since 16:00",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "14:40",
-  "line": "UKHSA cold-health alerts winter 2026/27",
+  "src": "Hacker News front page",
+  "at": "16:00",
+  "line": "Show HN: Kanti TTS \u2013 254KB CPU-Only, Open-Source Neural TTS Model",
   "sent": true,
-  "note": "24 lines came and went that hour. one matched the filter."
+  "note": "104 lines came and went that hour. one matched the filter."
  }
 }

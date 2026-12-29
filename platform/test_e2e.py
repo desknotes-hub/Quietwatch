@@ -742,6 +742,30 @@ con.execute("DELETE FROM digests WHERE client_id=? AND day='1999-01-04'", (_ph,)
 con.execute("DELETE FROM events WHERE why IN ('e2e price fixture', 'e2e deadline fixture')")
 con.commit()
 
+# ---- a price change reads as the price move, not as a raw diff fragment ("628,00 kr and 9 more lines")
+_bpsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                     "VALUES (?, 'brief-price-probe', 'https://example.shop/p', 60, '', '', "
+                     "'2026-12-28T00:00:00+00:00')", (_ph,)).lastrowid
+_nowiso = __import__("datetime").datetime.now(
+    __import__("datetime").timezone.utc).isoformat(timespec="seconds")
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _bpsid, _nowiso, 15.00, "£15.00", "GBP"))
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _bpsid, _nowiso, 12.00, "£12.00", "GBP"))
+con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (_ph, _bpsid, _nowiso, "https://example.shop/p", json.dumps(["628,00 kr", "628,00 kr"]),
+             "[]", "[]", 1, "e2e brief price fixture"))
+con.commit()
+_s, _b, _ = req(op, "/brief?hours=24")
+check("a price change in the brief says the price it was and the price it is",
+      _s == 200 and "now £12.00, was £15.00 (-20.0%)" in _b and "628,00 kr" not in _b.split("Worth reading")[1][:600],
+      _b[_b.find("Worth reading"):_b.find("Worth reading") + 400])
+con.execute("DELETE FROM events WHERE why='e2e brief price fixture'")
+con.execute("DELETE FROM prices WHERE source_id=?", (_bpsid,))
+con.execute("DELETE FROM sources WHERE id=?", (_bpsid,))
+con.commit()
+
 # ---- item 1, first slice: a watch can track a price, and /prices is the grid
 import importlib.util as _ilu3
 import importlib.util
