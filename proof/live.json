@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-30T08:10:02Z",
- "sweeps": 1306,
- "changes": 1717,
+ "generated": "2026-12-30T09:10:01Z",
+ "sweeps": 1312,
+ "changes": 1723,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "88 held back",
+   "at": "10:10",
+   "text": "80 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 7786,
- "sent": 2780,
- "armed": "nothing sent since 08:20",
+ "checks": 7822,
+ "sent": 2781,
+ "armed": "nothing sent since 09:30",
  "catch": {
   "src": "Hacker News front page",
-  "at": "08:20",
+  "at": "09:30",
   "line": "Show HN: Melbourne in 3D, with its real trams, trains and buses moving live",
   "sent": true,
-  "note": "91 lines came and went that hour. one matched the filter."
+  "note": "104 lines came and went that hour. one matched the filter."
  }
 }
