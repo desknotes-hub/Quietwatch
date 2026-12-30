@@ -9,6 +9,19 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [ ] **2026-12-30 · The brand-browse route reads one page per brand, so a shop with a long catalogue still shows as "not found" (open).**
+      offspring is now 12 watches out of 30 products; 15 products read "not found" because the brand page
+      lists about 60 products and the route takes the first page only. **Fixed** would mean: follow the brand
+      page's own pagination (offspring: `?page=2`, and the same for the other hosts once proved) up to a cap,
+      with the same gap and cache, and a per-brand count in the log so a short read is visible. NOTES §115.
+- [ ] **2026-12-30 · A clearance price on two tiny sizes is read as if it were the product's price (open).**
+      Jonas explained the Adidas Gazelle Indoor at €33 on endclothing: it only comes in sizes 3 and 3.5, so the
+      shop is clearing the rest of the stock. The reading is correct and the grid then shows a 244% spread
+      against jdsports' £95, which is not a comparison a buyer would make. **Fixed** would mean: when the page's
+      own size list shows one or two sizes left, say so in the reading ("clearance, 2 sizes left") and leave
+      that cell out of Lowest/Spread until the sizes are gone. This is the first concrete case for the
+      context-aware reader Jonas asked for, and it is why that work matters.
+
 - [ ] **2026-12-29 · Discovery has no route for a shop whose search is script-only and whose sitemap uses machine ids (open).** offspring.co.uk is readable (structured £ price on every product page) but invisible to `tools/discover.py`: `/view/search?q=` returns results by script, and sitemap URLs are `/view/product/offspring_catalog/5,20/3864552877`. Its brand pages are server-rendered with product links, so the New Balance products were matched by hand off `/view/brand/new+balance` (title + structured price per page). **Fixed** would mean a third route in discover.py: brand page -> product links -> read each title and price -> match, with a cap and a gap so a brand with 300 products is not a 300-fetch run. Also: size.co.uk is in the RIVALS list but 403s on product pages, so it needs the render path or should come out of the list. NOTES §113.
 
 - [ ] **2026-12-29 · The hourly watcher commits the whole working tree, so hand edits get an "(auto)" message (open).** `platform/brieftext.py` and the `app.py`/`build_digests.py` wiring landed in commit 95b10a0 "watch: 6 pages, 7174 checks, 2656 kept (auto)" because the sweep does `git add -A` and ran while the edits were uncommitted. The code is right; the history is not, and `git log -- brieftext.py` now points at a commit about a web sweep. **Fixed** would mean: the sweep stages only the files it writes (`index.html`, `proof.html`, `watch.html`, `uses.html`, `proof/`), or refuses to run with unrelated modifications present (log a WARN instead). NOTED, not fixed.

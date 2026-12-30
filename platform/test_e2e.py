@@ -729,6 +729,38 @@ _dup = _tg.structured_price(_dup_html)
 check("a price written both in units and in cents is one price, not two",
       _dup and abs(_dup[0] - 115.0) < 0.01 and "lowest of" not in _dup[1], _dup)
 
+# ---- the brand-browse discovery route (offspring: script-only search, ids in the sitemap)
+_bw = None
+try:
+    _bwspec = _ilu.spec_from_file_location(
+        "qw_browse", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                  "tools", "discover_browse.py"))
+    _bw = _ilu.module_from_spec(_bwspec)
+    sys.modules["qw_browse"] = _bw
+    _bwspec.loader.exec_module(_bw)
+except Exception as _e:                     # the tool imports the live tools dir; never fail the suite
+    print(f"(brand-browse tool not loaded: {_e})")
+if _bw is not None:
+    check("a product name gives the brand a shop's URL wants",
+          _bw.brand_of("New Balance 9060") == "new balance"
+          and _bw.brand_of("Converse Chuck Taylor All Star High Top") == "converse"
+          and _bw.brand_of("On Cloud 5") == "on" and _bw.brand_of("Dr Martens 1460 Smooth") == "dr martens",
+          [_bw.brand_of(n) for n in ("New Balance 9060", "Converse Chuck Taylor", "On Cloud 5")])
+    check("brands are spelled for the shop's URL", _bw.brand_token("new balance") == "new+balance")
+    _brand_html = ('<html><body><a href="/view/product/offspring_catalog/5,20/111">x</a>'
+                   '<a href="/view/product/offspring_catalog/5,20/111">same again</a>'
+                   '<a href="/view/product/offspring_catalog/5,20/222">y</a>'
+                   '<a href="https://other.test/view/product/9">off site</a>'
+                   '<a href="/view/category/5,20">a category</a></body></html>')
+    _links = _bw.product_links(_brand_html, "https://www.offspring.co.uk")
+    check("a brand page gives its product links once each, on its own host",
+          len(_links) == 2 and all("/view/product/" in u and "other.test" not in u for u in _links),
+          _links)
+    _t, _p = _bw.page_facts('<html><head><title>New Balance 9060 Trainers Slate Grey - Men&#039;s</title>'
+                            '</head><body>\u00a3110.00</body></html>')
+    check("a product page gives its own title (entities decoded) and no price it cannot find",
+          _t == "New Balance 9060 Trainers Slate Grey - Men's" and _p is None, (_t, _p))
+
 check("the brief words the counts in English", _tg.words("price", 3) == "3 price changes" and
       _tg.words("new", 1) == "1 new product", "")
 con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why, flags)

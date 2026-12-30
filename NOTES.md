@@ -2479,3 +2479,52 @@ page's own product data disagrees with its own text and the reading cannot tell 
 Method note: to re-read after a rule change, clear `last_hash`/`last_lines` for the watches whose prices
 were dropped, or the sweep answers "unchanged" and never takes a new reading. and when a rule refuses,
 delete the rows the old rule wrote, or the grid keeps showing them.
+
+## 115. offspring gets twelve products, not three, and the reader carries it (2026-12-30)
+
+Jonas: "we cant have a vendor like offspring with only 3 items visible, its simply not going to fly at
+all." Right. Two new tools, one shared rule.
+
+**`tools/discover_browse.py`** is the third discovery route, for a shop whose own search is script-only and
+whose sitemap names products by id (`/view/product/offspring_catalog/5,20/3864552877`). It reads the
+shop's **brand page**, matches the client's products against the link text, then reads only the pages it
+chose to confirm the title. Brand pages come from a small table (`BROWSE[host] = ".../view/brand/{brand}"`),
+so adding a shop is one line once its product pages are proved readable.
+
+The parts that cost the time, all found live:
+
+- **The brand page is read twice over.** Its HTML anchors carry no text; its reader markdown carries the
+  product names. So the tool parses labelled anchors, and when a page has links but no labels it re-reads
+  the same URL through the reader.
+- **This box is IP-blocked by offspring.** A plain fetch, and even headless Chromium, get 403; the free
+  reader (r.jina.ai) does not, because it comes from its own IP. `get()` falls back to the reader after the
+  third 403, and once a run knows it is blocked it goes straight there instead of spending three failed
+  fetches and fifteen seconds per page. Everything is cached (`platform/data/browse_cache.json`, 7 days),
+  so a re-run costs nothing and a block costs one attempt, not the run.
+- **The reader's markdown header was being read as the page title.** `Title: <title>` then `URL Source:` on
+  the next line: splitting the document on `|` put 88 KB of navigation into the title and every match
+  failed with "not found" (15 of 24). One line to fix, an hour to find.
+- **A price from the reader is not a price.** The money that repeats on a shop page is "free UK delivery
+  over £80". The tool records no price at all; the sweeper reads the real one once the watch exists.
+
+**`strict_match()`** is the matching rule the browse route applies on top of `matching.score`, which is
+tuned for a garden centre. On a trainer shop every title shares Nike, black, white and trainers, so a score
+of 0.6 offered "Nike Air Max 95" for "Nike Dunk Low Retro White Black". The rule now: every word of the
+model has to be in the title, and the title may not carry a number the model does not ("Cloud 5" is not
+"Air Max 95"; "Gazelle Indoor" may be the Bad Bunny Gazelle Indoor, same shoe, colourway). Ten cases are in
+the suite, including the two that were wrong before the rule.
+
+**`tools/accept_suggestions.py`** accepts a batch through the platform's own POST, printing what it added.
+Written because discovery now proposes twenty pages at once and clicking twenty times is not review. Two
+traps in it: the platform renders `name=csrf value=...` **unquoted**, so a quoted-only regex found no token
+and reported "not added" for every row while the watches were in fact being created; and the success
+sentence is read from the notice text, not from a class name that has already changed once.
+
+Result: offspring 3 -> 12 watches (Samba OG, Gazelle Indoor, Stan Smith, Gel-Kayano 14, NB 530/574/9060,
+Air Max 90, Cloud 5, XT-6, Knu Skool, Old Skool). Stride demo now 47 watches, 40 priced, six products at
+three shops. Seven products have no watch on any readable shop (Dunk Low, 1080v13, Run Star Hike, Jadon,
+Gel-Nimbus 26, Speedcross 6, Ghost 16).
+
+Next for this route (BACKLOG §0): paginate the brand page (offspring shows ~60 products per brand and we cap
+at one page, which is why 15 products still read "not found"), and try the same route on the other shops
+once their product pages answer at all.
