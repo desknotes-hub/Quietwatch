@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-30T14:10:02Z",
- "sweeps": 1342,
- "changes": 1760,
+ "generated": "2026-12-30T15:10:01Z",
+ "sweeps": 1348,
+ "changes": 1770,
  "pages": 6,
- "last": "15:10",
+ "last": "16:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "15:10",
-   "text": "101 held back",
+   "at": "16:10",
+   "text": "90 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "15:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "16:10",
+   "text": "2 held back",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8002,
- "sent": 2907,
- "armed": "nothing sent since 14:30",
+ "checks": 8038,
+ "sent": 2914,
+ "armed": "nothing sent since 15:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "11:50",
-  "line": "Show HN: Websites that closed for the holidays for security reasons",
+  "at": "15:50",
+  "line": "Show HN: Trapman \u2013 Endless honeypot maze for AI attack agents like ARTEX",
   "sent": true,
-  "note": "84 lines came and went that hour. one matched the filter."
+  "note": "100 lines came and went that hour. one matched the filter."
  }
 }
