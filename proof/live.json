@@ -1,60 +1,60 @@
 {
- "generated": "2026-12-30T17:10:01Z",
- "sweeps": 1360,
- "changes": 1791,
+ "generated": "2026-12-30T18:10:02Z",
+ "sweeps": 1366,
+ "changes": 1800,
  "pages": 6,
- "last": "18:10",
+ "last": "19:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "18:10",
-   "text": "85 held back",
+   "at": "19:10",
+   "text": "101 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "18:10",
-   "text": "2 held back",
-   "state": "hot"
+   "at": "19:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8110,
- "sent": 2948,
- "armed": "nothing sent since 17:20",
+ "checks": 8146,
+ "sent": 2949,
+ "armed": "nothing sent since 18:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "15:50",
-  "line": "Show HN: Trapman \u2013 Endless honeypot maze for AI attack agents like ARTEX",
+  "at": "18:50",
+  "line": "Show HN: Windows 3.1 ported to WebAssembly, no emulator or VM",
   "sent": true,
   "note": "100 lines came and went that hour. one matched the filter."
  }
