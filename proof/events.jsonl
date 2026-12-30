@@ -1743,3 +1743,11 @@
 {"t": "2026-12-30T11:50:01Z", "src": "Hacker News front page", "sent": [], "held": ["353 points", "239 comments", "51 points", "19 comments", "1171 points", "500 comments"], "added": 42, "removed": 40}
 {"t": "2026-12-30T12:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["369 points", "253 comments", "55 points", "23 comments", "1174 points", "142 points"], "added": 33, "removed": 36}
 {"t": "2026-12-30T12:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["380 points", "264 comments", "61 points", "31 comments", "1175 points", "505 comments"], "added": 47, "removed": 49}
+{"t": "2026-12-30T12:20:01Z", "src": "Hacker News front page", "sent": [], "held": ["394 points", "6 hours ago", "270 comments", "66 points", "40 comments", "1177 points"], "added": 45, "removed": 44}
+{"t": "2026-12-30T12:30:01Z", "src": "Hacker News front page", "sent": [], "held": ["407 points", "280 comments", "74 points", "43 comments", "1183 points", "514 comments"], "added": 38, "removed": 38}
+{"t": "2026-12-30T12:40:02Z", "src": "Hacker News front page", "sent": [], "held": ["425 points", "287 comments", "80 points", "2 hours ago", "48 comments", "1188 points"], "added": 53, "removed": 49}
+{"t": "2026-12-30T12:40:02Z", "src": "GOV.UK announcements", "sent": [], "held": [], "added": 0, "removed": 0}
+{"t": "2026-12-30T12:50:01Z", "src": "Hacker News front page", "sent": [], "held": ["443 points", "299 comments", "87 points", "55 comments", "1194 points", "523 comments"], "added": 41, "removed": 42}
+{"t": "2026-12-30T13:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["453 points", "308 comments", "1199 points", "526 comments", "91 points", "97 points"], "added": 36, "removed": 37}
+{"t": "2026-12-30T13:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["464 points", "314 comments", "1202 points", "527 comments", "101 points", "19 comments"], "added": 46, "removed": 51}
+{"t": "2026-12-30T13:10:01Z", "src": "GOV.UK announcements", "sent": ["141,948 results", "141,948 results", "141,948 results", "141,948 results", "141,953 results", "141,953 results"], "held": [], "added": 4, "removed": 4}
