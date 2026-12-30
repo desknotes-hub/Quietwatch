@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-30T03:10:01Z",
- "sweeps": 1276,
- "changes": 1684,
+ "generated": "2026-12-30T04:10:01Z",
+ "sweeps": 1282,
+ "changes": 1690,
  "pages": 6,
- "last": "04:10",
+ "last": "05:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "04:10",
-   "text": "78 held back",
+   "at": "05:10",
+   "text": "77 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "04:10",
+   "at": "05:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 7606,
- "sent": 2761,
- "armed": "nothing sent since 03:40",
+ "checks": 7642,
+ "sent": 2763,
+ "armed": "nothing sent since 05:00",
  "catch": {
   "src": "Hacker News front page",
-  "at": "03:40",
+  "at": "05:00",
   "line": "Show HN: VG \u2013 A heterogeneous parallel language for CPUs and GPUs",
   "sent": true,
-  "note": "85 lines came and went that hour. one matched the filter."
+  "note": "89 lines came and went that hour. one matched the filter."
  }
 }
