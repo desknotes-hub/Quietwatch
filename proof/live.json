@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T17:10:01Z",
- "sweeps": 1504,
- "changes": 1980,
+ "generated": "2026-12-31T18:10:01Z",
+ "sweeps": 1510,
+ "changes": 1989,
  "pages": 6,
- "last": "18:10",
+ "last": "19:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "18:10",
-   "text": "104 held back",
+   "at": "19:10",
+   "text": "103 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "18:10",
-   "text": "3 sent, 15 held",
+   "at": "19:10",
+   "text": "2 held back",
    "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8974,
- "sent": 3218,
- "armed": "nothing sent since 18:10",
+ "checks": 9010,
+ "sent": 3222,
+ "armed": "nothing sent since 18:20",
  "catch": {
   "src": "Hacker News front page",
-  "at": "17:20",
-  "line": "Show HN: A word folding puzzle featuring a daily fox cartoon",
+  "at": "18:20",
+  "line": "Show HN: Raxis \u2013 I rebuilt PyTorch&#x27;s core to understand how it works",
   "sent": true,
-  "note": "97 lines came and went that hour. one matched the filter."
+  "note": "91 lines came and went that hour. one matched the filter."
  }
 }
