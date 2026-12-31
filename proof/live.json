@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T12:10:01Z",
- "sweeps": 1474,
- "changes": 1935,
+ "generated": "2026-12-31T13:10:01Z",
+ "sweeps": 1480,
+ "changes": 1944,
  "pages": 6,
- "last": "13:10",
+ "last": "14:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "13:10",
-   "text": "68 held back",
+   "at": "14:10",
+   "text": "91 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8794,
- "sent": 3147,
- "armed": "nothing sent since 12:20",
+ "checks": 8830,
+ "sent": 3148,
+ "armed": "nothing sent since 13:20",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "12:10",
-  "line": "Past and present members of Cyber Specialist Operations Command (CSOC) have been recognised in His Majesty The King's New Year Honours List 2027 for\u2026",
+  "src": "Hacker News front page",
+  "at": "13:20",
+  "line": "Show HN: Night Photography Planner",
   "sent": true,
-  "note": "2 lines came and went that hour. one matched the filter."
+  "note": "77 lines came and went that hour. one matched the filter."
  }
 }
