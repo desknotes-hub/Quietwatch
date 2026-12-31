@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T02:10:01Z",
- "sweeps": 1414,
- "changes": 1862,
+ "generated": "2026-12-31T03:10:01Z",
+ "sweeps": 1420,
+ "changes": 1868,
  "pages": 6,
- "last": "03:10",
+ "last": "04:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "03:10",
-   "text": "96 held back",
+   "at": "04:10",
+   "text": "1 sent, 63 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "03:10",
+   "at": "04:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8434,
- "sent": 3036,
- "armed": "nothing sent since 01:40",
+ "checks": 8470,
+ "sent": 3037,
+ "armed": "nothing sent since 04:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "01:40",
+  "at": "04:10",
   "line": "Show HN: Immortal Rex Chess",
   "sent": true,
-  "note": "95 lines came and went that hour. one matched the filter."
+  "note": "64 lines came and went that hour. one matched the filter."
  }
 }
