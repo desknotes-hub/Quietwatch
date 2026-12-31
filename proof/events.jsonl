@@ -2006,3 +2006,9 @@
 {"t": "2026-12-31T20:50:01Z", "src": "RemoteOK job feed", "sent": [], "held": ["\"last_updated\": 1798749902,", "\"last_updated\": 1798729204,"], "added": 1, "removed": 1}
 {"t": "2026-12-31T21:00:02Z", "src": "Hacker News front page", "sent": [], "held": ["Grok 5", "spacexsi.com", "48 points", "jdoliner", "15 minutes ago", "185 points"], "added": 37, "removed": 39}
 {"t": "2026-12-31T21:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["124 points", "25 minutes ago", "77 comments", "203 points", "44 comments", "408 points"], "added": 34, "removed": 32}
+{"t": "2026-12-31T21:20:01Z", "src": "Hacker News front page", "sent": [], "held": ["225 points", "48 comments", "421 points", "495 comments", "165 points", "35 minutes ago"], "added": 38, "removed": 38}
+{"t": "2026-12-31T21:30:01Z", "src": "Hacker News front page", "sent": ["Show HN: A word folding puzzle featuring a daily fox cartoon"], "held": ["248 points", "54 comments", "435 points", "496 comments", "202 points", "46 minutes ago"], "added": 47, "removed": 50}
+{"t": "2026-12-31T21:40:02Z", "src": "Hacker News front page", "sent": [], "held": ["268 points", "59 comments", "442 points", "498 comments", "230 points", "56 minutes ago"], "added": 42, "removed": 42}
+{"t": "2026-12-31T21:50:01Z", "src": "Hacker News front page", "sent": [], "held": ["292 points", "63 comments", "459 points", "504 comments", "270 points", "201 comments"], "added": 45, "removed": 42}
+{"t": "2026-12-31T22:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["308 points", "65 comments", "465 points", "507 comments", "302 points", "221 comments"], "added": 38, "removed": 39}
+{"t": "2026-12-31T22:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["318 points", "67 comments", "469 points", "326 points", "250 comments", "Explosions, Fires, and Toxic Ethylene Oxide Release at Dow Louisiana [pdf] (2023)"], "added": 43, "removed": 44}
