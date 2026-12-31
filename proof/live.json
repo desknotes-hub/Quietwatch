@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T16:10:02Z",
- "sweeps": 1498,
- "changes": 1972,
+ "generated": "2026-12-31T17:10:01Z",
+ "sweeps": 1504,
+ "changes": 1980,
  "pages": 6,
- "last": "17:10",
+ "last": "18:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "17:10",
-   "text": "97 held back",
+   "at": "18:10",
+   "text": "104 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "17:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "18:10",
+   "text": "3 sent, 15 held",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8938,
- "sent": 3209,
- "armed": "nothing sent since 16:50",
+ "checks": 8974,
+ "sent": 3218,
+ "armed": "nothing sent since 18:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "16:20",
-  "line": "Show HN: Night Photography Planner",
+  "at": "17:20",
+  "line": "Show HN: A word folding puzzle featuring a daily fox cartoon",
   "sent": true,
-  "note": "106 lines came and went that hour. one matched the filter."
+  "note": "97 lines came and went that hour. one matched the filter."
  }
 }
