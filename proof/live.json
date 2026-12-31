@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T00:10:01Z",
- "sweeps": 1402,
- "changes": 1847,
+ "generated": "2026-12-31T01:10:02Z",
+ "sweeps": 1408,
+ "changes": 1856,
  "pages": 6,
- "last": "01:10",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:10",
-   "text": "111 held back",
+   "at": "02:10",
+   "text": "69 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:10",
-   "text": "4 sent, 23 held",
-   "state": "hot"
+   "at": "02:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:10",
-   "text": "13 sent",
-   "state": "hot"
+   "at": "02:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:10",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8362,
- "sent": 3034,
- "armed": "nothing sent since 01:10",
+ "checks": 8398,
+ "sent": 3036,
+ "armed": "nothing sent since 01:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "21:30",
-  "line": "Show HN: Much Faster Rust Compiles",
+  "at": "01:40",
+  "line": "Show HN: Immortal Rex Chess",
   "sent": true,
-  "note": "93 lines came and went that hour. one matched the filter."
+  "note": "95 lines came and went that hour. one matched the filter."
  }
 }
