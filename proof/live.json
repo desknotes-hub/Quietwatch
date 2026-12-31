@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T10:10:01Z",
- "sweeps": 1462,
- "changes": 1919,
+ "generated": "2026-12-31T11:10:01Z",
+ "sweeps": 1468,
+ "changes": 1928,
  "pages": 6,
- "last": "11:10",
+ "last": "12:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "11:10",
-   "text": "70 held back",
+   "at": "12:10",
+   "text": "71 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "11:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "12:10",
+   "text": "2 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8722,
- "sent": 3125,
- "armed": "nothing sent since 10:40",
+ "checks": 8758,
+ "sent": 3135,
+ "armed": "nothing sent since 12:10",
  "catch": {
-  "src": "GOV.UK statistics list",
-  "at": "10:40",
-  "line": "A list of unclaimed estates held by the Treasury Solicitor. Last updated 31st December 2026.",
+  "src": "GOV.UK announcements",
+  "at": "12:10",
+  "line": "Past and present members of Cyber Specialist Operations Command (CSOC) have been recognised in His Majesty The King's New Year Honours List 2027 for\u2026",
   "sent": true,
-  "note": "25 lines came and went that hour. one matched the filter."
+  "note": "2 lines came and went that hour. one matched the filter."
  }
 }
