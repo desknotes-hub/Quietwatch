@@ -3192,3 +3192,16 @@ hub_live: 6 sources, 1485 sweeps, last 15:00
 stats: {'runs': 8860, 'sweeps': 1485, 'sources': 6, 'checks_ok': 8848, 'errors': 12, 'changes': 1951, 'lines_sent': 3161, 'lines_held': 129325, 'since': '2026-12-20T17:38:30Z', 'until': '2026-12-31T14:00:01Z', 'hours': 260.5}
 15:10:05 swept 6 sources
 hub_live: 6 sources, 1486 sweeps, last 15:10
+15:20:05 swept 6 sources
+hub_live: 6 sources, 1487 sweeps, last 15:20
+15:30:05 swept 6 sources
+hub_live: 6 sources, 1488 sweeps, last 15:30
+15:40:06 swept 6 sources
+hub_live: 6 sources, 1489 sweeps, last 15:40
+15:50:06 swept 6 sources
+hub_live: 6 sources, 1490 sweeps, last 15:50
+16:00:06 swept 6 sources
+hub_live: 6 sources, 1491 sweeps, last 16:00
+stats: {'runs': 8896, 'sweeps': 1491, 'sources': 6, 'checks_ok': 8884, 'errors': 12, 'changes': 1961, 'lines_sent': 3205, 'lines_held': 129917, 'since': '2026-12-20T17:38:30Z', 'until': '2026-12-31T15:00:01Z', 'hours': 261.5}
+16:10:05 swept 6 sources
+hub_live: 6 sources, 1492 sweeps, last 16:10
