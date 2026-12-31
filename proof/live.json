@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T09:10:02Z",
- "sweeps": 1456,
- "changes": 1910,
+ "generated": "2026-12-31T10:10:01Z",
+ "sweeps": 1462,
+ "changes": 1919,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "81 held back",
+   "at": "11:10",
+   "text": "70 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8686,
- "sent": 3072,
- "armed": "nothing sent since 09:50",
+ "checks": 8722,
+ "sent": 3125,
+ "armed": "nothing sent since 10:40",
  "catch": {
-  "src": "GOV.UK announcements",
-  "at": "09:50",
-  "line": "How to submit applications and complaints to the CAC",
+  "src": "GOV.UK statistics list",
+  "at": "10:40",
+  "line": "A list of unclaimed estates held by the Treasury Solicitor. Last updated 31st December 2026.",
   "sent": true,
-  "note": "4 lines came and went that hour. one matched the filter."
+  "note": "25 lines came and went that hour. one matched the filter."
  }
 }
