@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T08:10:01Z",
- "sweeps": 1450,
- "changes": 1901,
+ "generated": "2026-12-31T09:10:02Z",
+ "sweeps": 1456,
+ "changes": 1910,
  "pages": 6,
- "last": "09:10",
+ "last": "10:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "09:10",
-   "text": "92 held back",
+   "at": "10:10",
+   "text": "81 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "09:10",
+   "at": "10:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8650,
- "sent": 3052,
- "armed": "nothing sent since 09:00",
+ "checks": 8686,
+ "sent": 3072,
+ "armed": "nothing sent since 09:50",
  "catch": {
-  "src": "Hacker News front page",
-  "at": "04:10",
-  "line": "Show HN: Immortal Rex Chess",
+  "src": "GOV.UK announcements",
+  "at": "09:50",
+  "line": "How to submit applications and complaints to the CAC",
   "sent": true,
-  "note": "64 lines came and went that hour. one matched the filter."
+  "note": "4 lines came and went that hour. one matched the filter."
  }
 }
