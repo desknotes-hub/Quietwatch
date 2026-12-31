@@ -1,61 +1,61 @@
 {
- "generated": "2026-12-31T15:10:01Z",
- "sweeps": 1492,
- "changes": 1963,
+ "generated": "2026-12-31T16:10:02Z",
+ "sweeps": 1498,
+ "changes": 1972,
  "pages": 6,
- "last": "16:10",
+ "last": "17:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "16:10",
-   "text": "102 held back",
+   "at": "17:10",
+   "text": "97 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "16:10",
-   "text": "1 sent, 17 held",
-   "state": "hot"
+   "at": "17:10",
+   "text": "quiet",
+   "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 8902,
- "sent": 3206,
- "armed": "nothing sent since 16:10",
+ "checks": 8938,
+ "sent": 3209,
+ "armed": "nothing sent since 16:50",
  "catch": {
-  "src": "GOV.UK statistics list",
-  "at": "15:10",
-  "line": "Syndromic surveillance summary: 27 December 2026 week 52",
+  "src": "Hacker News front page",
+  "at": "16:20",
+  "line": "Show HN: Night Photography Planner",
   "sent": true,
-  "note": "40 lines came and went that hour. one matched the filter."
+  "note": "106 lines came and went that hour. one matched the filter."
  }
 }
