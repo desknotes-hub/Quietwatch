@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T10:10:02Z",
- "sweeps": 1606,
- "changes": 2092,
+ "generated": "2027-01-01T11:10:01Z",
+ "sweeps": 1612,
+ "changes": 2100,
  "pages": 6,
- "last": "11:10",
+ "last": "12:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "11:10",
-   "text": "71 held back",
+   "at": "12:10",
+   "text": "1 sent, 85 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "11:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "12:10",
+   "text": "12 sent",
+   "state": "hot"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "11:10",
+   "at": "12:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9586,
- "sent": 3267,
- "armed": "nothing sent since 07:30",
+ "checks": 9622,
+ "sent": 3293,
+ "armed": "nothing sent since 12:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "07:30",
+  "at": "12:10",
   "line": "Show HN: PhotoBomb3D \u2013 Print any image and fold it into a 3D cube",
   "sent": true,
-  "note": "84 lines came and went that hour. one matched the filter."
+  "note": "86 lines came and went that hour. one matched the filter."
  }
 }
