@@ -337,8 +337,12 @@ def host_slowed(host):
         return HOST_SLOWED.get(host, 0.0) > time.time()
 
 
+SLOWED_THIS_RUN = set()
+
+
 def slow_down(host, seconds=None):
     """Leave this host alone for a while, and remember it for the next run."""
+    SLOWED_THIS_RUN.add(host)
     with _host_lock:
         HOST_SLOWED[host] = time.time() + (seconds or HOST_BACKOFF_S)
         now_s = time.time()
@@ -1312,9 +1316,14 @@ def main():
         + (f", {counts['deferred']} left for a later run" if counts["deferred"] else ""))
     if HOST_SLOWED:
         now_s = time.time()
-        hosts = ", ".join(sorted(h for h, t in HOST_SLOWED.items() if t > now_s))
-        log(f"shops that asked us to slow down in this run: {hosts} (left alone for "
-            f"{HOST_BACKOFF_S // 60} minutes)")
+        # say which is which: a host slowed by an earlier run was skipped, not refused, and reading that
+        # as "asked us in this run" made a quiet sweep look like a fight (2027-01-01)
+        asked = sorted(h for h, t in HOST_SLOWED.items() if t > now_s and h in SLOWED_THIS_RUN)
+        carried = sorted(h for h, t in HOST_SLOWED.items() if t > now_s and h not in SLOWED_THIS_RUN)
+        if asked:
+            log(f"shops that asked us to slow down in this run: {', '.join(asked)}")
+        if carried:
+            log(f"still left alone from an earlier run: {', '.join(carried)}")
     return 0
 
 
