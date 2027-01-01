@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T16:10:01Z",
- "sweeps": 1642,
- "changes": 2133,
+ "generated": "2027-01-01T17:10:01Z",
+ "sweeps": 1648,
+ "changes": 2139,
  "pages": 6,
- "last": "17:10",
+ "last": "18:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "17:10",
-   "text": "85 held back",
+   "at": "18:10",
+   "text": "1 sent, 97 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "17:10",
+   "at": "18:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9802,
- "sent": 3313,
- "armed": "nothing sent since 17:00",
+ "checks": 9838,
+ "sent": 3314,
+ "armed": "nothing sent since 18:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "17:00",
-  "line": "The frustrations of Show HN in the AI age",
+  "at": "18:10",
+  "line": "Statular (YC S23) Is Hiring a Founding Legal Engineer",
   "sent": true,
-  "note": "114 lines came and went that hour. one matched the filter."
+  "note": "98 lines came and went that hour. one matched the filter."
  }
 }
