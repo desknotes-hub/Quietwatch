@@ -1,56 +1,56 @@
 {
- "generated": "2027-01-01T13:10:02Z",
- "sweeps": 1624,
- "changes": 2112,
+ "generated": "2027-01-01T14:10:01Z",
+ "sweeps": 1630,
+ "changes": 2119,
  "pages": 6,
- "last": "14:10",
+ "last": "15:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "14:10",
-   "text": "81 held back",
+   "at": "15:10",
+   "text": "84 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "14:10",
+   "at": "15:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "14:10",
+   "at": "15:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "14:10",
+   "at": "15:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "14:10",
+   "at": "15:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "14:10",
+   "at": "15:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9694,
- "sent": 3295,
- "armed": "nothing sent since 13:40",
+ "checks": 9730,
+ "sent": 3297,
+ "armed": "nothing sent since 14:50",
  "catch": {
   "src": "Hacker News front page",
   "at": "13:40",
