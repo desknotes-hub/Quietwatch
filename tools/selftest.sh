@@ -40,7 +40,7 @@ fi
 
 # QW_PROBE_FAKE keeps the suite off the network: adding a watch normally fetches the page once
 QW_DB="$DB" QW_SECRET="$KEY" QW_PROBE_FAKE=1 QW_NOTIFY_JSON=/nonexistent/notify.json \
-  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 \
+  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 QW_HOST_SLOW_FILE="$SNAP/host_slow.json" \
   python3 platform/app.py --port "$PORT" >"$LOG" 2>&1 &
 SRV=$!
 for _ in $(seq 1 40); do
@@ -59,7 +59,7 @@ rc=0
 for run in 1 2; do
   QW_TEST_DB="$DB" QW_TEST_BASE="http://127.0.0.1:$PORT" QW_TEST_CLIENT_USER="$client_user" \
   QW_PROBE_FAKE=1 QW_NOTIFY_JSON=/nonexistent/notify.json \
-  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 \
+  QW_SNAPSHOT_DIR="$SNAP" QW_FX_FILE="$FX" QW_FX_OFFLINE=1 QW_HOST_SLOW_FILE="$SNAP/host_slow.json" \
   QW_TEST_CLIENT_PW="$cl_pw" QW_TEST_OP_PW="$op_pw" \
     python3 platform/test_e2e.py > "/tmp/qw-suite-$run.log" 2>&1
   this=$?

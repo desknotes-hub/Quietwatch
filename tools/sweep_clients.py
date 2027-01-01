@@ -319,7 +319,15 @@ LAST_PAGE = {"raw": None, "url": None}   # set by fetch(); read right after, nev
 # a 429 now silences that host for the rest of the run and the queue moves on to the other shops.
 HOST_BACKOFF_S = int(os.environ.get("QW_HOST_BACKOFF_S", str(45 * 60)))
 HOST_CAP = int(os.environ.get("QW_HOST_CAP", "8"))     # reads per host per run, so one shop cannot eat it
-HOST_SLOWED = {}                                       # host -> epoch until which it is left alone
+# on disk, because a cron run is a new process every ten minutes: an in-memory backoff meant a host that
+# said 429 was asked again six times an hour and never recovered (2027-01-01)
+HOST_SLOW_FILE = os.environ.get("QW_HOST_SLOW_FILE") or os.path.join(
+    os.path.dirname(LOG), "host_slow.json")
+try:
+    with open(HOST_SLOW_FILE) as _f:
+        HOST_SLOWED = {k: float(v) for k, v in __import__("json").load(_f).items()}
+except (OSError, ValueError, AttributeError):
+    HOST_SLOWED = {}
 HOST_READS = {}                                        # host -> reads attempted this run
 _host_lock = threading.Lock()
 
@@ -330,8 +338,19 @@ def host_slowed(host):
 
 
 def slow_down(host, seconds=None):
+    """Leave this host alone for a while, and remember it for the next run."""
     with _host_lock:
         HOST_SLOWED[host] = time.time() + (seconds or HOST_BACKOFF_S)
+        now_s = time.time()
+        keep = {h: t for h, t in HOST_SLOWED.items() if t > now_s}
+        try:
+            os.makedirs(os.path.dirname(HOST_SLOW_FILE), exist_ok=True)
+            tmp = HOST_SLOW_FILE + ".tmp"
+            with open(tmp, "w") as f:
+                __import__("json").dump(keep, f)
+            os.replace(tmp, HOST_SLOW_FILE)
+        except OSError:
+            pass
 
 
 def count_read(host):
@@ -1292,7 +1311,8 @@ def main():
         f"{counts['noise']} rounding only, {counts['baseline']} baseline, {counts['error']} errors"
         + (f", {counts['deferred']} left for a later run" if counts["deferred"] else ""))
     if HOST_SLOWED:
-        hosts = ", ".join(sorted(HOST_SLOWED))
+        now_s = time.time()
+        hosts = ", ".join(sorted(h for h, t in HOST_SLOWED.items() if t > now_s))
         log(f"shops that asked us to slow down in this run: {hosts} (left alone for "
             f"{HOST_BACKOFF_S // 60} minutes)")
     return 0

@@ -2559,3 +2559,10 @@ Still open (BACKLOG §0): nobody knows the shop's actual allowance. The cap of 8
 are a guess that stops the bleeding, not a measurement. The next step is to watch the 429 rate per host per
 run and let the cap adapt, and to show a "this shop is asking us to slow down" line on the client's page
 instead of leaving twenty rows looking broken.
+
+The backoff has to outlive the process, and that was the second half of the bug: cron starts a new sweep
+every ten minutes, so an in-memory "leave this host alone for 45 minutes" was forgotten the moment the run
+ended and the host was asked again six times an hour. It is now on disk (`platform/data/host_slow.json`,
+pruned on write, overridable with `QW_HOST_SLOW_FILE`, and pointed at the scratch directory by
+`tools/selftest.sh` so the suite never inherits the live state). A run that starts while a host is still
+slowed skips it: 22 watches left for a later run and 0 errors, against 22 errors an hour earlier.
