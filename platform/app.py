@@ -606,14 +606,20 @@ def lines_with_tuning(lines, r, u, mode):
     return '<ul class="lines tune">' + "".join(out) + "</ul>"
 
 
-def feed_item(r):
-    """One change, rendered the way the demo reads: what was added, what we held back, and why."""
+def feed_item(r, con=None):
+    """One change, said in a sentence first: what happened, to which product, then the lines behind a fold.
+
+    Jonas, 2027-01-01: "these are not useful at a glance ... we need to make the data more digestible".
+    The card used to open with four raw page lines ("Store Locator My Account @OffspringHQ / Currency"),
+    which is a diff, not a change. It now leads with the same one-line sentence the morning brief uses
+    (brieftext.what_changed: "now £120.00, was £95.00"), and the page's own lines are one click away."""
     added = json.loads(r["added"] or "[]")
     removed = json.loads(r["removed"] or "[]")
     held = json.loads(r["held"] or "[]")
     badge = ('<span class="pill sent">sent</span>' if r["sent"]
              else '<span class="pill held">held</span>')
-    name = esc(r["source_sid"] or r["url"] or "watch")
+    prod = (r["product_name"] if "product_name" in r.keys() else "") or ""
+    name = esc(prod or r["source_sid"] or r["url"] or "watch")
     tags = ""
     try:
         fl = json.loads(r["flags"] or "{}") if "flags" in r.keys() else {}
@@ -629,19 +635,18 @@ def feed_item(r):
             cls = "pill act" if k == "deadline" else "tag"
             tags += f'<span class="{cls}">{badge_label[k]}</span>'
     bits = [f'<div class="feedhead"><b>{name}</b>{tags}{badge}</div>']
-    # A card used to list six added lines, three removed and two held ones, then the rule that matched and the
-    # reason it was held: after ten cards the boilerplate is all you see. Four lines and a count now; the
-    # change itself still has every line, and that is where the detail belongs.
-    if added:
-        bits.append(lines_html(added[:4], r))
-        if len(added) > 4:
-            bits.append(f'<p class="moreline">and {len(added) - 4} more new line'
-                        f'{"s" if len(added) - 4 != 1 else ""}, on the change itself</p>')
-    if removed:
-        bits.append(lines_html(removed[:1], r, "gone"))
-        if len(removed) > 1:
-            bits.append(f'<p class="moreline">{len(removed) - 1} more line'
-                        f'{"s" if len(removed) - 1 != 1 else ""} went</p>')
+    what, kind = "", ""
+    if con is not None:
+        try:
+            kind, what = brieftext.what_changed(con, r, prod or None)
+        except Exception:
+            kind, what = "", ""
+        if kind == "noise":
+            what = ""
+    if what:
+        bits.append(f'<p class="what {esc(kind)}">{esc(what)}</p>')
+        if prod and r["source_sid"]:
+            bits.append(f'<p class="watchline">{esc(r["source_sid"])}</p>')
     if held:
         hp = split_lines(held, r)
         dropped, unmatched = len(hp["dropped"]), len(hp["unmatched"])
@@ -656,6 +661,22 @@ def feed_item(r):
         bits.append(f'<p class="why">{esc(r["why"])}</p>')
     if "note" in r.keys() and r["note"]:
         bits.append(f'<p class="means"><b>What this means:</b> {esc(r["note"])}</p>')
+    # the raw lines are the evidence, not the headline: one fold, closed by default
+    raw = ""
+    if added:
+        raw += lines_html(added[:8], r)
+        if len(added) > 8:
+            raw += f'<p class="moreline">and {len(added) - 8} more new line' \
+                   f'{"s" if len(added) - 8 != 1 else ""}, on the change itself</p>'
+    if removed:
+        raw += lines_html(removed[:4], r, "gone")
+        if len(removed) > 4:
+            raw += f'<p class="moreline">{len(removed) - 4} more line' \
+                   f'{"s" if len(removed) - 4 != 1 else ""} went</p>'
+    if raw:
+        n_lines = len(added) + len(removed)
+        bits.append(f'<details class="rawlines"><summary>{n_lines} line'
+                    f'{"s" if n_lines != 1 else ""} on the page</summary>{raw}</details>')
     when = human_when(r["detected_at"])
     return (f'<li><div class="gutter"><span class="when">{when}</span></div>'
             f'<div class="feedbody">{"".join(bits)}'
@@ -796,7 +817,7 @@ least every {fastest} minutes</p></div>
 
     body += '<div class="split"><div class="col-main">'
     body += (f'<div class="sect"><h2>What changed lately</h2><span class="tag">newest six of {n_ev}</span></div>')
-    body += '<ul class="feed">' + "".join(feed_item(r) for r in ev) + "</ul>" if ev else (
+    body += '<ul class="feed">' + "".join(feed_item(r, con) for r in ev) + "</ul>" if ev else (
         '<p class="empty">Nothing yet. A quiet day is the product working, but if this stays empty for a '
         'day, tell us.</p>')
     body += '<p class="morelink"><a href="/events">See every change, including what was held →</a></p>'
@@ -1115,8 +1136,10 @@ def view_events(con, u, qs, msg="", err=""):
 
     total = con.execute(f"""SELECT COUNT(*) c FROM events e LEFT JOIN sources s ON s.id = e.source_id
                             WHERE {where}""", wargs).fetchone()["c"]
-    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule FROM events e
-                           LEFT JOIN sources s ON s.id = e.source_id WHERE {where}
+    rows = con.execute(f"""SELECT e.*, s.sid AS source_sid, s.keep_rule, p.name AS product_name
+                           FROM events e LEFT JOIN sources s ON s.id = e.source_id
+                           LEFT JOIN products p ON p.id = s.product_id
+                           WHERE {where}
                            ORDER BY e.detected_at DESC LIMIT ? OFFSET ?""", wargs + [lim, off]).fetchall()
     watches = con.execute("SELECT sid FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall() \
         if cid else []
@@ -1210,7 +1233,7 @@ def view_events(con, u, qs, msg="", err=""):
                     f"WHERE {where} AND substr(e.detected_at,1,10)=?", wargs + [r["detected_at"][:10]]).fetchone()["c"]
                 body += f'<li class="dayrow"><span>{label}</span><i>{n_day}</i></li>'
                 current = label
-            body += feed_item(r)
+            body += feed_item(r, con)
         body += "</ul>"
 
     if total > lim:
@@ -1334,7 +1357,7 @@ def view_search(con, u, qs):
     if ev:
         body += '<div class="sect"><h2>Changes</h2><span class="tag">newest first</span></div><ul class="feed grouped">'
         for r in ev:
-            body += feed_item(r)
+            body += feed_item(r, con)
         body += "</ul>"
     if reqs:
         body += '<div class="sect"><h2>Requests</h2><span class="tag">all statuses</span></div><div class="cards2">'
@@ -3326,7 +3349,7 @@ def view_admin_client(con, u, cid, msg="", err="", created=None, swept=None):
 </form></div>"""
 
     body += '<div class="sect"><h2>Recently detected</h2><span class="tag">' + str(len(ev)) + ' newest</span></div>'
-    body += '<ul class="feed">' + "".join(feed_item(r) for r in ev) + "</ul>" if ev else '<p class="empty">Nothing yet.</p>'
+    body += '<ul class="feed">' + "".join(feed_item(r, con) for r in ev) + "</ul>" if ev else '<p class="empty">Nothing yet.</p>'
 
     body += '<div class="sect"><h2>Requests</h2></div>'
     body += rows_to_html(reqs, [

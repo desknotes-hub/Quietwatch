@@ -2129,6 +2129,47 @@ check("every route in the dispatcher is classified here", not _unclassified, _un
 _unguarded = sorted(r for r, scope in ROUTE_SCOPE.items() if scope == "client" and r not in ISOLATION_CASES)
 check("and every client route has an isolation case", not _unguarded, _unguarded)
 
+# ---- the changes feed leads with a sentence, and page chrome is not a change (Jonas, 2027-01-01)
+_bt_ch = type("m", (), {})()
+_bt_ch._CHROME_CACHE = _sw._chrome_lines.__globals__["_CHROME_CACHE"]
+_bt_ch._CHROME_CACHE.clear()
+for _i in range(4):
+    con.execute("INSERT OR REPLACE INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, "
+                "created, last_lines) VALUES (?,?,?,?,?,?,?,?)",
+                (_ph, f"chrome-probe-{_i}", f"https://chrome.test/p{_i}", 60, "", "",
+                 "2026-12-28T00:00:00+00:00",
+                 json.dumps(["Store Locator My Account @OffspringHQ", "Currency", "Select size",
+                             f"Boot number {_i}", "Add to bag"] + [f"filler {_i} {j}" for j in range(20)])))
+_crow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts "
+                    "FROM sources s JOIN clients c ON c.id = s.client_id "
+                    "WHERE s.sid = 'chrome-probe-0'").fetchone()
+_chrome = _sw._chrome_lines(con, _crow)
+check("a line every page on the host carries is site furniture, and a product's own line is not",
+      "Store Locator My Account @OffspringHQ" in _chrome and "Currency" in _chrome
+      and "Boot number 0" not in _chrome, sorted(_chrome)[:6])
+_cwsid = con.execute("SELECT id FROM sources WHERE sid='chrome-probe-0'").fetchone()["id"]
+_cwhen = "2027-01-01T10:00:00+00:00"
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _cwsid, "2027-01-01T09:50:00+00:00", 95.0, "read", "GBP"))
+con.execute("INSERT INTO prices (client_id, source_id, at, value, line, currency) VALUES (?,?,?,?,?,?)",
+            (_ph, _cwsid, _cwhen, 120.0, "read", "GBP"))
+con.execute("INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent, why, flags) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (_ph, _cwsid, _cwhen, "https://chrome.test/p0", json.dumps(["%C2%A3120.00", "Add to bag"]),
+             json.dumps(["%C2%A395.00"]), "[]", 1, "matched the keep rule", json.dumps({"£120.00": "price"})))
+con.commit()
+_fop, _fs, _fb, _ = login("phantom-accountant", client_pw)
+_s, _b, _ = req(_fop, "/events?src=chrome-probe-0")
+check("the feed leads with the same sentence the brief writes, and the page's own lines sit behind a fold",
+      _s == 200 and "now £120.00, was £95.00" in _b and '<details class="rawlines">' in _b,
+      _b[_b.find("feedhead") - 40:][:300])
+con.execute("DELETE FROM events WHERE source_id = ?", (_cwsid,))
+con.execute("DELETE FROM prices WHERE source_id = ?", (_cwsid,))
+con.execute("DELETE FROM sources WHERE id = ?", (_cwsid,))
+con.execute("DELETE FROM sources WHERE sid LIKE 'chrome-probe-%'")
+con.commit()
+_bt_ch._CHROME_CACHE.clear()
+
 print()
 print(f"{len(fails)} failed" if fails else "all checks passed")
 sys.exit(1 if fails else 0)

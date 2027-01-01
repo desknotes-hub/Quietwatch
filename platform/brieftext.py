@@ -11,7 +11,55 @@ one of price | gone | new | changed | noise, so a caller can label, group or dro
 """
 import json
 import re
+import urllib.parse
 from datetime import datetime
+
+
+# A line that every page on the same shop says is the shop's furniture, never news about one product.
+# Jonas, 2027-01-01: the changes page read "Store Locator My Account @OffspringHQ / Currency / Store
+# Locator My Account £ GBP @OffspringHQ" as three separate changes. Those lines are on all twelve offspring
+# pages, so they are chrome. Detected, not listed: a line that appears in at least CHROME_SHARE of the other
+# watches on that host (and at least three of them) is furniture, whatever the shop is.
+CHROME_SHARE = 0.4
+CHROME_MIN_WATCHES = 3
+CHROME_MIN_LINES = 20
+_CHROME_CACHE = {}
+
+
+def chrome_lines(con, r, exclude_self=True):
+    """The lines this shop puts on every page: page chrome, not a change to this product."""
+    url = r["url"] if "url" in r.keys() else ""
+    host = urllib.parse.urlsplit(url or "").netloc.lower()
+    key = (r["client_id"] if "client_id" in r.keys() else None, host)
+    if key in _CHROME_CACHE:
+        return _CHROME_CACHE[key]
+    counts = {}
+    n = 0
+    try:
+        others = con.execute("SELECT id, url, last_lines FROM sources WHERE client_id = ?",
+                             (key[0],)).fetchall()
+    except Exception:
+        others = []
+    for o in others:
+        if exclude_self and "id" in r.keys() and o["id"] == r["id"]:
+            continue
+        if urllib.parse.urlsplit(o["url"] or "").netloc.lower() != host:
+            continue
+        try:
+            ls = json.loads(o["last_lines"] or "[]")
+        except Exception:
+            continue
+        if len(ls) < CHROME_MIN_LINES:
+            continue
+        n += 1
+        for line in set(ls):
+            counts[line] = counts.get(line, 0) + 1
+    chrome = set()
+    if n >= CHROME_MIN_WATCHES:
+        need = max(CHROME_MIN_WATCHES, int(CHROME_SHARE * n + 0.999))
+        chrome = {line for line, c in counts.items() if c >= need}
+    _CHROME_CACHE[key] = chrome
+    return chrome
 
 
 def _dt(s):
@@ -157,6 +205,15 @@ def what_changed(con, r, product_name=None):
         return "price", _price_sentence(cur, prev)
     added = json.loads(r["added"] or "[]")
     removed = json.loads(r["removed"] or "[]")
+    if "client_id" in r.keys():
+        # a line the shop puts on every page is not what happened to this product: quotes the sentence only
+        # the lines that are this page's own (NOTES §119)
+        ch = chrome_lines(con, r)
+        if ch:
+            added = [l for l in added if l not in ch]
+            removed = [l for l in removed if l not in ch]
+            if not added and not removed:
+                return "noise", ""
     if added and removed:
         left, right, pairs = drop_noise(added, removed)
         if pairs and not left and not right:

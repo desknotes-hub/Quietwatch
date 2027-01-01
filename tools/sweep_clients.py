@@ -634,7 +634,8 @@ from tagging import (flags_for as tags_for, currency_of, extract_price,  # noqa:
                      promo_until, structured_price, visible_mismatch)
 import fx  # noqa: E402  # daily rates, cached on disk, never a reason for a sweep to fail
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
-from brieftext import drop_noise as _drop_noise  # noqa: E402  one definition of "one unit"
+from brieftext import drop_noise as _drop_noise, chrome_lines as _chrome_lines  # noqa: E402
+# one definition of "one unit" and one of "site furniture", both in platform/brieftext.py
 
 
 def record_price(con, r, lines, raw=None):
@@ -1143,7 +1144,26 @@ def sweep_one(con, r, dry=False):
     # as "Save 20%", "629,00 kr" as "628,00 kr", "1.329,00 kr" as "1.330,00 kr" (Jonas, 2026-12-29: "plus
     # minus 1 kroner is likely just an artifact"). Such a pair is dropped from the diff before anything is
     # classified, so it neither fires an alert nor takes a line in the brief. Reproduced in NOTES §112.
+    chrome = _chrome_lines(con, r)
+    if chrome:
+        _n0 = len(added) + len(removed)
+        added = [l for l in added if l not in chrome]
+        removed = [l for l in removed if l not in chrome]
+        if len(added) + len(removed) < _n0:
+            log(f'{sid}: {_n0 - len(added) - len(removed)} line(s) left out as site furniture '
+                f'(on every page of {urllib.parse.urlsplit(r["url"] or "").netloc})')
     added, removed, noise_pairs = _drop_noise(added, removed)
+    if chrome and not added and not removed:
+        # the whole difference was the site's own furniture: nothing happened to this product, so there is
+        # no event, and the baseline moves on rather than reporting it again every ten minutes
+        log(f'{sid}: only site furniture differed, no event')
+        if not dry:
+            con.execute("UPDATE sources SET last_sweep = ?, last_hash = ?, last_lines = ?, last_attempt = ?, "
+                        "last_error = NULL, error_kind = NULL, error_count = 0, paused_until = NULL WHERE id = ?",
+                        (now().isoformat(timespec="seconds"), h, json.dumps(lines),
+                         now().isoformat(timespec="seconds"), r["id"]))
+            con.commit()
+        return "no change"
     sent, held = classify(added + removed, r["keep_rule"], r["drop_rule"])
     quiet = in_quiet_hours(r)
     sent_now = bool(sent) and not quiet
