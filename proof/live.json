@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T19:10:00Z",
- "sweeps": 1660,
- "changes": 2151,
+ "generated": "2027-01-01T20:10:01Z",
+ "sweeps": 1666,
+ "changes": 2157,
  "pages": 6,
- "last": "20:10",
+ "last": "21:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "20:10",
-   "text": "1 sent, 94 held",
+   "at": "21:10",
+   "text": "77 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "20:10",
+   "at": "21:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9910,
- "sent": 3316,
- "armed": "nothing sent since 20:10",
+ "checks": 9946,
+ "sent": 3320,
+ "armed": "nothing sent since 20:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "20:10",
-  "line": "Show HN: Plan all 12 months on one screen like a wall calendar, no scrolling",
+  "at": "20:50",
+  "line": "The frustrations of Show HN in the AI age",
   "sent": true,
-  "note": "95 lines came and went that hour. one matched the filter."
+  "note": "116 lines came and went that hour. one matched the filter."
  }
 }
