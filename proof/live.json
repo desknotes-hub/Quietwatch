@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T12:10:01Z",
- "sweeps": 1618,
- "changes": 2106,
+ "generated": "2027-01-01T13:10:02Z",
+ "sweeps": 1624,
+ "changes": 2112,
  "pages": 6,
- "last": "13:10",
+ "last": "14:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "13:10",
-   "text": "83 held back",
+   "at": "14:10",
+   "text": "81 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9658,
- "sent": 3294,
- "armed": "nothing sent since 12:50",
+ "checks": 9694,
+ "sent": 3295,
+ "armed": "nothing sent since 13:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "12:50",
-  "line": "Show HN: Plan all 12 months on one screen like a wall calendar, no scrolling",
+  "at": "13:40",
+  "line": "Show HN: I built a local-first typesetting studio, Manicule",
   "sent": true,
-  "note": "83 lines came and went that hour. one matched the filter."
+  "note": "105 lines came and went that hour. one matched the filter."
  }
 }
