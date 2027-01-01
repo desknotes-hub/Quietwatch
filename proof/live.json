@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T14:10:01Z",
- "sweeps": 1630,
- "changes": 2119,
+ "generated": "2027-01-01T15:10:02Z",
+ "sweeps": 1636,
+ "changes": 2127,
  "pages": 6,
- "last": "15:10",
+ "last": "16:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "15:10",
-   "text": "84 held back",
+   "at": "16:10",
+   "text": "90 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "15:10",
-   "text": "quiet",
-   "state": "ok"
+   "at": "16:10",
+   "text": "6 sent, 10 held",
+   "state": "hot"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "15:10",
+   "at": "16:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9730,
- "sent": 3297,
- "armed": "nothing sent since 14:50",
+ "checks": 9766,
+ "sent": 3312,
+ "armed": "nothing sent since 16:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "13:40",
-  "line": "Show HN: I built a local-first typesetting studio, Manicule",
+  "at": "15:40",
+  "line": "Show HN: Uncraq \u2013 Put Humpty Dumpty back together with AI in the browser",
   "sent": true,
-  "note": "105 lines came and went that hour. one matched the filter."
+  "note": "95 lines came and went that hour. one matched the filter."
  }
 }
