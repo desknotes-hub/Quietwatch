@@ -59,9 +59,23 @@ def now():
     return datetime.now(timezone.utc)
 
 
+def _stdout_is_log():
+    """True when stdout is already the log file (cron runs `... >> sweep.log 2>&1`).
+
+    Writing the line twice made every sweep appear twice in the log, which read like two sweeps running at
+    once and sent me looking for a lock problem that did not exist (2027-01-01)."""
+    try:
+        a, b = os.fstat(sys.stdout.fileno()), os.stat(LOG)
+        return a.st_dev == b.st_dev and a.st_ino == b.st_ino
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def log(msg):
     line = f'{now().strftime("%Y-%m-%dT%H:%M:%SZ")} {msg}'
     print(line, flush=True)
+    if _stdout_is_log():
+        return
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         with open(LOG, "a") as f:
@@ -300,6 +314,33 @@ _opener = urllib.request.build_opener(SameSiteRedirects,
 LAST_PAGE = {"raw": None, "url": None}   # set by fetch(); read right after, never relied on across calls
 
 
+# A shop that answers 429 is not asking for a retry, it is asking for fewer reads. Six sweeps an hour over
+# thirty watches on one host spent perrywood's allowance and left the demo blind for a day (2027-01-01), so
+# a 429 now silences that host for the rest of the run and the queue moves on to the other shops.
+HOST_BACKOFF_S = int(os.environ.get("QW_HOST_BACKOFF_S", str(45 * 60)))
+HOST_CAP = int(os.environ.get("QW_HOST_CAP", "8"))     # reads per host per run, so one shop cannot eat it
+HOST_SLOWED = {}                                       # host -> epoch until which it is left alone
+HOST_READS = {}                                        # host -> reads attempted this run
+_host_lock = threading.Lock()
+
+
+def host_slowed(host):
+    with _host_lock:
+        return HOST_SLOWED.get(host, 0.0) > time.time()
+
+
+def slow_down(host, seconds=None):
+    with _host_lock:
+        HOST_SLOWED[host] = time.time() + (seconds or HOST_BACKOFF_S)
+
+
+def count_read(host):
+    """False when this run has already spent its allowance on that host."""
+    with _host_lock:
+        HOST_READS[host] = HOST_READS.get(host, 0) + 1
+        return HOST_READS[host] <= HOST_CAP
+
+
 def _curl_http2(url):
     """(raw bytes, final url, content type) through curl --http2, or None if curl is missing or fails.
 
@@ -370,6 +411,8 @@ def fetch(url, kind="html", etag=None):
                 raw, final, ctype = got
                 new_etag = None
                 e = None
+            else:
+                slow_down(urllib.parse.urlsplit(url).netloc)
         if e is not None:
             body = ""
             try:
@@ -816,7 +859,9 @@ def due_sources(con, all_=False, client_slug=None, limit=None):
     if client_slug:
         q += " AND c.slug = ?"
         args.append(client_slug)
-    q += " ORDER BY c.slug, s.sid"
+    # least recently attempted first, so the per-host allowance in a run rotates across that host's
+    # watches instead of always reading the eight whose slugs sort first (2027-01-01)
+    q += " ORDER BY c.slug, COALESCE(s.last_attempt, ''), s.sid"
     rows = con.execute(q, args).fetchall()
     if all_:
         return rows[:limit] if limit else rows
@@ -1139,7 +1184,8 @@ def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
     workers = max(1, int(workers or SWEEP_WORKERS))
     opener = opener or connect
     gate = HostGate(spacing)
-    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0, "noise": 0, "other": 0}
+    counts = {"changed": 0, "no change": 0, "baseline": 0, "error": 0, "noise": 0, "deferred": 0,
+              "other": 0}
     lock = threading.Lock()
     queue = list(rows)
     taken = [False] * len(queue)
@@ -1157,6 +1203,11 @@ def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
                 if taken[i]:
                     continue
                 host = urllib.parse.urlsplit(r["url"]).netloc
+                if host_slowed(host):
+                    # the shop asked us to slow down earlier in this run: leave it for the next one, which
+                    # is kinder than retrying it now and losing the whole host for the hour
+                    taken[i] = True
+                    return ("deferred", r)
                 if gate.try_take(host):
                     taken[i] = True
                     return r
@@ -1168,6 +1219,12 @@ def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
             idle = 0
             while True:
                 r = next_job()
+                if isinstance(r, tuple):
+                    with lock:
+                        counts["deferred"] += 1
+                    log(f'{r[1]["client_slug"]}/{r[1]["sid"]}: left for the next run, '
+                        f'{urllib.parse.urlsplit(r[1]["url"]).netloc} asked us to slow down')
+                    continue
                 if r is None:
                     with pos_lock:
                         if all(taken):
@@ -1176,6 +1233,13 @@ def sweep_rows(rows, workers=None, dry=False, opener=None, spacing=None):
                     time.sleep(min(0.05 * idle, 0.5))
                     continue
                 idle = 0
+                host = urllib.parse.urlsplit(r["url"]).netloc
+                if not count_read(host):
+                    with lock:
+                        counts["deferred"] += 1
+                    log(f'{r["client_slug"]}/{r["sid"]}: left for the next run, this run has read '
+                        f'{HOST_CAP} pages on {host}')
+                    continue
                 try:
                     out = sweep_one(con, r, dry)
                 except Exception as e:                  # one watch, never the run
@@ -1225,7 +1289,12 @@ def main():
 
     counts = sweep_rows(rows, a.workers, a.dry)
     log(f"swept {len(rows)} watches: {counts['changed']} changed, {counts['no change']} unchanged, "
-        f"{counts['noise']} rounding only, {counts['baseline']} baseline, {counts['error']} errors")
+        f"{counts['noise']} rounding only, {counts['baseline']} baseline, {counts['error']} errors"
+        + (f", {counts['deferred']} left for a later run" if counts["deferred"] else ""))
+    if HOST_SLOWED:
+        hosts = ", ".join(sorted(HOST_SLOWED))
+        log(f"shops that asked us to slow down in this run: {hosts} (left alone for "
+            f"{HOST_BACKOFF_S // 60} minutes)")
     return 0
 
 

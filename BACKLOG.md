@@ -9,6 +9,20 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [ ] **2027-01-01 · The per-host read allowance is a guess, and a rate-limited shop looks broken in the UI (open).**
+      perrywood.co.uk and marshallsgarden.com answer 429 to a burst and refill over time; the demo was blind on
+      them for a day. Now: 8 reads per host per run, a 45-minute host backoff after the first 429, rotation by
+      last attempt, and a 240-minute interval on those watches. **Fixed** would mean: measure the allowance
+      (raise the cap until 429s return, per host), let the cap follow that measurement, and put a line on the
+      client's page - "this shop is asking us to slow down, next read at HH:MM" - instead of twenty watches
+      reading "cannot be read (http)". NOTES §116.
+- [x] **2027-01-01 · Every sweep log line was written twice (fixed the same day).** `log()` printed and also
+      appended to the file cron redirects stdout into, which read like two sweeps running concurrently. Fixed by
+      comparing dev/inode of stdout and the log file. NOTES §116.
+- [x] **2027-01-01 · The sweep read the same eight watches on a host every run (fixed the same day).** The due
+      list was ordered by slug, so with a per-host cap the alphabetically late watches would never be read. Now
+      ordered by last attempt.
+
 - [ ] **2026-12-30 · The brand-browse route reads one page per brand, so a shop with a long catalogue still shows as "not found" (open).**
       offspring is now 12 watches out of 30 products; 15 products read "not found" because the brand page
       lists about 60 products and the route takes the first page only. **Fixed** would mean: follow the brand

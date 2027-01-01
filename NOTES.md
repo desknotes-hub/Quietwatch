@@ -2528,3 +2528,34 @@ Gel-Nimbus 26, Speedcross 6, Ghost 16).
 Next for this route (BACKLOG §0): paginate the brand page (offspring shows ~60 products per brand and we cap
 at one page, which is why 15 products still read "not found"), and try the same route on the other shops
 once their product pages answer at all.
+
+## 116. A shop that says 429 was being asked thirty times an hour (2027-01-01)
+
+The kent demo had been blind on perrywood.co.uk and marshallsgarden.com since 13:00: every sweep logged
+17-22 watches "http: HTTP 429", every 10 minutes. Not a wall and not a challenge: a rate limit, answered
+after a burst and refilled over time. A plain fetch of the same URLs from this box returns 200 while the
+sweeper is refused, which is what made it look like a bug in the fetcher rather than a shop asking for
+fewer reads.
+
+Three things were wrong, and one of them was in the log, not the code:
+
+- **Every log line was written twice.** `log()` printed to stdout and appended to the same file that cron
+  redirects stdout into (`>> sweep.log 2>&1`), so each sweep looked like two sweeps running at once and I
+  spent twenty minutes looking for a lock problem that did not exist. `log()` now checks whether stdout is
+  already that file (same dev and inode) and skips the second write.
+- **Nothing respected a 429.** A 429 was retried like any other error, per watch, forever. Now a 429 after
+  the curl/HTTP-2 retry silences that **host** for the rest of the run (45 minutes by default,
+  `QW_HOST_BACKOFF_S`), the queue moves on to the other shops, and the run says which shops asked and how
+  many watches it left.
+- **The run had no per-host allowance.** Thirty watches on one host meant thirty reads per run. A run now
+  reads at most `HOST_CAP` (8, `QW_HOST_CAP`) pages per host and leaves the rest, logged as "left for the
+  next run". And the queue is ordered by `last_attempt` rather than by slug, so the allowance rotates
+  across that host's watches instead of always reading the eight whose slugs sort first.
+
+Data as well as code: the 24 perrywood/marshallsgarden watches now have a 240-minute interval instead of 60,
+which is 24 reads an hour across both hosts rather than 180.
+
+Still open (BACKLOG §0): nobody knows the shop's actual allowance. The cap of 8 and the four-hour interval
+are a guess that stops the bleeding, not a measurement. The next step is to watch the 429 rate per host per
+run and let the cap adapt, and to show a "this shop is asking us to slow down" line on the client's page
+instead of leaving twenty rows looking broken.
