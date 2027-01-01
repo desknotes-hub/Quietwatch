@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T04:10:01Z",
- "sweeps": 1570,
- "changes": 2055,
+ "generated": "2027-01-01T05:10:01Z",
+ "sweeps": 1576,
+ "changes": 2061,
  "pages": 6,
- "last": "05:10",
+ "last": "06:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "05:10",
-   "text": "95 held back",
+   "at": "06:10",
+   "text": "54 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "05:10",
+   "at": "06:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9370,
- "sent": 3257,
- "armed": "nothing sent since 01:20",
+ "checks": 9406,
+ "sent": 3261,
+ "armed": "nothing sent since 05:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "00:30",
-  "line": "Show HN: Raxis \u2013 I rebuilt PyTorch&#x27;s core to understand how it works",
+  "at": "05:50",
+  "line": "Show HN: AdaShape 0.4 \u2013 a 3D modeler that tries to be uncomplicated",
   "sent": true,
-  "note": "83 lines came and went that hour. one matched the filter."
+  "note": "108 lines came and went that hour. one matched the filter."
  }
 }
