@@ -549,6 +549,14 @@ BOILERPLATE_LINES = {
     "shopping basket", "my favourites", "wishlist", "accept all", "accept cookies", "toggle navigation",
 }
 BOILERPLATE_PARTS = ("my favouritescart", "cart items\")", "javascript is disabled")
+# the shop's own buttons and nav labels ("Find in store", "Store Locator My Account @OffspringHQ",
+# "Currency £ GBP") are one list shared with the sentence writer: platform/brieftext.py, NOTES §119
+try:
+    import brieftext as _bt_shared
+    BOILERPLATE_LINES = BOILERPLATE_LINES | _bt_shared.FURNITURE_LINES
+    BOILERPLATE_PARTS = BOILERPLATE_PARTS + _bt_shared.FURNITURE_PARTS
+except Exception:
+    pass
 
 
 def _boilerplate(line):

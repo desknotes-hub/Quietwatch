@@ -108,7 +108,7 @@ def build(con, client, now_local, day=None):
             # printed "black" and "628,00 kr" as the change worth reading (2026-12-29)
             kind, what = brieftext.what_changed(
                 con, r, r["product_name"] if "product_name" in r.keys() else None)
-            if kind == "noise":      # one unit of the page's own currency, not a price (NOTES §112)
+            if kind in ("noise", "furniture"):   # a one-unit rounding, or the shop's own buttons (NOTES §112, §119)
                 continue
             nm = ((r["product_name"] if "product_name" in r.keys() else "")
                   or (r["sid"] or "watch").replace("-", " "))

@@ -2170,6 +2170,18 @@ con.execute("DELETE FROM sources WHERE sid LIKE 'chrome-probe-%'")
 con.commit()
 _bt_ch._CHROME_CACHE.clear()
 
+# ---- the shop's own buttons are not a change, and a kroner line is quoted in pounds (2027-01-01)
+check("a shop's own furniture is recognised, a product line is not",
+      _bt.furniture("Find in store") and _bt.furniture("Store Locator My Account \u00a3 GBP @OffspringHQ")
+      and _bt.furniture("**Your Account**") and _bt.furniture("6 more colours")
+      and not _bt.furniture("\u00a3165.00") and not _bt.furniture("7.5 LOW STOCK!"), "")
+_pt = _bt.pounds_text("out: 1.364,00 kr")
+check("a kroner figure quoted in a sentence is written in pounds, not in kroner",
+      "kr" not in _pt and "\u00a3" in _pt, _pt)
+_fe = {"added": json.dumps(["Find in store", "Choose a store"]), "removed": "[]", "why": "page changed"}
+check("a change whose every line is furniture has nothing to say",
+      _bt.what_changed(con, _fe)[0] == "furniture", _bt.what_changed(con, _fe))
+
 print()
 print(f"{len(fails)} failed" if fails else "all checks passed")
 sys.exit(1 if fails else 0)

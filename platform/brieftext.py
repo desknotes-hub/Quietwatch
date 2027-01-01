@@ -62,6 +62,53 @@ def chrome_lines(con, r, exclude_self=True):
     return chrome
 
 
+# Shop furniture that reads like a change: a nav label, a size picker, a "find in store" button. On 2027-01-01
+# the changes page showed "Find in store / Find out how fast you can collect from store and view stock
+# levels / Choose a store" as a change on Nike Air Max 90, and an offspring watch as "Store Locator My Account
+# @OffspringHQ / Currency". None of it is about a product. One list, used by the sweeper's line normaliser
+# (so the line never enters the diff), by the sentence writer, and by the cleanup of rows already written.
+FURNITURE_LINES = {
+    "currency", "store locator", "select your size", "select size", "size guide", "add to bag",
+    "choose a store", "find in store", "check in store availability", "check availability in store",
+    "login/register", "my bag", "your account", "email me when in stock", "notify me", "continue shopping",
+    "view all", "shop now", "learn more", "read more", "see more", "filter", "sort by", "sort",
+    "delivery & returns", "delivery returns", "store locator my account @offspringhq",
+}
+FURNITURE_PARTS = (
+    "find out how fast you can collect", "collect from store and view stock",
+    "there are currently no items in your bag", "no items in your bag", "0my bag",
+    "login if you are an existing", "store locator my account", "currency £", "currency gbp",
+    "email me when in stock", "check in store availability", "please select your size",
+    "please enter your town or postcode", "use my current location", "select your size",
+    # delivery promises and colour-count links: on the page every day, not about this product's price
+    "order before midnight for", "order by 6pm for", "order this within the next",
+    "for next day uk delivery", "is not available for next day delivery",
+    # the shop's own performance counters that some pages leak into their text
+    "getaggregaterating", "getreviews", "ms performance",
+)
+# "6 more colours", "3 more colours": a link to other colourways, not this product changing
+_MORE_COLOURS = re.compile(r"^\d+\s+more\s+(colours?|colors?|sizes?)$", re.I)
+_DEBUG_TIMING = re.compile(r"^cloud,\s*\w+,\s*\d+\s*ms$", re.I)
+
+
+def furniture(line):
+    """True when a line is the shop talking about itself / its buttons, not about a product."""
+    raw = re.sub(r"\s+", " ", (line or "")).strip()
+    raw = re.sub(r"^[*_#\s]+|[*_\s]+$", "", raw)               # markdown bold/heading marks
+    if not raw:
+        return True
+    low = raw.lower()
+    if _MORE_COLOURS.match(low) or _DEBUG_TIMING.match(low):
+        return True
+    # a long ALL-CAPS line is a banner: "NEW IN SNEAKERS: ADIDAS, NEW BALANCE, RICK OWENS" is on every
+    # endclothing page and was quoted as a change on four watches. Short caps ("LOW STOCK!") stay: a size
+    # running out is about the product.
+    caps = [c for c in raw if c.isalpha()]
+    if len(caps) >= 24 and not any(c.islower() for c in caps):
+        return True
+    return low in FURNITURE_LINES or any(part in low for part in FURNITURE_PARTS)
+
+
 def _dt(s):
     try:
         return datetime.fromisoformat(s)
@@ -90,6 +137,45 @@ def price_at(con, source_id, when, window_s=900):
         if abs((d - t).total_seconds()) <= window_s:
             return row, (rows[i + 1] if i + 1 < len(rows) else None)
     return None, None
+
+
+_KR_PREFIX = re.compile(r"\bkr\s?(\d[\d.,]*)", re.I)
+_KR_SUFFIX = re.compile(r"(\d[\d.,]*)\s?kr\b", re.I)
+
+
+def pounds_text(text):
+    """A page's own line with any kroner figure rewritten in pounds, so the site never shows kr.
+
+    Jonas, 2027-01-01: no kroner anywhere on the site. The reading keeps its currency; what is quoted back
+    ("1.364,00 kr" on tower-london) is shown as the pound figure.
+    """
+    def conv(raw):
+        s = raw.strip()
+        if "," in s and "." in s:
+            # whichever separator comes last is the decimal one: 1.364,00 (EU) against 1,328.00 (UK)
+            s = (s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".")
+                 else s.replace(",", ""))
+        elif "," in s:
+            tail = s.rsplit(",", 1)[1]
+            s = s.replace(",", ".") if len(tail) in (1, 2) else s.replace(",", "")
+        try:
+            v = float(s)
+        except ValueError:
+            return None
+        try:
+            import fx as _fx
+            got, _note = _fx.to_home(v, "DKK")
+        except Exception:
+            got = None
+        return None if got is None else "\u00a3" + f"{got:,.2f}"
+
+    out = text or ""
+    for rx in (_KR_PREFIX, _KR_SUFFIX):
+        def sub(m, _rx=rx):
+            got = conv(m.group(1))
+            return got if got else m.group(0)
+        out = rx.sub(sub, out)
+    return out
 
 
 def _money(value, cur):
@@ -205,6 +291,12 @@ def what_changed(con, r, product_name=None):
         return "price", _price_sentence(cur, prev)
     added = json.loads(r["added"] or "[]")
     removed = json.loads(r["removed"] or "[]")
+    a2 = [l for l in added if not furniture(l)]
+    r2 = [l for l in removed if not furniture(l)]
+    if (added or removed) and not a2 and not r2:
+        # every line that differed is the shop's own furniture: not a change, nothing to say
+        return "furniture", ""
+    added, removed = a2, r2
     if "client_id" in r.keys():
         # a line the shop puts on every page is not what happened to this product: quotes the sentence only
         # the lines that are this page's own (NOTES §119)
@@ -213,7 +305,7 @@ def what_changed(con, r, product_name=None):
             added = [l for l in added if l not in ch]
             removed = [l for l in removed if l not in ch]
             if not added and not removed:
-                return "noise", ""
+                return "furniture", ""
     if added and removed:
         left, right, pairs = drop_noise(added, removed)
         if pairs and not left and not right:
@@ -221,8 +313,6 @@ def what_changed(con, r, product_name=None):
             return "noise", ""
         if pairs:
             added, removed = left, right
-    added = json.loads(r["added"] or "[]")
-    removed = json.loads(r["removed"] or "[]")
     # repeated fragments are one change: a price row repeated six times in a variant list is not six things
     if removed and not added:
         return "gone", "no longer on the page: " + _clip(removed[0])
@@ -238,4 +328,5 @@ def what_changed(con, r, product_name=None):
 
 def _clip(line, n=90):
     line = re.sub(r"\s+", " ", line or "").strip()
+    line = pounds_text(line)
     return line if len(line) <= n else line[:n - 1].rstrip() + "\u2026"

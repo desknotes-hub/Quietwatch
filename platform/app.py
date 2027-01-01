@@ -988,8 +988,12 @@ def view_brief(con, u, qs):
         # "628,00 kr" — raw fragments of a variant list, not a thing that happened (2026-12-29, second pass).
         items, index = [], {}
         dropped_kr = 0
+        dropped_furniture = 0
         for r in sent:
             kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
+            if kind == "furniture":
+                dropped_furniture += 1
+                continue
             if kind == "noise":
                 # one unit of the page's own currency: a re-render, not a price. The sweeper no longer makes
                 # an event of it (NOTES §112); this skips the ones recorded before that rule existed.
@@ -1005,7 +1009,7 @@ def view_brief(con, u, qs):
         # move", and a swatch that lost its colour should not sit above a price
         rank = {"price": 0, "gone": 1, "changed": 2, "new": 3}
         items.sort(key=lambda it: rank.get(it["kind"], 9))
-        kept = len(sent) - dropped_kr
+        kept = len(sent) - dropped_kr - dropped_furniture
         if len(items) < kept:
             tag = f"{kept} change" + ("" if kept == 1 else "s") + f", {len(items)} distinct"
         else:
@@ -1073,7 +1077,7 @@ def view_brief(con, u, qs):
             kind, what = brieftext.what_changed(con, r, r["product_name"] if "product_name" in r.keys() else None)
             nm = ((r["product_name"] if "product_name" in r.keys() else "") or
                   (r["source_sid"] or "watch").replace("-", " "))
-            if kind == "noise":
+            if kind in ("furniture", "noise"):
                 continue
             lines.append(f"  {human_when(r['detected_at'])} · {nm} ({r['source_sid'] or 'watch'}): "
                          f"{what[:140]}")
@@ -2246,20 +2250,8 @@ _KR_AMOUNT = re.compile(r"\bkr\s?(\d[\d,]*(?:\.\d{1,2})?)")
 
 
 def _pounds_only(text):
-    """A stored label with any kroner figure replaced by its pounds equivalent.
-
-    The sweep writes the label in the currency the page quoted ("kr 1,328.00 for UK 6"), and the figure
-    beside it is now in pounds, so the label has to agree: Jonas asked for no kroner on the site
-    (2027-01-01). Only our own generated labels pass through here; a page's own changed text does not.
-    """
-    def sub(m):
-        try:
-            v = float(m.group(1).replace(",", ""))
-        except ValueError:
-            return m.group(0)
-        conv = _to_gbp(v, "DKK")
-        return _fx().money(conv, "GBP") if conv is not None else f"£{v:,.2f}"
-    return _KR_AMOUNT.sub(sub, text or "")
+    """A stored label with any kroner figure replaced by its pounds equivalent (one definition, in brieftext)."""
+    return brieftext.pounds_text(text or "")
 
 
 def _line_of(row):

@@ -9,6 +9,15 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2027-01-02 · The changes page was raw diff lines, and the shop's own buttons were "changes" (fixed the same day).**
+      A card opened with `added[:4]` ("Store Locator My Account @OffspringHQ / Currency" on twelve offspring
+      watches), and the empty keep rule queued that furniture to go out after quiet hours. Now: the card leads
+      with the brief's own sentence, the page's lines sit in a closed `<details>`, site chrome is detected from
+      the other watches on the same host, a furniture vocabulary covers what appears once, and 155 all-furniture
+      events were deleted. NOTES §119.
+- [ ] **2027-01-02 · The changes page still lists 40 watch chips above the feed on a phone (open).**
+      With 47 watches the filter row is most of the first screen. **Fixed** would mean: a picker
+      ("all watches" + a searchable select) instead of one chip per watch.
 - [x] **2027-01-01 · Kroner and pounds flipping on one watch (fixed the same day).** Not a currency guess:
       the sweeper kept the fetched page in a module global shared by its eight worker threads, so a reader
       watch (which has no raw HTML of its own) booked whatever page another thread had just fetched - £98 was

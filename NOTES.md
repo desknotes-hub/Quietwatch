@@ -2643,3 +2643,55 @@ Checked: `./tools/selftest.sh` green twice; grid screenshotted at 1440 and 390 (
 tables scroll); service restarted, /health 200. Still open in BACKLOG §0: the clearance-on-two-sizes case
 is only flagged, not understood; a shop's own locale (endclothing en-eu EUR vs en-us USD from the same
 URL) is still whatever the reader's browser decides.
+
+## 119. The changes page said "Store Locator My Account @OffspringHQ" and nothing else (2027-01-02)
+
+Jonas: "we need to do something about the changes page, now that we have a lot more data, its presented in a
+way that makes it near impossible to use the data ... these are not useful at a glance, even the sent ones
+are not really useful. We need to figure something out to make the data more digestible and readable."
+
+Two separate faults, and both had to go.
+
+**1. A card led with raw diff lines instead of the change.** `feed_item()` opened with `added[:4]` and
+`removed[:1]`, so a card read "Store Locator My Account @OffspringHQ / Currency / Store Locator My Account
+£ GBP @OffspringHQ" and the actual change (a price move, a size going out of stock) was never said. It now
+leads with the same sentence the morning brief writes (`brieftext.what_changed`: "now £145.19, was £144.97
+(+0.2%)"), then the product or watch name, then why it was held. The page's own lines are still there, as
+evidence, inside one closed `<details>` ("9 lines on the page"). `/events` now joins `products`, so the
+card is titled "Adidas Gazelle Indoor" rather than "adidas-gazelle-indoo-offspring-co-uk".
+
+**2. The shop's own buttons were being recorded as changes, and then sent.** Twelve offspring watches and
+twenty endclothing watches share every line of their header, footer, cookie banner, delivery promise and
+"Find in store" button, and the reader's HTML renders those labels as text lines. So one nav change became
+twelve events, each matching an empty keep rule and queued to go out after quiet hours. Two detectors now:
+
+- **Site chrome, detected not listed** (`brieftext.chrome_lines`): a line that appears in the last read of at
+  least three other watches on the same host, and in at least 40% of them, is that shop's furniture. The
+  sweeper subtracts those lines from the diff before anything is classified; if the whole difference was
+  furniture, there is no event and the baseline moves on. This catches nav, banners and footers on any shop
+  without a hand-written list per site.
+- **Furniture vocabulary** (`brieftext.furniture`), for what turns up once and so is never in the chrome set:
+  "Find in store", "Choose a store", "Find out how fast you can collect from store and view stock levels",
+  "Store Locator My Account @OffspringHQ", "Currency £ GBP", "**Your Account**", "Login/Register", "0My Bag",
+  the delivery promises ("Order by 6pm for Next Working Day UK delivery"), "6 more colours", the shop's leaked
+  performance counters ("CLOUD, getAggregateRating, 3ms"), and a long ALL-CAPS banner line ("NEW IN
+  SNEAKERS: ADIDAS, NEW BALANCE, RICK OWENS"). Short caps are kept on purpose: "7.5 LOW STOCK!" is a size
+  running out, which is about the product. The sweeper's line normaliser uses the same list, so such a line
+  never enters the diff at all; `what_changed` uses it so an old event stops quoting one; the brief skips a
+  change whose every line is furniture without counting it as a rounding.
+
+**3. The sentences were still quoting kroner.** "out: 1.364,00 kr · in: 1.366,00 kr" on a tower-london watch
+after §118 removed kr from the figures: `_clip` now runs the line through `brieftext.pounds_text`, which
+handles both `kr 1,328.00` and the European `1.364,00 kr` (whichever separator comes last is the decimal).
+`app._pounds_only` is a thin call into the same function, so there is one definition.
+
+**4. The rows already written were cleaned.** 122 events whose every line is furniture, then 33 more after
+the banner and markdown-bold rules: 522 events down to 364, sent 193 down to 149. Deleted, not hidden -
+they were never about a product.
+
+Checked: `./tools/selftest.sh` green twice (new checks: furniture recognises the shop's buttons and keeps
+"7.5 LOW STOCK!"; a kroner quote comes back as pounds; an all-furniture change returns kind "furniture";
+the feed card carries the sentence and a `<details>` fold; site chrome is detected from three other watches
+on the host). /events screenshotted at 1440 and 390 as shoe-demo: 0 overflow, and the top cards now read
+"New Balance 9060 · availability · no longer on the page: 7.5 LOW STOCK!", "Dr Martens 1460 Smooth · now
+£145.19, was £144.97 (+0.2%)". Service restarted, /health 200.
