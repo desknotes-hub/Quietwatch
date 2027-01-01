@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-01T17:10:01Z",
- "sweeps": 1648,
- "changes": 2139,
+ "generated": "2027-01-01T18:10:02Z",
+ "sweeps": 1654,
+ "changes": 2145,
  "pages": 6,
- "last": "18:10",
+ "last": "19:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "18:10",
-   "text": "1 sent, 97 held",
+   "at": "19:10",
+   "text": "83 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "18:10",
+   "at": "19:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 9838,
- "sent": 3314,
- "armed": "nothing sent since 18:10",
+ "checks": 9874,
+ "sent": 3315,
+ "armed": "nothing sent since 18:40",
  "catch": {
   "src": "Hacker News front page",
-  "at": "18:10",
-  "line": "Statular (YC S23) Is Hiring a Founding Legal Engineer",
+  "at": "18:40",
+  "line": "Show HN: Big Wide \u2013 A social network built on RSS",
   "sent": true,
-  "note": "98 lines came and went that hour. one matched the filter."
+  "note": "115 lines came and went that hour. one matched the filter."
  }
 }
