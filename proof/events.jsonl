@@ -2155,3 +2155,6 @@
 {"t": "2027-01-01T19:50:01Z", "src": "Hacker News front page", "sent": ["The frustrations of Show HN in the AI age"], "held": ["296 points", "107 comments", "132 points", "24 comments", "697 points", "214 points"], "added": 57, "removed": 59}
 {"t": "2027-01-01T20:00:01Z", "src": "Hacker News front page", "sent": [], "held": ["313 points", "113 comments", "146 points", "28 comments", "705 points", "148 comments"], "added": 45, "removed": 49}
 {"t": "2027-01-01T20:10:01Z", "src": "Hacker News front page", "sent": [], "held": ["325 points", "117 comments", "165 points", "34 comments", "713 points", "149 comments"], "added": 39, "removed": 38}
+{"t": "2027-01-01T20:20:01Z", "src": "Hacker News front page", "sent": [], "held": ["340 points", "120 comments", "176 points", "38 comments", "717 points", "155 comments"], "added": 50, "removed": 50}
+{"t": "2027-01-01T20:30:01Z", "src": "Hacker News front page", "sent": [], "held": ["353 points", "123 comments", "188 points", "43 comments", "720 points", "135 points"], "added": 38, "removed": 38}
+{"t": "2027-01-01T20:40:01Z", "src": "Hacker News front page", "sent": [], "held": ["368 points", "126 comments", "205 points", "48 comments", "725 points", "156 comments"], "added": 42, "removed": 41}

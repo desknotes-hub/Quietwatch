@@ -1527,13 +1527,14 @@ check("a kroner reading keeps its own number and currency",
 check("and it is not called an outlier against pounds it was never compared with",
       _rec and "check this" not in (_rec["line"] or ""), _rec["line"] if _rec else None)
 _s, _b, _ = req(op, f"/price?sid=fx-dkk-shop")
-check("the history page shows the figure in kroner and its pound value",
-      _s == 200 and "kr 1,328.00" in _b and "£148.74" in _b, _b[_b.find("Now"):][:200])
+check("the history page shows the figure in pounds only, no kroner anywhere (2027-01-01)",
+      _s == 200 and "kr 1,328.00" not in _b and "kr " not in _b and "£148.74" in _b,
+      _b[_b.find("Now"):][:200])
 _req_grid = req(op, "/grid?q=Boot+that+two+shops")
 _s, _b = _req_grid[0], _req_grid[1]
 _gfx = _grid_only(_b)
-check("the grid shows a kroner cell in kroner, with the pound value under it",
-      _s == 200 and "kr 1,328.00" in _gfx and "~£148.74" in _gfx, _gfx[-400:])
+check("the grid cell for a kroner-quoted shop is the pound figure, with no kroner and no second line",
+      _s == 200 and "kr" not in _gfx and "£148.74" in _gfx and "~£148.74" not in _gfx, _gfx[-400:])
 _csv_fx = req(op, "/grid.csv")[1]
 check("and the CSV says which currency each figure is in",
       "currency,price_gbp" in _csv_fx and "DKK" in _csv_fx and "148.74" in _csv_fx, "")
@@ -1588,14 +1589,38 @@ _rsid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, kee
 con.commit()
 _rrow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts "
                     "FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?", (_rsid,)).fetchone()
-_sw.read_with_jina = lambda url: ("# Example Shop\n\n[Home](https://example.org/)\n\n"
+_sw.read_with_jina = lambda url, fmt=None: ("# Example Shop\n\n[Home](https://example.org/)\n\n"
                                   "A plain page with enough words to be a page.\n\n"
                                   + "Item line\n\n" * 25 + "[Boots](https://example.org/boots)\n")
 _rl, _rlinks, _retag = _sw.fetch("https://example.org/r", kind="reader")
 check("a reader fetch answers (lines, links, etag) like every other kind, not a bare list",
       isinstance(_rl, list) and len(_rl) > 20 and _rlinks.get("Home") == "https://example.org/",
       (type(_rl).__name__, _rlinks))
-_sw.read_with_jina = lambda url: "Title: Just a moment...\n\nPerforming security verification\n"
+_sw.read_with_jina = lambda url, fmt=None: (
+    "<html><head><meta itemprop=\"priceCurrency\" content=\"GBP\">"
+    "<meta itemprop=\"price\" content=\"165.00\"></head><body>"
+    + "".join(f"<p>Line {i} of the page</p>" for i in range(40)) + "</body></html>")
+_rl2, _rlinks3, _retag3 = _sw.fetch("https://example.org/r", kind="reader")
+check("the reader hands back the page's own HTML, so a reader watch has a raw page of its own",
+      isinstance(_rl2, list) and len(_rl2) > 30 and isinstance(_sw.LAST_PAGE.get("raw"), (bytes, str))
+      and "itemprop" in (_sw.LAST_PAGE.get("raw") if isinstance(_sw.LAST_PAGE.get("raw"), str)
+                         else _sw.LAST_PAGE["raw"].decode("utf-8", "replace")),
+      type(_sw.LAST_PAGE.get("raw")).__name__)
+_rraw = _sw.LAST_PAGE["raw"]
+_rraw = _rraw.decode("utf-8", "replace") if isinstance(_rraw, bytes) else _rraw
+_pv = _tg3.structured_price(_rraw)
+check("and the price comes from that page's own product data, not from a guess among its amounts",
+      _pv and _pv[0] == 165.0, _pv)
+check("a meta itemprop priceCurrency is read as the page's currency (offspring publishes it that way)",
+      _tg3.currency_of(_rraw) == "GBP", _tg3.currency_of(_rraw))
+_sw.LAST_PAGE["raw"] = b"main-thread-page"
+_other = {}
+_t = __import__("threading").Thread(target=lambda: _other.update(raw=_sw.LAST_PAGE.get("raw")))
+_t.start()
+_t.join()
+check("the page one worker fetched is not visible to another worker (was: kroner from another shop's page)",
+      _other["raw"] is None and _sw.LAST_PAGE.get("raw") == b"main-thread-page", _other)
+_sw.read_with_jina = lambda url, fmt=None: "Title: Just a moment...\n\nPerforming security verification\n"
 _sw.render_with_browser = lambda url, timeout=None: (
     "<html><body>" + "".join(f"<p>Rendered line {i} of the page</p>" for i in range(60)) + "</body></html>")
 _rlines, _rlinks2, _retag2, _rswitch = _sw.read_source(_rrow, "reader")
@@ -1684,8 +1709,8 @@ _ac = con.execute("SELECT alert_currency, alert_below FROM sources WHERE sid='uk
 check("an alert can be set in kroner, and the watch remembers which currency",
       _s == 200 and _ac["alert_currency"] == "DKK" and _ac["alert_below"] == 1000, dict(_ac))
 _s, _b, _ = req(op, "/price?sid=uk-consultations")
-check("and the history page says kr, not a pound sign on a kroner threshold",
-      "kr 1,000.00" in _b and "under £1,000.00" not in _b, _b[:0])
+check("and the page shows that threshold in pounds, not kroner, and not a pound sign on the kroner figure",
+      "kr" not in _b and "under £1,000.00" not in _b and "under £" in _b, _b[:0])
 _s, _b, _ = req(op, "/watch/alert", {"csrf": _cq, "sid": "uk-consultations", "below": "5", "above": "",
                                      "cur": "POUND"})
 check("a currency we do not convert is refused, not stored as a typo",

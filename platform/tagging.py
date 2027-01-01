@@ -228,7 +228,7 @@ def currency_of(raw_html):
                 stack.extend(o.values())
     for tag in _META_TAG.findall(raw_html):
         low = tag.lower()
-        if "price:currency" in low:
+        if "price:currency" in low or 'itemprop="pricecurrency"' in low or "itemprop='pricecurrency'" in low:
             cm = _CONTENT_ATTR.search(tag)
             if cm and re.fullmatch(r"[A-Za-z]{3}", (cm.group(1) or "").strip()):
                 codes.append(cm.group(1).strip().upper())

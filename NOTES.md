@@ -2586,3 +2586,60 @@ The grid's "biggest moves, last 7 days" read "Adidas Gazelle Indoor, offspring.c
 
 Checked: suite green twice, grid screenshotted at 1440 and 390 (0 overflow), movers list rebuilt from the
 live database before and after.
+
+## 118. The kroner on a pounds watch was another worker's page, and the site now shows pounds only (2027-01-01)
+
+Jonas: "We need to remove all mention of dkk from the site, it clearly is causing issues like showing
+massive price fluctuations and such. Also gazelle indoor still just shows 33£. ASICS Gel-Kayano 14 are
+also incorrectly priced currently on offspring on our site for some reason. We absolutely can not have
+such errors."
+
+**The cause was not a currency guess at all.** Every price the sweeper recorded came from a module
+global, `LAST_PAGE`, that `fetch()` filled in and `sweep_one()` read a moment later. The sweep reads eight
+watches at once in threads, so between those two lines another worker could overwrite the buffer. A
+reader watch (the twelve offspring watches) has no raw HTML of its own at all, so it read *whatever page
+another thread had just fetched*. Proof, from the snapshot files: the £98 booked against ASICS Gel-Kayano
+14 on offspring is JD Sports' Ultraboost 5 page, and the kr 535 booked against the same watch is
+tower-london's Vans Old Skool page. The stored line even said so - "check this: the page itself shows
+£165.00, not this figure" - and the reading was written anyway. `LAST_PAGE` is now `threading.local`, one
+buffer per worker, with a check in the suite that a page set in one thread is invisible in another.
+
+**Second half: a reader watch had no page of its own to read a price from.** `r.jina.ai` was asked for
+markdown, which has neither JSON-LD nor meta price tags, so the structured reader never ran and the watch
+fell back to guessing among the amounts in the text. The reader takes `X-Return-Format: html` and returns
+the page's own HTML (the same one request). Reader watches now get HTML, `_lines_from_html` makes the
+lines, the raw page is kept, and the price comes from the page's structured data like every other watch.
+Because the line shape changes from markdown to HTML, the first read of a reader watch is re-baselined
+instead of firing one enormous fake "the page changed" into the client's feed.
+
+A third small gap: `currency_of()` ignored `<meta itemprop="priceCurrency" content="GBP">`, which is how
+offspring publishes its currency, so the currency came back None and was defaulted to pounds. It is read
+now.
+
+**DKK is gone from the site.** Readings keep the currency the page quoted - that is the fact, and
+tower-london really does quote kroner - but everything shown is pounds: `fmt_money` converts through
+`fx.to_home` (a number with no rate is shown without any currency symbol rather than in kroner),
+`_home_note` no longer prints the "~£149" second line, `_pounds_only` rewrites a kroner figure inside our
+own stored label ("kr 1,328.00 for UK 6" -> "£148.74 for UK 6"), and `brieftext._money` converts too.
+Checked on the live pages as the demo owner: /grid, /prices and /brief contain no "kr", no "DKK", no "€"
+and no "~£". The alert form still offers a currency the client picks, because a threshold is a number the
+client typed; the figure it shows is in pounds.
+
+**The dirty rows were deleted, then re-read.** All 82 readings on the twelve reader watches were another
+shop's page, so all 82 went (BACKLOG §114's lesson: a rule fix without deleting what the old rule wrote
+leaves the wrong number on screen). Also the two contradicted non-pound rows on HTML watches and one £98
+row on tower-london. `last_hash`/`last_lines`/`last_sweep` cleared on those watches, then two sweeps of
+stride-shoe-demo: all 47 watches priced again and the figures are the shops' own - Gel-Kayano 14 £165 at
+offspring, Gazelle Indoor £120 at offspring, Stan Smith £70, NB 9060 £110.
+
+**A flagged reading no longer sets the row's price.** endclothing's Gazelle Indoor reads €33, which is
+real: it is the clearance price on the two tiny sizes left (Jonas' own explanation). The reading is
+flagged, but the grid still printed it as the cell and as the row's Lowest, which is the "336% spread"
+Jonas saw. A cell whose reading carries "check this" is now muted, marked "? check this", and left out of
+Lowest and Spread (the row reads £95 lowest, 26.3% spread). `grid_latest` now selects `line`, which it did
+not, so the grid could not see the flag at all.
+
+Checked: `./tools/selftest.sh` green twice; grid screenshotted at 1440 and 390 (no horizontal overflow,
+tables scroll); service restarted, /health 200. Still open in BACKLOG §0: the clearance-on-two-sizes case
+is only flagged, not understood; a shop's own locale (endclothing en-eu EUR vs en-us USD from the same
+URL) is still whatever the reader's browser decides.

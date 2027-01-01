@@ -1734,7 +1734,7 @@ def view_price_one(con, u, qs):
             promo = f'<td class="mut">{esc(_short_date(u)) if u else "—"}</td>'
         trs += (f'<tr><td>{esc((r["at"] or "").replace("T", " ")[:16])}</td>'
                 f'<td><b>{fmt_money(r["value"], _cur_of(r))}</b></td><td>{delta or "first"}</td>'
-                f'{promo}<td class="mut">{esc(r["line"] or "")}</td></tr>')
+                f'{promo}<td class="mut">{esc(_pounds_only(r["line"] or ""))}</td></tr>')
     body += alert_html
     body += ('<table class="summary"><thead><tr><th>When</th><th>Price</th><th>Change</th>'
              + ('<th>Promo until</th>' if has_promo else '') +
@@ -2161,10 +2161,10 @@ def grid_latest(con, watch_ids, per_watch=2):
     out = {}
     for i in range(0, len(ids), 400):
         part = ids[i:i + 400]
-        q = ("WITH r AS (SELECT source_id, value, at, \"until\", currency, ROW_NUMBER() OVER "
+        q = ("WITH r AS (SELECT source_id, value, at, \"until\", currency, line, ROW_NUMBER() OVER "
              f"(PARTITION BY source_id ORDER BY id DESC) AS rn FROM prices "
              f"WHERE source_id IN ({','.join('?' * len(part))})) "
-             f"SELECT source_id, value, at, \"until\", currency FROM r WHERE rn <= {int(per_watch)} "
+             f"SELECT source_id, value, at, \"until\", currency, line FROM r WHERE rn <= {int(per_watch)} "
              "ORDER BY source_id, rn")
         for row in con.execute(q, part):
             out.setdefault(row["source_id"], []).append(row)
@@ -2192,11 +2192,22 @@ def _fx():
 
 
 def fmt_money(value, cur=None):
-    """The figure in the currency the page used. Historic rows have no currency and were pounds."""
+    """The figure in pounds. A reading the page quoted in another currency is converted at today's rate.
+
+    The site is read by UK shops and by us; a figure in kroner beside a column of pounds read as a price
+    collapse, and Jonas asked for no kroner anywhere on the site (2027-01-01). The reading keeps the
+    page's own currency in the database - that is the fact - and only what is shown is in pounds.
+    """
     if value is None:
         return "—"
+    cur = (cur or "GBP").upper()
+    if cur != "GBP":
+        conv = _to_gbp(value, cur)
+        if conv is not None:
+            return _fx().money(conv, "GBP")
+        return f"{value:,.2f}"            # no rate: the number alone, never another currency's symbol
     try:
-        return _fx().money(value, cur or "GBP")
+        return _fx().money(value, "GBP")
     except Exception:
         return fmt_price(value)
 
@@ -2208,8 +2219,45 @@ def _cur_of(row):
         return "GBP"
 
 
+_KR_AMOUNT = re.compile(r"\bkr\s?(\d[\d,]*(?:\.\d{1,2})?)")
+
+
+def _pounds_only(text):
+    """A stored label with any kroner figure replaced by its pounds equivalent.
+
+    The sweep writes the label in the currency the page quoted ("kr 1,328.00 for UK 6"), and the figure
+    beside it is now in pounds, so the label has to agree: Jonas asked for no kroner on the site
+    (2027-01-01). Only our own generated labels pass through here; a page's own changed text does not.
+    """
+    def sub(m):
+        try:
+            v = float(m.group(1).replace(",", ""))
+        except ValueError:
+            return m.group(0)
+        conv = _to_gbp(v, "DKK")
+        return _fx().money(conv, "GBP") if conv is not None else f"£{v:,.2f}"
+    return _KR_AMOUNT.sub(sub, text or "")
+
+
+def _line_of(row):
+    try:
+        return row["line"] or ""
+    except (KeyError, IndexError):
+        return ""
+
+
+def _flagged_row(row):
+    """True when the reading itself carries our own 'check this' doubt (a clearance floor, a shop that
+    publishes a wrong figure). grid_latest() does not always select the line, hence the guard."""
+    return "check this" in _line_of(row)
+
+
 def _home_note(row):
-    """ "(~£149)" under a figure quoted in another currency, or a plain warning when no rate is known."""
+    """ "", or a plain warning when the page quoted a currency we have no rate for.
+
+    The figure above it is already in pounds (fmt_money), so there is no second number under it any more:
+    the "~£149" line under "kr 1,328.00" was the site mentioning kroner, which is what Jonas asked to
+    stop (2027-01-01)."""
     try:
         cur = row["currency"] or "GBP"
         value = row["value"]
@@ -2222,8 +2270,8 @@ def _home_note(row):
     except Exception:
         conv, note = None, "no rate"
     if conv is None:
-        return f'<br><small class="mut">no {esc(cur)} rate: not compared with pounds</small>'
-    return f'<br><small class="mut">~{_fx().money(conv, "GBP")}</small>'
+        return '<br><small class="mut">no rate: shown without conversion</small>'
+    return ""
 
 
 def _to_gbp(value, cur):
@@ -2341,6 +2389,12 @@ def view_grid(con, u, notice="", err="", qs=None):
             if _promo_until(cur):
                 promo_cells += 1
             gbp = _to_gbp(cur["value"], _cur_of(cur))
+            if _flagged_row(cur):
+                # the reading is flagged: it is not the price of this product in any size a buyer can
+                # use (a clearance on the last two sizes, a shop publishing a wrong figure). It stays a
+                # cell you can open, but it does not set the row's lowest price or its spread: endclothing's
+                # €33 on two tiny sizes made the Gazelle Indoor read "336% spread" (2027-01-01).
+                continue
             if gbp:
                 vals.append((gbp, cur["value"], _cur_of(cur), h))
         cell_stats[p["id"]] = vals
@@ -2396,6 +2450,12 @@ def view_grid(con, u, notice="", err="", qs=None):
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
                     delta = f' <span class="{cls}">{pct:+.1f}%</span>'
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
+                if _flagged_row(cur):
+                    tds += (f'<td class="mut"><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
+                            f'title="{esc(_pounds_only(_line_of(cur)))[:300]}">'
+                            f'<b>{fmt_money(cur["value"], _cur_of(cur))}</b>?</a> '
+                            f'<small>check this</small></td>')
+                    continue
                 tds += (f'<td><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
                         f'title="history, last moved {(cur["at"] or "").replace("T", " ")[:16]}">'
                         f'<b>{fmt_money(cur["value"], _cur_of(cur))}</b></a>{_home_note(cur)}'
@@ -2409,7 +2469,7 @@ def view_grid(con, u, notice="", err="", qs=None):
                 else:
                     spread = (100 * (hi[0] / lo[0] - 1)) if lo[0] else 0
                     spread_html = ('<td' + (' class="up"' if spread >= 1 else '') + f'>{spread:.1f}%</td>')
-                tds += (f'<td><b>{fmt_money(lo[1], lo[2])}</b><br><span class="mut">{esc(lo[3])}</span></td>'
+                tds += (f'<td><b>{fmt_money(lo[1], lo[2])}</b><br><span class="mut">{esc(_pounds_only(lo[3]))}</span></td>'
                         + spread_html)
             else:
                 tds += '<td class="mut">—</td><td class="mut">—</td>'

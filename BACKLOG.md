@@ -9,6 +9,23 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2027-01-01 · Kroner and pounds flipping on one watch (fixed the same day).** Not a currency guess:
+      the sweeper kept the fetched page in a module global shared by its eight worker threads, so a reader
+      watch (which has no raw HTML of its own) booked whatever page another thread had just fetched - £98 was
+      JD Sports' Ultraboost, kr 535 was tower-london's Vans. `LAST_PAGE` is per-thread now, the reader hands
+      back the page's own HTML so the structured price reader works on it, and the site shows pounds only
+      (grid, /prices, /brief, movers, brief sentences). The 82 contaminated readings were deleted and the
+      twelve watches re-read. NOTES §118.
+- [ ] **2027-01-01 · A clearance price on the last two sizes is still only flagged, not understood (open).**
+      endclothing's Gazelle Indoor reads €33 because sizes 3 and 3.5 are all that is left; the grid used to
+      print it as the row's Lowest ("336% spread"). It is now muted and marked "? check this" and left out of
+      Lowest/Spread. **Fixed** would mean: when the page's own variant data shows only one or two sizes in
+      stock, say so in the label and treat it as a clearance price rather than the shop's price. NOTES §118.
+- [ ] **2027-01-01 · The same shop serves a different locale to the reader's browser (open).**
+      endclothing's `/en-eu/products/...` URL comes back as `/en-us/...` with USD 39 where the EU page said
+      EUR 33. The reading is converted to pounds, so nothing looks broken, but the number can move when the
+      reader's browser picks another locale. **Fixed** would mean: pin the locale on the URL (or detect the
+      redirect and re-ask) so a watch reads the same shop's same prices every time. NOTES §118.
 - [ ] **2027-01-01 · One page reads in two currencies, and picks a different offer on each sweep (open).**
       `adidas-gazelle-indoo-offspring-co-uk` alternates kr 629.00 and £95.00; `adidas-stan-smith-offspring-co-uk`
       alternates £90 / £98 / £165. The page's structured data carries several offers and `currency_of()` is a

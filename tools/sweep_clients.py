@@ -231,15 +231,23 @@ def render_with_browser(url, timeout=None):
 READER_BASE = os.environ.get("QW_READER_URL", "https://r.jina.ai/")
 
 
-def read_with_jina(url):
+def read_with_jina(url, fmt=None):
     """A free reader that renders the page in its own browser and hands back text.
 
     Measured from this box: HTTP 200 on both Cloudflare-walled hosts, about 0.6s, and a documented free
     rate limit of 20 requests per 60 seconds per IP (x-ratelimit-limit: 20;w=60). That is enough for a
     handful of watches and no key is needed. The cost is a dependency: someone else's browser is doing
     the work, so it can start requiring a key, and that is why it is a per-watch choice, not the default.
+
+    `fmt="html"` asks for the page's own HTML instead of markdown. That matters for the price: the
+    structured reader (tagging.structured_price) needs the JSON-LD or the price meta tags, and the
+    markdown the reader gives by default has neither, so a watch on the reader had no price of its own
+    and fell back to guessing among the amounts in the text (NOTES §118).
     """
-    req = urllib.request.Request(READER_BASE + url, headers={"User-Agent": UA, "Accept": "text/plain"})
+    headers = {"User-Agent": UA, "Accept": "text/plain"}
+    if fmt:
+        headers["X-Return-Format"] = fmt
+    req = urllib.request.Request(READER_BASE + url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT * 2, context=ssl.create_default_context()) as r:
             return r.read(4_000_000).decode("utf-8", "replace")
@@ -311,7 +319,29 @@ _opener = urllib.request.build_opener(SameSiteRedirects,
                                      urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
 
-LAST_PAGE = {"raw": None, "url": None}   # set by fetch(); read right after, never relied on across calls
+class _PageState(threading.local):
+    """The page this thread just fetched: raw HTML and final URL.
+
+    It was a plain module dict until 2027-01-01, and the sweep reads several watches at once, so a thread
+    that had no raw page of its own (a reader watch) read the raw HTML another worker had just fetched.
+    That is where 535 kroner on an offspring watch came from: it was tower-london's Vans page in the next
+    thread, and the price it published was booked against a completely different product (NOTES §118).
+    One buffer per thread, never shared.
+    """
+    raw = None
+    url = None
+
+    def get(self, key, default=None):
+        return getattr(self, key, default)
+
+    def __getitem__(self, key):
+        return getattr(self, key)
+
+    def __setitem__(self, key, value):
+        setattr(self, key, value)
+
+
+LAST_PAGE = _PageState()   # set by fetch(); read right after, in the same thread
 
 
 # A shop that answers 429 is not asking for a retry, it is asking for fewer reads. Six sweeps an hour over
@@ -410,7 +440,18 @@ def fetch(url, kind="html", etag=None):
             new_etag = None
         if kind == "reader":
             # the reader answers 200 with its own apology when the wall holds, so content decides, not the
-            # status: this is the path that put "Title: Just a moment..." into a client's feed
+            # status: this is the path that put "Title: Just a moment..." into a client's feed.
+            # Ask for the page's own HTML: the same request, and the only way the structured price reader
+            # (JSON-LD, meta price) can work on a watch this box is blocked from (NOTES §118).
+            handed = read_with_jina(url, fmt="html")
+            if handed.lstrip()[:200].lower().startswith(("<!doctype html", "<html")):
+                badge = handed.decode("utf-8", "replace") if isinstance(handed, bytes) else handed
+                if _wall_in_body(badge[:4000]) or "target url returned error" in badge[:2000].lower():
+                    raise FetchError("challenge", "the reader got the wall, not the page", 6, False)
+                lines, links, _ = _lines_from_html(badge, url)
+                if lines:
+                    LAST_PAGE["raw"], LAST_PAGE["url"] = badge.encode("utf-8", "replace"), url
+                    return lines, links, None
             lines, links, _ = _lines_from_markdown(read_with_jina(url), url)
             if _wall_in_body(" ".join(lines[:20])) or "target url returned error" in " ".join(lines[:5]).lower():
                 raise FetchError("challenge", "the reader got the wall, not the page", 6, False)
@@ -1062,6 +1103,13 @@ def sweep_one(con, r, dry=False):
             prev_lines = json.loads(r["last_lines"])
         except Exception:
             prev_lines = []
+    if (prev_lines and (r["kind"] if "kind" in r.keys() else "") == "reader"
+            and prev_lines[0].startswith("Title: ") and lines and not lines[0].startswith("Title: ")):
+        # a reader watch used to be diffed on the reader's markdown; it now gets the page's own HTML,
+        # so the two line shapes share almost nothing and comparing them would be one huge fake "the
+        # page changed" in the client's feed. Re-baseline instead (NOTES §118).
+        log(f'{sid}: reader now hands back the page\'s own HTML, re-baselining on it')
+        prev_lines = []
 
     if not prev_lines:
         log(f'{sid}: baseline, {len(lines)} lines, hash {h}')

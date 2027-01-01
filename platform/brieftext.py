@@ -45,9 +45,18 @@ def price_at(con, source_id, when, window_s=900):
 
 
 def _money(value, cur):
+    """The figure in pounds. A page that quoted another currency is converted; the reading keeps its own."""
     cur = (cur or "GBP").upper()
-    return {"GBP": "\u00a3", "DKK": "kr ", "EUR": "\u20ac", "USD": "$", "SEK": "kr ", "NOK": "kr ",
-            "CHF": "CHF ", "PLN": "z\u0142 "}.get(cur, cur + " ") + f"{value:,.2f}"
+    if cur != "GBP":
+        try:
+            import fx as _fx                       # platform/ is on the path wherever this is imported
+            conv, _note = _fx.to_home(value, cur)
+            if conv is not None:
+                return "\u00a3" + f"{conv:,.2f}"
+        except Exception:
+            pass
+        return f"{value:,.2f}"
+    return "\u00a3" + f"{value:,.2f}"
 
 
 def _short_date(iso):
