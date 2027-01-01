@@ -2117,12 +2117,20 @@ def grid_movers(con, products, watches, days=7, limit=4):
     cur_of = {}
     for i in range(0, len(ids), 400):
         part = ids[i:i + 400]
-        q = (f"SELECT source_id, value, currency FROM prices WHERE at >= ? AND value > 0 AND source_id IN "
-             f"({','.join('?' * len(part))}) ORDER BY source_id, id")
+        q = (f"SELECT source_id, value, currency, line FROM prices WHERE at >= ? AND value > 0 AND "
+             f"source_id IN ({','.join('?' * len(part))}) ORDER BY source_id, id")
         for r in con.execute(q, [cutoff] + part):
-            first, last = span.get(r["source_id"], (None, None))
-            span[r["source_id"]] = (r["value"] if first is None else first, r["value"])
-            cur_of[r["source_id"]] = r["currency"] or "GBP"
+            # a reading flagged as a check is not a move: a kroner figure against a pound one is how this
+            # list came to show "-84.9%, £629.00 to £95.00" for an offspring watch (2027-01-01)
+            if "check this" in (r["line"] or ""):
+                span.pop(r["source_id"], None)
+                continue
+            home, _ = _fx().to_home(r["value"], (r["currency"] or "GBP").upper())
+            if home is None:
+                continue
+            first, _last = span.get(r["source_id"], (None, None))
+            span[r["source_id"]] = (home if first is None else first, home)
+            cur_of[r["source_id"]] = "GBP"
     out = []
     for sid_w, (was, cur) in span.items():
         if not was or not cur or sid_w not in watch_of:

@@ -2566,3 +2566,23 @@ ended and the host was asked again six times an hour. It is now on disk (`platfo
 pruned on write, overridable with `QW_HOST_SLOW_FILE`, and pointed at the scratch directory by
 `tools/selftest.sh` so the suite never inherits the live state). A run that starts while a host is still
 slowed skips it: 22 watches left for a later run and 0 errors, against 22 errors an hour earlier.
+
+## 117. The biggest-moves list compared kroner with pounds, and a reading that flips currency (2027-01-01)
+
+The grid's "biggest moves, last 7 days" read "Adidas Gazelle Indoor, offspring.co.uk, -84.9%, £629.00 to
+£95.00". offspring quotes pounds; £629 is a kroner figure six hundred times too large. Two faults:
+
+1. **`grid_movers` compared raw values across currencies.** It took `value` and ignored `currency`, so a
+   DKK reading against a GBP reading is a percentage of nothing. It now converts both ends through
+   `_fx().to_home` and compares pounds, and it skips any reading whose line carries "check this" - a
+   reading we have already said we do not trust is not a move. The list is now one honest line
+   (Dr Martens 1460, tower-london, -1.9%).
+2. **The same page reads in two currencies from one sweep to the next.** `adidas-gazelle-indoo-offspring-co-uk`
+   alternates kr 629.00 / £95.00, and `adidas-stan-smith-offspring-co-uk` alternates £90 / £98 / £165. Both
+   are offspring's own structured data: several offers (colourway, size, a sale) with prices in more than
+   one currency block, and `currency_of()` is a page-wide guess rather than a per-offer fact. Written into
+   BACKLOG §0 as the next reading defect, because this is the concrete case for the context-aware reader
+   Jonas asked for: attribute a price to *this* product, and say which currency that offer is in.
+
+Checked: suite green twice, grid screenshotted at 1440 and 390 (0 overflow), movers list rebuilt from the
+live database before and after.

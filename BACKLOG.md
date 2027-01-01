@@ -9,6 +9,18 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [ ] **2027-01-01 · One page reads in two currencies, and picks a different offer on each sweep (open).**
+      `adidas-gazelle-indoo-offspring-co-uk` alternates kr 629.00 and £95.00; `adidas-stan-smith-offspring-co-uk`
+      alternates £90 / £98 / £165. The page's structured data carries several offers and `currency_of()` is a
+      page-wide guess, not a property of the offer that was read. **Fixed** would mean: take the currency from
+      the same offer block as the price, and when a page's offers disagree about price by more than a rounding,
+      prefer the one whose offer is in stock and whose size matches the watch - the first real job for the
+      context-aware reader. The movers list no longer shows the damage (it converts and skips flagged
+      readings), but the grid cell still flips between pounds and kroner. NOTES §117.
+- [x] **2027-01-01 · The biggest-moves list compared kroner with pounds (fixed the same day).** `grid_movers`
+      ignored `currency`, which is how "-84.9%, £629.00 to £95.00" appeared. Fixed by converting both ends to
+      pounds and skipping readings flagged `check this`. NOTES §117.
+
 - [ ] **2027-01-01 · The per-host read allowance is a guess, and a rate-limited shop looks broken in the UI (open).**
       perrywood.co.uk and marshallsgarden.com answer 429 to a burst and refill over time; the demo was blind on
       them for a day. Now: 8 reads per host per run, a 45-minute host backoff after the first 429, rotation by
