@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T18:10:01Z",
- "sweeps": 1798,
- "changes": 2294,
+ "generated": "2027-01-02T19:10:02Z",
+ "sweeps": 1804,
+ "changes": 2301,
  "pages": 6,
- "last": "19:10",
+ "last": "20:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "19:10",
-   "text": "1 sent, 89 held",
+   "at": "20:10",
+   "text": "1 sent, 110 held",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "19:10",
+   "at": "20:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10738,
- "sent": 3393,
- "armed": "nothing sent since 19:10",
+ "checks": 10774,
+ "sent": 3406,
+ "armed": "nothing sent since 20:10",
  "catch": {
   "src": "Hacker News front page",
-  "at": "19:10",
-  "line": "Show HN: I hacked my Nothing Ear earbuds to measure my heart rate",
+  "at": "20:10",
+  "line": "Show HN: I built my ideal keyboard",
   "sent": true,
-  "note": "90 lines came and went that hour. one matched the filter."
+  "note": "111 lines came and went that hour. one matched the filter."
  }
 }
