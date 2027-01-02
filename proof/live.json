@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T00:30:01Z",
- "sweeps": 1692,
- "changes": 2185,
+ "generated": "2027-01-02T01:10:01Z",
+ "sweeps": 1696,
+ "changes": 2189,
  "pages": 6,
- "last": "01:30",
+ "last": "02:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "01:30",
-   "text": "95 held back",
+   "at": "02:10",
+   "text": "85 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "01:30",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "01:30",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "01:30",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "01:30",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "01:30",
+   "at": "02:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10102,
- "sent": 3356,
- "armed": "nothing sent since 00:10",
+ "checks": 10126,
+ "sent": 3357,
+ "armed": "nothing sent since 01:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "00:00",
+  "at": "01:50",
   "line": "Show HN: Big Dill \u2013 Pickleball in the browser",
   "sent": true,
-  "note": "79 lines came and went that hour. one matched the filter."
+  "note": "72 lines came and went that hour. one matched the filter."
  }
 }
