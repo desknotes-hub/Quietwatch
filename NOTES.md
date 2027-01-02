@@ -2812,3 +2812,23 @@ is another vendor, not a different reader.
 
 Checked: suite green twice (a card fixture asserts the name, the price and the URL); a full live discovery run
 after the change: 3 suggestions on the previous run stand, 12 products absent from the shop's pages.
+
+## 124. endclothing's reader HTML was a shell; its markdown is the page (2027-01-02)
+
+Seventeen endclothing watches had been reading 26 lines since the day the reader HTML switch went in: a
+banner repeated four times, "You have no items in your cart", "Choosing a selection results in a full page
+refresh", and a `\u00a3{{amount}}` template. Every one of those lines is furniture, so those watches could not
+see a sale, a size or a restock - they could only see the price, because the structured price reader works on
+the raw HTML.
+
+Both halves are real and neither alone is enough: the HTML is the only route to the page's own product data,
+and the markdown is the only route to its words. So a reader fetch whose HTML gives fewer than 40 lines now
+also asks for the markdown, and when that says more than four times as much (endclothing: 26 against 1115,
+1169, 1133, 1396) its lines are used while the HTML stays the page for the price reader. One extra reader
+call, only for pages that were already near-useless, and the same wall check applies to the markdown.
+
+Checked the way §114 says to: the 17 watches had their `last_lines` cleared and were re-read, rather than
+being left to report 1300 "new" lines on their next cron run. Result: 8 re-baselined at 1115-1396 lines with
+the right prices (Gazelle GBP 29, Samba GBP 38, Stan Smith GBP 99, Ultraboost 5 GBP 72, Kayano 14 GBP 93); the
+rest were left for the next run by the host's read allowance, which is the sweeper behaving. Suite green
+twice.

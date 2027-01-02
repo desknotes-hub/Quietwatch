@@ -40,10 +40,12 @@ defect that gets shipped again.
       "CLOUD, getAggregateRating, 4ms" and 36 carousel lines arrived as sent changes. The sweeper now drops
       furniture from the diff too, and with no keep rule only tagged lines (price, availability, date,
       deadline, launch, move) are sent; the rest are held and visible in the feed. NOTES §121.
-- [ ] **2027-01-02 · endclothing through the reader yields 26 text lines, so its watch sees banners only (open).**
+- [x] **2027-01-02 · endclothing through the reader yields 26 text lines, so its watch sees banners only (fixed the same day).**
       The box is 429-blocked by endclothing, so its 17 watches read through r.jina.ai, whose HTML keeps the
-      price data but only a screenful of text. **Fixed** would mean: read the reader's markdown for the lines
-      and its HTML for the price, or get the shop to answer this box again.
+      price data but only a screenful of text. A reader page whose HTML gives fewer than 40 lines now also
+      asks for the markdown and uses its lines when they say more, keeping the HTML as the page for the
+      structured price. The 17 watches were cleared and re-read: 1115-1396 lines each, prices correct.
+      NOTES §124.
 - [ ] **2027-01-02 · A shop that ignores `?country=GB` still converts (open, low risk).** Only Shopify markets
       are known to honour it. A shop that prices by IP only would keep its foreign currency and be converted,
       which is honest but may differ from the UK shelf price. **Fixed** would mean: detect a currency that

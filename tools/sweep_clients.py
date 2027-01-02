@@ -451,6 +451,22 @@ def fetch(url, kind="html", etag=None):
                 lines, links, _ = _lines_from_html(badge, url)
                 if lines:
                     LAST_PAGE["raw"], LAST_PAGE["url"] = badge.encode("utf-8", "replace"), url
+                    if len(lines) < 40:
+                        # the HTML is the only route to the structured price, but on some shops it is a
+                        # shell: endclothing's came back as 26 lines of banners and a cart, while its
+                        # markdown carried the £29 and the style code (measured 2027-01-02). Keep the HTML
+                        # as the page for the price reader, take the markdown's lines when they say more.
+                        try:
+                            md = read_with_jina(url)
+                        except Exception:
+                            md = None
+                        if md:
+                            mtext = md.decode("utf-8", "replace") if isinstance(md, bytes) else md
+                            mlines, mlinks, _ = _lines_from_markdown(mtext, url)
+                            if len(mlines) > 4 * len(lines) and not _wall_in_body(" ".join(mlines[:20])):
+                                log(f"{urllib.parse.urlsplit(url).netloc}: {len(lines)} lines in the "
+                                    f"reader's HTML, {len(mlines)} in its markdown, using the markdown")
+                                return mlines, mlinks or links, None
                     return lines, links, None
             lines, links, _ = _lines_from_markdown(read_with_jina(url), url)
             if _wall_in_body(" ".join(lines[:20])) or "target url returned error" in " ".join(lines[:5]).lower():

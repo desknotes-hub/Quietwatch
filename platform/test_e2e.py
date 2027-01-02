@@ -1650,6 +1650,22 @@ check("and the price comes from that page's own product data, not from a guess a
       _pv and _pv[0] == 165.0, _pv)
 check("a meta itemprop priceCurrency is read as the page's currency (offspring publishes it that way)",
       _tg3.currency_of(_rraw) == "GBP", _tg3.currency_of(_rraw))
+def _reader_shell_then_markdown(url, fmt=None):
+    if fmt == "html":
+        return ("<html><head><meta itemprop=\"priceCurrency\" content=\"GBP\">"
+                "<meta itemprop=\"price\" content=\"29.00\"></head><body>"
+                "<p>EXTRA 10% OFF SALE</p><p>You have no items in your cart</p></body></html>")
+    return ("Title: A Shoe\n\n" + "".join(f"Line {i} of the shop's own words\n\n" for i in range(60))
+            + "Sale price \u00a329\n")
+
+
+_sw.read_with_jina = _reader_shell_then_markdown
+_sl, _slk, _sle = _sw.fetch("https://example.org/shell", kind="reader")
+check("a reader page whose HTML is a shell (endclothing: 26 banner lines) takes the markdown's lines "
+      "and keeps the HTML as the page for the price reader",
+      len(_sl) > 40 and any("\u00a329" in (l or "") for l in _sl)
+      and "itemprop" in (lambda r: r.decode() if isinstance(r, bytes) else r)(_sw.LAST_PAGE.get("raw") or ""),
+      len(_sl))
 _sw.LAST_PAGE["raw"] = b"main-thread-page"
 _other = {}
 _t = __import__("threading").Thread(target=lambda: _other.update(raw=_sw.LAST_PAGE.get("raw")))
