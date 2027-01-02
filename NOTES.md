@@ -2738,3 +2738,24 @@ the history as what the page said at the time. The reader returns endclothing's 
 BACKLOG §0. One more thing that showed up on the grid: a watch that switched currency printed "-90.5%" for
 £51 against a previous 1303 DKK, so a percentage is no longer computed between two readings in different
 currencies (`app._pct_between`).
+
+## 121. With no keep rule, only lines that say something get sent (2027-01-02, morning after)
+
+The overnight run was the test of §119, and it showed two gaps: the shop's counters ("CLOUD,
+getAggregateRating, 4ms") still made events because the furniture list was used by the sentence writer and
+the cleanup but *not* by the sweeper's diff, and jdsports' related-product carousel ("adidas Cloudfoam
+Cuxxion Rapidfit Shoes", "was £150.00") arrived as 36 new lines on a watch for a different shoe.
+
+Code: the sweeper now drops `brieftext.furniture()` lines from the diff as well as site chrome, so a read
+whose only difference is furniture records nothing and moves the baseline on. The vocabulary grew with what
+the night showed: "POPULAR", "Top categories", "Track your order", "Recently viewed", "8 others are looking
+at this".
+
+The carousel is not a vocabulary problem, it is a rule problem: a watch with **no keep rule** matched every
+changed line and sent them. `classify()` now sends, with no rule, only the lines that carry one of tagging's
+kinds - price, availability, a date, a deadline, a launch, a page move - and holds the rest, where the feed
+shows them and the client can promote what they do want. That is a narrowing of what "no rule" means, on
+purpose, and it is said in the commit message. First run afterwards: 3 events across 89 watches, all of them
+lines with a price or a date in them; the counters and carousels recorded nothing.
+
+Checked: suite green twice. Live: 89 watches swept, 0 errors, /health 200.

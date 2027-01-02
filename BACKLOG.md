@@ -15,6 +15,10 @@ defect that gets shipped again.
       £59.61). Under 1% is now trivial everywhere (`brieftext.SUB_PCT`, `app.MOVED_PCT`) and no delta is printed
       beside the price; foreign-currency watches are re-asked with Shopify's `?country=GB` and keep the UK URL.
       NOTES §120.
+- [x] **2027-01-02 · A watch with no keep rule sent the related-product carousel and the shop's counters (fixed the same day).**
+      "CLOUD, getAggregateRating, 4ms" and 36 carousel lines arrived as sent changes. The sweeper now drops
+      furniture from the diff too, and with no keep rule only tagged lines (price, availability, date,
+      deadline, launch, move) are sent; the rest are held and visible in the feed. NOTES §121.
 - [ ] **2027-01-02 · endclothing through the reader yields 26 text lines, so its watch sees banners only (open).**
       The box is 429-blocked by endclothing, so its 17 watches read through r.jina.ai, whose HTML keeps the
       price data but only a screenful of text. **Fixed** would mean: read the reader's markdown for the lines

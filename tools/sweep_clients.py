@@ -642,7 +642,8 @@ from tagging import (flags_for as tags_for, currency_of, extract_price,  # noqa:
                      promo_until, structured_price, visible_mismatch)
 import fx  # noqa: E402  # daily rates, cached on disk, never a reason for a sweep to fail
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
-from brieftext import drop_noise as _drop_noise, chrome_lines as _chrome_lines  # noqa: E402
+from brieftext import (drop_noise as _drop_noise, chrome_lines as _chrome_lines,  # noqa: E402
+                       furniture as _furniture)
 # one definition of "one unit" and one of "site furniture", both in platform/brieftext.py
 
 
@@ -844,7 +845,15 @@ def digest(lines):
 
 
 def classify(lines, keep_rule, drop_rule):
-    """Split the changed lines into what the client asked to see and what they asked never to see."""
+    """Split the changed lines into what the client asked to see and what they asked never to see.
+
+    A watch with no keep rule used to send every changed line, which on a shop page means the related-product
+    carousel, the "8 others are looking at this" counter and the page's own timing chatter. With no rule, a
+    line is sent when it says something a person can act on - a price, availability, a date, a launch, a move
+    (the tags in tagging.py) - and the rest is held, where the feed still shows it and the client can promote
+    the kind of line they do want (Jonas, 2027-01-02: "even the sent ones are not really useful").
+    """
+    has_rule = bool((keep_rule or "").strip())
     try:
         keep = re.compile(keep_rule or ".", re.I)
     except re.error:
@@ -857,7 +866,7 @@ def classify(lines, keep_rule, drop_rule):
     for line in lines:
         if drop.search(line):
             held.append(line)
-        elif keep.search(line):
+        elif keep.search(line) and (has_rule or tags_for([line])):
             sent.append(line)
         else:
             held.append(line)   # did not match keep: not noise, but not what they asked for either
@@ -1185,15 +1194,16 @@ def sweep_one(con, r, dry=False):
     # minus 1 kroner is likely just an artifact"). Such a pair is dropped from the diff before anything is
     # classified, so it neither fires an alert nor takes a line in the brief. Reproduced in NOTES §112.
     chrome = _chrome_lines(con, r)
-    if chrome:
-        _n0 = len(added) + len(removed)
-        added = [l for l in added if l not in chrome]
-        removed = [l for l in removed if l not in chrome]
-        if len(added) + len(removed) < _n0:
-            log(f'{sid}: {_n0 - len(added) - len(removed)} line(s) left out as site furniture '
-                f'(on every page of {urllib.parse.urlsplit(r["url"] or "").netloc})')
+    _n0 = len(added) + len(removed)
+    # the shop's own buttons and counters, whether or not they are on every page: "CLOUD,
+    # getAggregateRating, 4ms" changes on every read and is never news (NOTES §119)
+    added = [l for l in added if not _furniture(l) and l not in chrome]
+    removed = [l for l in removed if not _furniture(l) and l not in chrome]
+    if len(added) + len(removed) < _n0:
+        log(f'{sid}: {_n0 - len(added) - len(removed)} line(s) left out as site furniture '
+            f'({urllib.parse.urlsplit(r["url"] or "").netloc})')
     added, removed, noise_pairs = _drop_noise(added, removed)
-    if chrome and not added and not removed:
+    if (chrome or _n0) and not added and not removed:
         # the whole difference was the site's own furniture: nothing happened to this product, so there is
         # no event, and the baseline moves on rather than reporting it again every ten minutes
         log(f'{sid}: only site furniture differed, no event')

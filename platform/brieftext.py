@@ -73,6 +73,7 @@ FURNITURE_LINES = {
     "login/register", "my bag", "your account", "email me when in stock", "notify me", "continue shopping",
     "view all", "shop now", "learn more", "read more", "see more", "filter", "sort by", "sort",
     "delivery & returns", "delivery returns", "store locator my account @offspringhq",
+    "popular", "top categories", "track your order", "my orders", "recently viewed",
 }
 FURNITURE_PARTS = (
     "find out how fast you can collect", "collect from store and view stock",
@@ -85,6 +86,7 @@ FURNITURE_PARTS = (
     "for next day uk delivery", "is not available for next day delivery",
     # the shop's own performance counters that some pages leak into their text
     "getaggregaterating", "getreviews", "ms performance",
+    "8 others are looking at this", "others are looking at this", "you may also like",
 )
 # "6 more colours", "3 more colours": a link to other colourways, not this product changing
 _MORE_COLOURS = re.compile(r"^\d+\s+more\s+(colours?|colors?|sizes?)$", re.I)

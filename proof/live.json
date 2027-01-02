@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T10:10:01Z",
- "sweeps": 1750,
- "changes": 2243,
+ "generated": "2027-01-02T11:00:01Z",
+ "sweeps": 1755,
+ "changes": 2249,
  "pages": 6,
- "last": "11:10",
+ "last": "12:00",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "11:10",
-   "text": "71 held back",
+   "at": "12:00",
+   "text": "83 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "11:10",
+   "at": "12:00",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "11:10",
+   "at": "12:00",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "11:10",
+   "at": "12:00",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "11:10",
+   "at": "12:00",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "11:10",
+   "at": "12:00",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10450,
- "sent": 3358,
- "armed": "nothing sent since 10:20",
+ "checks": 10480,
+ "sent": 3373,
+ "armed": "nothing sent since 11:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "10:20",
+  "at": "11:50",
   "line": "Helios (YC F26) Is Hiring a Founding Engineer in Boston",
   "sent": true,
-  "note": "84 lines came and went that hour. one matched the filter."
+  "note": "80 lines came and went that hour. one matched the filter."
  }
 }
