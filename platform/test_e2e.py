@@ -756,6 +756,34 @@ if _bw is not None:
     check("a brand page gives its product links once each, on its own host",
           len(_links) == 2 and all("/view/product/" in u and "other.test" not in u for u in _links),
           _links)
+    _labelled = dict(_bw.product_links('<html><body><a class="p" href="/view/product/5,20/333">'
+                                       '<span>ASICS Gel-Nimbus 26 Trainers Cream</span></a></body></html>',
+                                       "https://www.offspring.co.uk", with_text=True))
+    check("an HTML anchor gives its own link text as the product name, not an empty label",
+          _labelled.get("https://www.offspring.co.uk/view/product/5,20/333")
+          == "ASICS Gel-Nimbus 26 Trainers Cream", _labelled)
+    # a brand page shows a window of about sixty products, so the route has to follow the pages: page 2 of
+    # offspring's ASICS brand page lists a different sixty (measured 2027-01-02)
+    def _fake_get(url, state):
+        _p = int(re.search(r"[?&]page=(\d+)", url).group(1)) if "page=" in url else 1
+        if _p > 2:
+            return ""
+        return "".join(f'<a href="/view/product/offspring_catalog/5,20/{_p}{_i}00">'
+                       f'ASICS Gel-Nimbus 26 Trainers Cream {_p}{_i}</a>' for _i in range(3))
+
+    _bw.get = _fake_get
+    _bw.reader = lambda url, state: ""          # a patched page must never reach the network
+    _bw.cached = lambda key, cache: None
+    _bw.remember = lambda key, value, cache: None
+    _bc = _bw.candidates_for_brand("https://www.offspring.co.uk", "ASICS",
+                                   {"cache": {}, "host": "offspring.co.uk", "forbidden": 0, "blocked": False})
+    check("a brand page is followed for its second and third windows, not just the first",
+          len(_bc) == 6, [(c["title"][:30], c["url"][-6:]) for c in _bc])
+    check("the strict rule reads a possessive as the number it is, not as a token with a quote on it",
+          _bw.strict_match("Nike Air Force 1 '07 White",
+                           "Nike Air Force 1 07 Trainers White Black Gum Light Brown")
+          and not _bw.strict_match("Nike Dunk Low Retro White Black",
+                                   "Nike Air Max 95 Trainers Black Volt White"), "")
     _t, _p = _bw.page_facts('<html><head><title>New Balance 9060 Trainers Slate Grey - Men&#039;s</title>'
                             '</head><body>\u00a3110.00</body></html>')
     check("a product page gives its own title (entities decoded) and no price it cannot find",

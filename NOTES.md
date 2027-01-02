@@ -2759,3 +2759,37 @@ purpose, and it is said in the commit message. First run afterwards: 3 events ac
 lines with a price or a date in them; the counters and carousels recorded nothing.
 
 Checked: suite green twice. Live: 89 watches swept, 0 errors, /health 200.
+
+## 122. A brand page is a window of sixty, so discovery read the same sixty every time (2027-01-02)
+
+The grid's own diagnosis said it: seven products with no watch at all and seventeen with one, on a shop
+that stocks most of them. The brand-browse route was reading a single brand page per brand, and offspring's
+brand page lists about sixty products - `?page=2` of its ASICS page is a different sixty (measured
+2027-01-02). So the route was sampling the shop, not reading it.
+
+Code: `candidates_for_brand` now follows `?page=2..6` (`BRAND_PAGES = 6`) until a page adds no new URL and
+stops at `PAGE_CAP = 240` products per brand. On the next live run: adidas 240, new balance 240, nike 240,
+asics 141, on 158, vans 79, converse 64, salomon 58, hoka 56 - against 60 for every one of them before.
+
+Two bugs surfaced on the way, both of which would have kept producing "not found" rows indefinitely:
+
+- **An HTML anchor gave an empty label.** `product_links` collected `href`s with no text, so the HTML shape
+  of a brand page had no product names and every brand fell through to the reader (a live network read from
+  the suite's own fixture, and an extra read per brand per run). The anchor's own inner text is the label now.
+  This also made the new pagination check in the suite reach the network; it is now patched shut there too.
+- **`strict_match` was applied after the score, not before it.** `best()` alone proposed "Nike Air Max 95"
+  for "Nike Dunk Low Retro White Black" and "Salomon XT-6" for "Salomon Speedcross 6". The strict rule
+  (every word of the model in the title, no number the model does not have) now gates the candidate list,
+  so a dry run and a live run agree and no wrong row is stored even briefly.
+- **A possessive apostrophe made a token nobody could match.** "Nike Air Force 1 '07" tokenised `'07`, so
+  that product was not found anywhere; `_tokens` strips apostrophes from both ends.
+
+Result on the live demo client: 3 suggestions, page-verified by `confirm()` (title and price read from the
+product page itself), accepted through the platform's own route - Converse Run Star Hike £88.00, Nike Air
+Force 1 '07 White £95.00, On Cloudmonster £110.00, all reading GBP on a plain fetch, no error. Twelve
+remain genuinely absent from offspring's brand pages (Dunk Low Retro White Black, Fresh Foam 1080v13,
+Jadon Boot, Gel-Nimbus 26, Speedcross 6, Brooks Ghost 16 among them) - that is the "more vendors" item, not
+a matching bug. `brooks` and `clarks` brand pages list nothing usable and `dr martens` only 8 products,
+which is a route problem and is in BACKLOG §0.
+
+Checked: suite green twice; the three new watches swept to baseline with their prices; /health 200.

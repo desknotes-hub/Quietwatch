@@ -42,7 +42,8 @@ DB = os.environ.get("QW_DB") or os.path.join(PRODUCT, "platform", "data", "quiet
 CACHE = os.environ.get("QW_BROWSE_CACHE") or os.path.join(PRODUCT, "platform", "data", "browse_cache.json")
 CACHE_HOURS = 24 * 7
 BROWSE_GAP_S = 1.2
-PAGE_CAP = 120                           # products read per brand, per run
+PAGE_CAP = 240                           # products read per brand, per run
+BRAND_PAGES = 6                          # brand-page windows read per brand (about 60 products each)
 MATCH_THRESHOLD = 0.5
 
 # how a shop names a brand page. Only shops whose product pages we have already proved readable belong
@@ -65,7 +66,9 @@ _STOP = {"the", "and", "with", "for", "shoes", "shoe", "trainers", "trainer", "s
 
 
 def _tokens(text):
-    return [t for t in re.findall(r"[a-z0-9']+", (text or "").lower()) if t]
+    # a possessive apostrophe sticks to the next word: "Nike Air Force 1 '07" tokenised as "'07" and then
+    # no title could ever contain it, so the product was "not found" everywhere (2027-01-02)
+    return [t.strip("'") for t in re.findall(r"[a-z0-9']+", (text or "").lower()) if t.strip("'")]
 
 
 def strict_match(product_name, title):
@@ -216,7 +219,12 @@ def product_links(html, site, with_text=False):
     is what makes matching possible without fetching every page."""
     host = re.sub(r"^www\.", "", (re.sub(r"^https?://", "", site)).split("/")[0])
     out, seen = [], set()
-    pairs = [(m.group(1), "") for m in re.finditer(r"""(?is)href\s*=\s*["']([^"'#]+)["']""", html)]
+    # an HTML anchor carries its link text inside the element, so take the whole anchor and read it:
+    # without this the HTML shape had no labels at all and every brand page fell through to the reader
+    pairs = [(m.group(1), re.sub(r"<[^>]+>", " ", m.group(2))) for m in
+             re.finditer(r"""(?is)<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>""", html)]
+    # hrefs outside an anchor (canonical links, scripts) still count as links, just without a label
+    pairs += [(m.group(1), "") for m in re.finditer(r"""(?is)href\s*=\s*["']([^"'#]+)["']""", html)]
     pairs += [(m.group(2), m.group(1)) for m in
               re.finditer(r"(?s)\[([^\]]{3,200})\]\(([^)\s]+)\)", html)]
     for href, text in pairs:
@@ -273,12 +281,26 @@ def candidates_for_brand(site, brand, state):
     hit = cached(f"brand:{site}:{brand}", state["cache"])
     if hit is not None:
         return hit
-    url = BROWSE[state["host"]].format(brand=brand_token(brand))
-    html = get(url, state)
-    pairs = [(u, t) for u, t in product_links(html, site, with_text=True) if t] if html else []
-    if html and not pairs and product_links(html, site):
-        md = reader(url, state)
-        pairs = [(u, t) for u, t in product_links(md, site, with_text=True) if t] if md else []
+    base = BROWSE[state["host"]].format(brand=brand_token(brand))
+    pairs = []
+    seen_urls = set()
+    # A brand page shows a window of about 60 products, so one page is a sample of the brand, not its
+    # catalogue: page 2 of offspring's ASICS page lists a different sixty (measured 2027-01-02). Read pages
+    # until one adds nothing new, up to BRAND_PAGES, and stop at PAGE_CAP products.
+    for page in range(1, BRAND_PAGES + 1):
+        url = base if page == 1 else f"{base}{'&' if '?' in base else '?'}page={page}"
+        html = get(url, state)
+        got = [(u, t) for u, t in product_links(html, site, with_text=True) if t] if html else []
+        if html and not got and product_links(html, site):
+            md = reader(url, state)
+            got = [(u, t) for u, t in product_links(md, site, with_text=True) if t] if md else []
+        fresh = [(u, t) for u, t in got if u not in seen_urls]
+        if not fresh:
+            break                       # the last page of the brand, or a page we have already read
+        seen_urls.update(u for u, _ in fresh)
+        pairs.extend(fresh)
+        if len(pairs) >= PAGE_CAP:
+            break
     cands, seen = [], set()
     for u, label in pairs[:PAGE_CAP]:
         name = re.sub(r"\s+", " ", label).strip()
@@ -349,7 +371,14 @@ def run(con, client_slug, sites, dry=False, threshold=MATCH_THRESHOLD, only_bran
                     if old and old["state"] in ("confirmed", "rejected"):
                         n_keep += 1
                         continue
-                    sug, alts = best(p["name"], cands, p["code"], threshold)
+                    # the strict rule before the score, not after it: `best` alone proposed "Nike Air Max 95"
+                    # for "Nike Dunk Low Retro White Black" and "Salomon XT-6" for "Salomon Speedcross 6"
+                    # (2027-01-02). Only titles that name this product are allowed to reach the threshold,
+                    # so a dry run and a live run agree and no wrong row is stored even briefly.
+                    strict = [c for c in cands if strict_match(p["name"], c["title"])]
+                    sug, alts = best(p["name"], strict, p["code"], threshold)
+                    if not sug:
+                        _, alts = best(p["name"], cands, p["code"], threshold)
                     if sug and not dry:
                         # the page itself is the judge: read it, and keep the match only if its own title
                         # agrees with the product. A page nobody can place still keeps a suggestion, because

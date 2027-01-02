@@ -9,6 +9,21 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2027-01-02 · Discovery read sixty products per brand and called the rest "not found" (fixed the same day).**
+      Brand-browse read one page per brand; offspring's `?page=2` lists a different sixty. It now follows up to
+      six pages and 240 products per brand, an HTML anchor's own text is the candidate label, and the strict
+      matching rule gates the candidate list instead of judging it afterwards. Three watches added on the demo
+      client (Run Star Hike, Air Force 1 '07, Cloudmonster), each price read from the page. NOTES §122.
+- [ ] **2027-01-02 · offspring's brooks and clarks brand pages list nothing usable, and dr martens only 8 products (open).**
+      Both brand URLs yield no labelled product links, so those two brands are never discovered at all on a
+      shop that stocks the trainers the client lists. **Fixed** would mean: find the brand-page address offspring
+      actually uses for them (a different slug, or the search route), or record the brand as "this shop has no
+      page for it" so the run stops claiming a discovery pass.
+- [ ] **2027-01-02 · Six of the demo client's products have no watch on any site (open).** Nike Dunk Low Retro
+      White Black, New Balance Fresh Foam 1080v13, Dr Martens Jadon Boot, ASICS Gel-Nimbus 26, Salomon
+      Speedcross 6, Brooks Ghost 16 are on none of the shops' pages that discovery can read. **Fixed** would
+      mean: a second vendor with a readable catalogue (jdsports or size?) covering those six, which is the
+      "more vendors" item, not a matching change.
 - [x] **2027-01-02 · Sub-1% price "moves" and kroner-converted prices (fixed the same day).** A shop quoting
       kroner was converted through a daily rate, so the same price landed 0.2% away and read as a move; and
       the shop's UK price is a different number from its kroner one (Vans Old Skool: £51 UK against 535 DKK =
