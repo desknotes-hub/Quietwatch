@@ -120,6 +120,16 @@ defect that gets shipped again.
       own size list shows one or two sizes left, say so in the reading ("clearance, 2 sizes left") and leave
       that cell out of Lowest/Spread until the sizes are gone. This is the first concrete case for the
       context-aware reader Jonas asked for, and it is why that work matters.
+      **2027-01-02: still open, and the case has moved on.** That Gazelle page is now out of stock in every
+      size (1381 lines, thirteen "Out of stock" markers, no purchasable size), and the structured data still
+      publishes £29, so the watch records £29 as a price today. It is no longer *compared* with anything: the
+      reading carries "check this: 2 other shops read between £95.00 and £120.00", the grid cell is muted, the
+      percentage is a dash and it is kept out of Lowest/Spread (`_price_suspect`). `tagging.size_prices` reads
+      an `<option>` size list (tower-london) and returns nothing for endclothing, whose variants are Shopify
+      JSON, so "2 sizes left" is not something we can say yet. **Fixed** now means: read the page's own
+      availability (structured `availability`, or a size list with nothing purchasable) and record the reading
+      as "out of stock, not buyable" - kept in the history, excluded from Lowest/Spread and from "moved", and
+      sent as an availability change rather than sitting there as a price.
 
 - [ ] **2026-12-29 · Discovery has no route for a shop whose search is script-only and whose sitemap uses machine ids (open).** offspring.co.uk is readable (structured £ price on every product page) but invisible to `tools/discover.py`: `/view/search?q=` returns results by script, and sitemap URLs are `/view/product/offspring_catalog/5,20/3864552877`. Its brand pages are server-rendered with product links, so the New Balance products were matched by hand off `/view/brand/new+balance` (title + structured price per page). **Fixed** would mean a third route in discover.py: brand page -> product links -> read each title and price -> match, with a cap and a gap so a brand with 300 products is not a 300-fetch run. Also: size.co.uk is in the RIVALS list but 403s on product pages, so it needs the render path or should come out of the list. NOTES §113.
 
