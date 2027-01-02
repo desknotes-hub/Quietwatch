@@ -9,6 +9,11 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2027-01-02 · A 429 the curl retry could not get past left twelve watches recorded as "HTTP 429" for hours (fixed the same day).**
+      perrywood.co.uk and marshallsgarden started answering 429 to HTTP/1.1 *and* to `curl --http2`, which was
+      the only retry, so the watch was recorded as an http error and never tried another route: the audit
+      counted 22 unreadable watches. A 429 that survives curl is now `rate_limited`, treated as a wall, and the
+      real browser takes the page and switches the watch to `render` for good. Errors 22 -> 0. NOTES §127.
 - [x] **2027-01-02 · Discovery read sixty products per brand and called the rest "not found" (fixed the same day).**
       Brand-browse read one page per brand; offspring's `?page=2` lists a different sixty. It now follows up to
       six pages and 240 products per brand, an HTML anchor's own text is the candidate label, and the strict

@@ -2894,3 +2894,22 @@ recorded in `BROWSE` next to the two that do work, so the next person does not r
 
 Checked: suite green twice (six availability checks, including the buy-button precedence and the JS-string
 false positive); the sweep of 66 watches wrote no false alarm; /health 200.
+
+## 127. A 429 that survives curl is not a broken page, it is this box being asked to come from elsewhere (2027-01-02)
+
+The portfolio audit went red with "22 unreadable" watches, all of them `error_kind = http`, twelve of them
+perrywood.co.uk. That shop answers 429 "local_rate_limited" to HTTP/1.1 and the sweeper already had one retry
+through `curl --http2` for exactly that. It stopped working: curl over HTTP/2 got 429 as well, so the retry
+returned nothing, `slow_down()` was called and the watch was recorded as "HTTP 429" and left there. Twelve
+garden watchers were effectively dark, and the audit was right to shout.
+
+Code: a 429 that curl cannot get past now raises `rate_limited` instead of `http`, and `read_source` treats it
+as a wall worth another route, so the real browser takes the page and writes `kind = render` for good. That is
+the same path a bot challenge takes; the difference is only in the reason recorded. First sweeps after the
+change: the browser got through on perrywood and marshallsgarden, watches switched to `render`, errors went 22
+-> 12 -> 6 -> 0 across five runs, and 13 reads were left for the next run by the host's own allowance, which is
+the sweeper behaving rather than failing.
+
+Worth remembering for the next time the audit goes red on "unreadable": the count is watches with a stale
+`error_kind`, so a single bad hour of rate limiting looks exactly like twelve broken pages. Read the kind
+before believing the number.

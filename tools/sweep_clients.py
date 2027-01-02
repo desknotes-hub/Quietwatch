@@ -493,6 +493,12 @@ def fetch(url, kind="html", etag=None):
                 e = None
             else:
                 slow_down(urllib.parse.urlsplit(url).netloc)
+                # a 429 that even curl over HTTP/2 cannot get past is this box being told to come from
+                # somewhere else, not the page being broken: perrywood.co.uk answered 429 to everything
+                # from here for six hours and recorded twelve garden watches as "HTTP 429" the whole time
+                # (2027-01-02). That is the free reader's job, so it says so and the reader takes over.
+                raise FetchError("rate_limited", f"HTTP 429 from {urllib.parse.urlsplit(url).netloc}, "
+                                                 f"not even over HTTP/2", 1, False)
         if e is not None:
             body = ""
             try:
@@ -1031,7 +1037,7 @@ def read_source(r, kind):
     try:
         lines, links, etag, switched = fetch(r["url"], kind=kind, etag=etag) + (None,)
     except FetchError as e:
-        if kind != "html" or e.kind not in ("challenge", "blocked"):
+        if kind != "html" or e.kind not in ("challenge", "blocked", "rate_limited"):
             raise
         wall = e
     if wall is None:
