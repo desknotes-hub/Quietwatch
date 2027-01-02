@@ -771,6 +771,13 @@ if _bw is not None:
         return "".join(f'<a href="/view/product/offspring_catalog/5,20/{_p}{_i}00">'
                        f'ASICS Gel-Nimbus 26 Trainers Cream {_p}{_i}</a>' for _i in range(3))
 
+    _cards = _bw.brand_cards(
+        '<div data-details=\'{"item_id":"555","item_name":"Dr. Martens Men&#039;s Jadon Boot",'
+        '"price":179,"currency":"GBP"}\'><a href="/view/product/offspring_catalog/5,20/555">'
+        '<picture></picture></a></div>', "https://www.offspring.co.uk")
+    check("a product card gives the name and the price even when its anchor holds only a picture",
+          len(_cards) == 1 and _cards[0]["title"] == "Dr. Martens Men's Jadon Boot"
+          and _cards[0]["price"] == 179.0 and _cards[0]["url"].endswith("/5,20/555"), _cards)
     _bw.get = _fake_get
     _bw.reader = lambda url, state: ""          # a patched page must never reach the network
     _bw.cached = lambda key, cache: None

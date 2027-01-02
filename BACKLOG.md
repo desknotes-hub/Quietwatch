@@ -14,11 +14,17 @@ defect that gets shipped again.
       six pages and 240 products per brand, an HTML anchor's own text is the candidate label, and the strict
       matching rule gates the candidate list instead of judging it afterwards. Three watches added on the demo
       client (Run Star Hike, Air Force 1 '07, Cloudmonster), each price read from the page. NOTES §122.
-- [ ] **2027-01-02 · offspring's brooks and clarks brand pages list nothing usable, and dr martens only 8 products (open).**
-      Both brand URLs yield no labelled product links, so those two brands are never discovered at all on a
-      shop that stocks the trainers the client lists. **Fixed** would mean: find the brand-page address offspring
-      actually uses for them (a different slug, or the search route), or record the brand as "this shop has no
-      page for it" so the run stops claiming a discovery pass.
+- [x] **2027-01-02 · offspring's brooks and clarks brand pages listed no product names (fixed the same day).**
+      Both pages render their cards as a JSON blob on the card element and put only a picture inside the
+      anchor, so the link text was empty and the brand was skipped. The cards are read now
+      (`brand_cards`), name and price together, and eight Dr Martens products that had been unnamed junk
+      became usable candidates. Brooks and Clarks turn out to be stocked by nobody on that page: the page
+      itself says it has no products, and the run now says so instead of claiming a discovery pass.
+      NOTES §123.
+- [ ] **2027-01-02 · offspring's Dr Martens brand page lists eight products, all mules (open, shop-side).**
+      The 1460 and the Jadon Boot the client watches are not on it, so those two products have no watch on any
+      site. Nothing to fix in our reader: **fixed** means a different vendor carries them, or offspring's own
+      search/sitemap route is read instead of the brand page.
 - [ ] **2027-01-02 · Six of the demo client's products have no watch on any site (open).** Nike Dunk Low Retro
       White Black, New Balance Fresh Foam 1080v13, Dr Martens Jadon Boot, ASICS Gel-Nimbus 26, Salomon
       Speedcross 6, Brooks Ghost 16 are on none of the shops' pages that discovery can read. **Fixed** would

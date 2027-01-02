@@ -2793,3 +2793,22 @@ a matching bug. `brooks` and `clarks` brand pages list nothing usable and `dr ma
 which is a route problem and is in BACKLOG §0.
 
 Checked: suite green twice; the three new watches swept to baseline with their prices; /health 200.
+
+## 123. offspring's product card carries the name and the price, and the anchor carries a picture (2027-01-02)
+
+Dr Martens was "8 product(s) read" and none of them had a name: the brand page puts only a `<picture>` inside
+the product anchor, so the link text is empty, and eight real products were dropped as unnamed junk. The same
+page carries a JSON blob on the card element - `data-details='{"item_id":"5556746281","item_name":"Dr. Martens
+San Mules Savannah Tan Hairy Suede","price":50,"currency":"GBP"}'` - which has the name, the id and the
+*price*, so `brand_cards()` reads that and only falls back to anchor labels when a shop has no cards. Titles
+are HTML-unescaped (`Men&#039;s`), and the price now travels with the candidate, so the confirmation read is
+checking a price rather than being the only place one exists.
+
+Two brands turned out to be a shop fact, not a bug: offspring's Brooks and Clarks brand pages list no products
+at all - the page says so itself - so the run now prints "'brooks' has no products on this shop's brand page"
+instead of "listed nothing usable". Dr Martens really does list only eight products (all mules), which is why
+the 1460 and the Jadon Boot still have no watch; that is in BACKLOG §0 as a shop-side gap, and the answer to it
+is another vendor, not a different reader.
+
+Checked: suite green twice (a card fixture asserts the name, the price and the URL); a full live discovery run
+after the change: 3 suggestions on the previous run stand, 12 products absent from the shop's pages.

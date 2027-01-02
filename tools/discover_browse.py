@@ -23,6 +23,7 @@ The cache is a file, not the database: it is discovery state, it is worthless on
 and it must never be able to break a sweep.
 """
 import argparse
+import html as _html
 import json
 import os
 import re
@@ -210,6 +211,40 @@ def get(url, state):
     return ""
 
 
+_CARD_DETAILS = re.compile(r"""data-details\s*=\s*'(\{.*?\})'""", re.S)
+
+
+def brand_cards(html, site):
+    """The brand page's own product cards: [{title, url, price, sku}], in page order.
+
+    offspring writes each card as a JSON blob on the card element - `data-details='{"item_id":..,
+    "item_name":"Dr. Martens San Mules Savannah Tan Hairy Suede","price":50,"currency":"GBP"}'` - and the
+    anchor beside it holds only a picture, so the link text is empty and eight Dr Martens products were
+    read as unnamed junk (2027-01-02). The card also carries the price, which saves the confirmation
+    read from having to find it. Falls back to the anchor labels when a shop has no cards."""
+    out, seen = [], set()
+    for m in _CARD_DETAILS.finditer(html):
+        try:
+            blob = json.loads(m.group(1))
+        except ValueError:
+            continue
+        title = _html.unescape(blob.get("item_name") or "").strip()
+        href = re.search(r"""href\s*=\s*["']([^"'#]*/view/product/[^"'#]+)["']""",
+                         html[m.end():m.end() + 4000])
+        if not title or not href:
+            continue
+        url = D.urllib.parse.urljoin(site + "/", href.group(1))
+        url = D.urllib.parse.urlunsplit((*D.urllib.parse.urlsplit(url)[:3], "", ""))
+        if url in seen:
+            continue
+        seen.add(url)
+        price = blob.get("price")
+        out.append({"title": re.sub(r"\s+", " ", title), "url": url,
+                    "price": float(price) if isinstance(price, (int, float)) else None,
+                    "sku": str(blob.get("item_id") or "") or None})
+    return out
+
+
 def product_links(html, site, with_text=False):
     """Same-host product links on a brand page, in page order, deduped.
 
@@ -282,7 +317,7 @@ def candidates_for_brand(site, brand, state):
     if hit is not None:
         return hit
     base = BROWSE[state["host"]].format(brand=brand_token(brand))
-    pairs = []
+    pairs = []          # (url, label, card or None)
     seen_urls = set()
     # A brand page shows a window of about 60 products, so one page is a sample of the brand, not its
     # catalogue: page 2 of offspring's ASICS page lists a different sixty (measured 2027-01-02). Read pages
@@ -290,26 +325,33 @@ def candidates_for_brand(site, brand, state):
     for page in range(1, BRAND_PAGES + 1):
         url = base if page == 1 else f"{base}{'&' if '?' in base else '?'}page={page}"
         html = get(url, state)
-        got = [(u, t) for u, t in product_links(html, site, with_text=True) if t] if html else []
+        # (url, label, card): the card blobs first, because they carry the name and the price, then the
+        # anchor labels, then the reader's markdown when the page gave us links but no names at all
+        got = [(c["url"], c["title"], c) for c in brand_cards(html, site)] if html else []
+        if html and not got:
+            got = [(u, t, None) for u, t in product_links(html, site, with_text=True) if t]
         if html and not got and product_links(html, site):
-            md = reader(url, state)
-            got = [(u, t) for u, t in product_links(md, site, with_text=True) if t] if md else []
-        fresh = [(u, t) for u, t in got if u not in seen_urls]
+            md = reader(url, state) or ""
+            cards = brand_cards(md, site)
+            got = ([(c["url"], c["title"], c) for c in cards] if cards
+                   else [(u, t, None) for u, t in product_links(md, site, with_text=True) if t])
+        fresh = [g for g in got if g[0] and g[0] not in seen_urls]
         if not fresh:
             break                       # the last page of the brand, or a page we have already read
-        seen_urls.update(u for u, _ in fresh)
+        seen_urls.update(g[0] for g in fresh)
         pairs.extend(fresh)
         if len(pairs) >= PAGE_CAP:
             break
     cands, seen = [], set()
-    for u, label in pairs[:PAGE_CAP]:
+    for u, label, card in pairs[:PAGE_CAP]:
         name = re.sub(r"\s+", " ", label).strip()
         if u in seen or len(name) < 6 or not re.search(r"[A-Za-z]{3}", name):
             continue
         if re.match(r"(?i)^(view|shop|find out|read more|new in|back in stock)", name):
             continue
         seen.add(u)
-        cands.append({"title": name, "url": u, "price": None, "sku": None})
+        card = card or {}
+        cands.append({"title": name, "url": u, "price": card.get("price"), "sku": card.get("sku")})
     remember(f"brand:{site}:{brand}", cands, state["cache"])
     return cands
 
@@ -362,7 +404,10 @@ def run(con, client_slug, sites, dry=False, threshold=MATCH_THRESHOLD, only_bran
             for brand, group in sorted(by_brand.items()):
                 cands = candidates_for_brand(site, brand, state)
                 if not cands:
-                    print(f"{host}: '{brand}' brand page listed nothing usable, skipped", flush=True)
+                    # a brand page that lists no product at all is the shop saying it stocks none of it:
+                    # offspring's brooks and clarks pages say so outright, which is not a route failure
+                    print(f"{host}: '{brand}' has no products on this shop's brand page, nothing to match",
+                          flush=True)
                     continue
                 print(f"{host}: '{brand}' {len(cands)} product(s) read", flush=True)
                 for p in group:
