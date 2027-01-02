@@ -1889,7 +1889,7 @@ def view_prices(con, u):
         if _price_suspect(cur):
             checks += 1
         if prev and not _price_suspect(prev) and prev["value"] and _fresh(cur["at"], hours=168):
-            if abs(100 * (cur["value"] / prev["value"] - 1)) >= MOVED_PCT:
+            if (_pct_between(cur, prev) or 0) and abs(_pct_between(cur, prev)) >= MOVED_PCT:
                 moved7 += 1
 
     body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
@@ -1913,7 +1913,8 @@ def view_prices(con, u):
             for r in group:
                 reads = hist[r["id"]]
                 if len(reads) > 1 and reads[-2]["value"] and not _price_suspect(reads[-2]):
-                    if abs(100 * (reads[-1]["value"] / reads[-2]["value"] - 1)) >= MOVED_PCT:
+                    if abs(100 * (reads[-1]["value"] / reads[-2]["value"] - 1)) >= MOVED_PCT and \
+                            (reads[-1]["currency"] or "GBP") == (reads[-2]["currency"] or "GBP"):
                         gm += 1
             trs = ""
             for r in sorted(group, key=lambda x: label(x).lower()):
@@ -1921,8 +1922,9 @@ def view_prices(con, u):
                 cur = reads[-1]
                 prev = reads[-2] if len(reads) > 1 else None
                 delta, cls = "—", ""
-                if prev and prev["value"] and not _price_suspect(prev):
-                    pct = 100 * (cur["value"] / prev["value"] - 1)
+                _p = _pct_between(cur, prev) if not _price_suspect(prev) else None
+                if _p is not None:
+                    pct = _p
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
                     # under 1% is a conversion artifact, not a move: show the dash, not a fake +0.2%
                     delta = f'{pct:+.1f}%' if abs(pct) >= MOVED_PCT else "—"
@@ -2271,6 +2273,22 @@ def _flagged_row(row):
     return "check this" in _line_of(row)
 
 
+def _pct_between(cur, prev):
+    """The percentage move, or None when the two readings are in different currencies.
+
+    A watch that moved from a kroner page to the shop's UK page reads 1303 DKK and then £124: comparing the
+    numbers would print -90.5% for a price that did not move (found 2027-01-02 on tower-london).
+    """
+    try:
+        if not prev or not prev["value"] or not cur["value"]:
+            return None
+        if (cur["currency"] or "GBP").upper() != (prev["currency"] or "GBP").upper():
+            return None
+        return 100 * (cur["value"] / prev["value"] - 1)
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
 def _home_note(row):
     """ "", or a plain warning when the page quoted a currency we have no rate for.
 
@@ -2403,7 +2421,7 @@ def view_grid(con, u, notice="", err="", qs=None):
             cur = reads[0]
             prev = reads[1] if len(reads) > 1 else None
             priced_cells += 1
-            if prev and prev["value"] and abs(100 * (cur["value"] / prev["value"] - 1)) >= MOVED_PCT:
+            if prev and prev["value"] and (_pct_between(cur, prev) or 0) and abs(_pct_between(cur, prev)) >= MOVED_PCT:
                 moved_cells += 1
             if _promo_until(cur):
                 promo_cells += 1
@@ -2464,8 +2482,9 @@ def view_grid(con, u, notice="", err="", qs=None):
                 cur = reads[0]
                 prev = reads[1] if len(reads) > 1 else None
                 delta, cls = "", ""
-                if prev and prev["value"]:
-                    pct = 100 * (cur["value"] / prev["value"] - 1)
+                _p = _pct_between(cur, prev)
+                if _p is not None:
+                    pct = _p
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
                     # under 1%: a conversion artifact, so no percentage is printed beside the price
                     delta = (f' <span class="{cls}">{pct:+.1f}%</span>' if abs(pct) >= MOVED_PCT else "")
@@ -2508,7 +2527,8 @@ def view_grid(con, u, notice="", err="", qs=None):
                     continue
                 hn += 1
                 prev = reads[1] if len(reads) > 1 else None
-                if prev and prev["value"] and abs(100 * (reads[0]["value"] / prev["value"] - 1)) >= MOVED_PCT:
+                if prev and prev["value"] and abs(100 * (reads[0]["value"] / prev["value"] - 1)) >= MOVED_PCT and \
+                        (reads[0]["currency"] or "GBP") == (prev["currency"] or "GBP"):
                     hm += 1
             foot += f'<td class="mut">{hn} priced · {hm} moved</td>'
         foot += '<td></td><td></td></tr>'
@@ -2743,7 +2763,9 @@ not a rebuild.</p></div><div class="badges">
                 prev = pxs[r["id"]][1] if len(pxs[r["id"]]) > 1 else None
                 delta = ""
                 if prev and prev["value"]:
-                    delta = f' <span class="mut">({100 * (cur["value"] / prev["value"] - 1):+.1f}%)</span>'
+                    _pp = _pct_between(cur, prev)
+                    delta = (f' <span class="mut">({_pp:+.1f}%)</span>' if _pp is not None
+                             and abs(_pp) >= MOVED_PCT else "")
                 price_html = (f'<p class="kv"><span>Price</span><b>{fmt_price(cur["value"])}</b>{delta}'
                               f'<span class="mut"> · {(cur["at"] or "").replace("T", " ")[:16]}</span></p>')
             price_form = (f'<form method=post action=/watch/price class="inline">'

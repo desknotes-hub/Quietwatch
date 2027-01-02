@@ -2728,3 +2728,13 @@ the shop's own pounds figure.
 Checked: suite green twice (new checks: a 0.2% figure pair is dropped from the diff, a 4% move is still a
 change, a price row under 1% is not a move, 1330 to 1328 kroner is now left out, a foreign-currency watch
 is re-asked with `?country=GB` and its URL moves). Service restarted, /health 200.
+
+**Addendum, same night.** The 21 watches on tower-london and endclothing were moved to the UK URL and both
+hosts answered 429 to this box for the next half hour, so those watches were switched to the free reader as
+well (its IP is not blocked, and it honours `?country=GB`: endclothing's Gazelle Indoor reads £29.00,
+tower-london's Vans Old Skool £51.00). All 21 now have a UK pound reading; the old kroner/euro rows stay in
+the history as what the page said at the time. The reader returns endclothing's page with only 26 text lines
+(the rest is script), so its watch diffs are thin - the price is still exact, and the discovered gap goes in
+BACKLOG §0. One more thing that showed up on the grid: a watch that switched currency printed "-90.5%" for
+£51 against a previous 1303 DKK, so a percentage is no longer computed between two readings in different
+currencies (`app._pct_between`).

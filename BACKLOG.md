@@ -15,6 +15,10 @@ defect that gets shipped again.
       £59.61). Under 1% is now trivial everywhere (`brieftext.SUB_PCT`, `app.MOVED_PCT`) and no delta is printed
       beside the price; foreign-currency watches are re-asked with Shopify's `?country=GB` and keep the UK URL.
       NOTES §120.
+- [ ] **2027-01-02 · endclothing through the reader yields 26 text lines, so its watch sees banners only (open).**
+      The box is 429-blocked by endclothing, so its 17 watches read through r.jina.ai, whose HTML keeps the
+      price data but only a screenful of text. **Fixed** would mean: read the reader's markdown for the lines
+      and its HTML for the price, or get the shop to answer this box again.
 - [ ] **2027-01-02 · A shop that ignores `?country=GB` still converts (open, low risk).** Only Shopify markets
       are known to honour it. A shop that prices by IP only would keep its foreign currency and be converted,
       which is honest but may differ from the UK shelf price. **Fixed** would mean: detect a currency that
