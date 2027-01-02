@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T09:10:01Z",
- "sweeps": 1744,
- "changes": 2237,
+ "generated": "2027-01-02T10:10:01Z",
+ "sweeps": 1750,
+ "changes": 2243,
  "pages": 6,
- "last": "10:10",
+ "last": "11:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "10:10",
-   "text": "77 held back",
+   "at": "11:10",
+   "text": "71 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "10:10",
+   "at": "11:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10414,
- "sent": 3357,
- "armed": "nothing sent since 01:50",
+ "checks": 10450,
+ "sent": 3358,
+ "armed": "nothing sent since 10:20",
  "catch": {
   "src": "Hacker News front page",
-  "at": "01:50",
-  "line": "Show HN: Big Dill \u2013 Pickleball in the browser",
+  "at": "10:20",
+  "line": "Helios (YC F26) Is Hiring a Founding Engineer in Boston",
   "sent": true,
-  "note": "72 lines came and went that hour. one matched the filter."
+  "note": "84 lines came and went that hour. one matched the filter."
  }
 }
