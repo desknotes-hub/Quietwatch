@@ -56,9 +56,15 @@ defect that gets shipped again.
       with the brief's own sentence, the page's lines sit in a closed `<details>`, site chrome is detected from
       the other watches on the same host, a furniture vocabulary covers what appears once, and 155 all-furniture
       events were deleted. NOTES §119.
-- [ ] **2027-01-02 · The changes page still lists 40 watch chips above the feed on a phone (open).**
-      With 47 watches the filter row is most of the first screen. **Fixed** would mean: a picker
-      ("all watches" + a searchable select) instead of one chip per watch.
+- [x] **2027-01-02 · The changes page still lists 40 watch chips above the feed on a phone (fixed the same day).**
+      With 47 watches the filter row was most of the first screen. The row is now one chip per product (a
+      product on three shops filters all three through `?product=`), and the individual watches sit behind one
+      closed "50 single watches" picker. `?product=` is filtered by `client_id` server-side like every other
+      query. NOTES §125.
+- [x] **2027-01-02 · /sources scrolled 50px sideways on a phone (fixed the same day).** A watch card measured
+      425px inside a 390px main, because one unbreakable child (a long keep rule or a sized input) widened the
+      document. The phone block now clips the card, caps its inputs at 100% and wraps the long rules. Measured
+      at 390px: zero overflow on /sources and /events. NOTES §125.
 - [x] **2027-01-01 · Kroner and pounds flipping on one watch (fixed the same day).** Not a currency guess:
       the sweeper kept the fetched page in a module global shared by its eight worker threads, so a reader
       watch (which has no raw HTML of its own) booked whatever page another thread had just fetched - £98 was

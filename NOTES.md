@@ -2832,3 +2832,28 @@ being left to report 1300 "new" lines on their next cron run. Result: 8 re-basel
 the right prices (Gazelle GBP 29, Samba GBP 38, Stan Smith GBP 99, Ultraboost 5 GBP 72, Kayano 14 GBP 93); the
 rest were left for the next run by the host's read allowance, which is the sweeper behaving. Suite green
 twice.
+
+## 125. Watches are grouped by product, and a watch is named by its product and its shop (2027-01-02)
+
+Fifty watches were listed by slug, alphabetically. A watch is (product, shop), so the slug repeats the
+product four ways - `adidas-gazelle-indoo-endclothing-com`, `...-offspring-co-uk`, `...-jdsports-co-uk` - and
+sorting by it separates nothing. The client lists now group instead:
+
+- `/sources`: rows ordered by product name, with a group row per product ("Adidas Gazelle Indoor · 3 shops"),
+  the row named by the shop (`endclothing`, `offspring`, `jdsports`), and the slug kept as the small print
+  because it is what a link and a support question use. Card headers read "Adidas Samba OG · offspring".
+- `/events`: one chip per product, and a product watched on three shops asks for all three at once through a
+  new `?product=<id>` filter (`s.product_id`, so it needs no extra join and is still filtered by `client_id`
+  server-side). The fifty individual watches moved into one closed `<details>` picker, which is also the
+  phone item from BACKLOG §0: the flat chip row was most of the first screen. The "36 sent, 126 held back"
+  clause is now only shown when nothing is filtered, because those counts were never the filtered ones.
+- New helpers `_shop_name` (host to one word), `_short_name` (a product name that fits a chip, cut on a word
+  boundary) and `_watch_label` (product · shop), so the three pages name a watch the same way.
+
+Checked at 390px and 1440px: /events and /sources both report zero horizontal overflow, the product chips
+scroll sideways in one row, and the group rows read as headings inside the table.
+
+One defect found and fixed on the way: `/sources` had been scrolling 50px sideways on a phone since before
+this change (a 425px watch card inside a 390px main, from an unbreakable child - a long keep rule or a sized
+input). The phone block now clips the card, caps its inputs at 100% and lets the long rules wrap. Suite green
+twice.

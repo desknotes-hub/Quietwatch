@@ -1098,6 +1098,9 @@ def view_events(con, u, qs, msg="", err=""):
     cid = cid_of(u)
     show = (qs.get("show", ["all"])[0] or "all").lower()
     src = (qs.get("src", [""])[0] or "").strip()
+    # a product filter is the useful one now: a watch is (product, shop), so "this shoe" is one chip and
+    # not three nearly identical slugs (2027-01-02)
+    product = (qs.get("product", [""])[0] or "").strip()
     q = (qs.get("q", [""])[0] or "").strip()[:120]
     date_from = (qs.get("from", [""])[0] or "").strip()
     date_to = (qs.get("to", [""])[0] or "").strip()
@@ -1121,6 +1124,9 @@ def view_events(con, u, qs, msg="", err=""):
     if src:
         where += " AND s.sid = ?"
         wargs.append(src)
+    if product:
+        where += " AND s.product_id = ?"
+        wargs.append(product)
     if q:
         where += (" AND (e.url LIKE ? OR e.added LIKE ? OR e.removed LIKE ? OR e.held LIKE ? OR e.why LIKE ?"
                   " OR s.sid LIKE ?)")
@@ -1145,19 +1151,38 @@ def view_events(con, u, qs, msg="", err=""):
                            LEFT JOIN products p ON p.id = s.product_id
                            WHERE {where}
                            ORDER BY e.detected_at DESC LIMIT ? OFFSET ?""", wargs + [lim, off]).fetchall()
-    watches = con.execute("SELECT sid FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall() \
-        if cid else []
+    # the chip row is grouped by product, because a product watched on three shops is one thing to pick,
+    # not three slugs that differ in their last twenty characters (2027-01-02)
+    watches = con.execute("""SELECT s.sid, s.url, s.product_id, p.name AS pname FROM sources s
+                             LEFT JOIN products p ON p.id = s.product_id
+                             WHERE s.client_id = ? ORDER BY lower(COALESCE(p.name, s.sid)), s.sid""",
+                          (cid,)).fetchall() if cid else []
+    groups = []
+    for w in watches:
+        key = w["product_id"] or w["sid"]
+        if not groups or groups[-1]["key"] != key:
+            groups.append({"key": key, "name": w["pname"] or w["sid"], "sids": []})
+        if w["pname"]:
+            groups[-1]["name"] = w["pname"]
+        groups[-1]["sids"].append(w["sid"])
+
+    product_name = ""
+    if product and cid:
+        _pn = con.execute("SELECT name FROM products WHERE id = ? AND client_id = ?",
+                          (product, cid)).fetchone()
+        product_name = _pn["name"] if _pn else ""
 
     def url_for(**over):
-        keep = {"show": show, "src": src, "q": q, "from": date_from, "to": date_to, "page": ""}
+        keep = {"show": show, "src": src, "product": product, "q": q, "from": date_from,
+                "to": date_to, "page": ""}
         keep.update(over)
         parts = [f"{k}={urllib.parse.quote(str(v))}" for k, v in keep.items() if v]
         return "/events" + ("?" + "&".join(parts) if parts else "")
 
     body = f"""<section class="hero"><div><p class="eyebrow">changes</p>
 <h1>What changed</h1>
-<p class="sub">{total} record{'s' if total != 1 else ''}{f" matching “{esc(q)}”" if q else ""}{f" in {esc(src)}" if src else ""}
- · {counts['sent']} sent, {counts['held']} held back.</p></div>
+<p class="sub">{total} record{'s' if total != 1 else ''}{f" matching “{esc(q)}”" if q else ""}{f" in {esc(src)}" if src else ""}{f" in {esc(product_name)}" if product and product_name else ""}
+{"" if (q or src or product or show != "all") else f" · {counts['sent']} sent, {counts['held']} held back"}.</p></div>
 <div class="badges"><span class="pill">{'filtered' if (q or src or show != 'all') else 'everything'}</span></div></section>"""
 
     body += '<div class="split"><div class="col-main">'
@@ -1190,12 +1215,29 @@ def view_events(con, u, qs, msg="", err=""):
                          f'{" aria-current=true" if show == k else ""}>{kind_chip.get(k, k)}'
                          f'<b>{counts[k]}</b></a>')
     body += '<div class="chips">' + "".join(chips)
-    if len(watches) > 1:
+    if len(groups) > 1:
         body += '<span class="chipgap"></span>'
-        body += f'<a class="chip"{"" if src else " aria-current=true"} href="{url_for(src="", page="")}">all watches</a>'
-        for w in watches:
-            on = ' aria-current=true' if src == w["sid"] else ""
-            body += f'<a class="chip"{on} href="{url_for(src=w["sid"], page="")}">{esc(w["sid"])}</a>'
+        body += (f'<a class="chip"{"" if (src or product) else " aria-current=true"} '
+                 f'href="{url_for(src="", product="", page="")}">all watches</a>')
+        for g in groups:
+            # one chip per product; a product on several shops asks for all of them at once. A product on
+            # one shop keeps the exact watch, so the link stays a single source.
+            if len(g["sids"]) == 1:
+                href, on = url_for(src=g["sids"][0], product="", page=""), src == g["sids"][0]
+            else:
+                href, on = url_for(product=str(g["key"]), src="", page=""), product == str(g["key"])
+            shops = len(g["sids"])
+            body += (f'<a class="chip"{" aria-current=true" if on else ""} href="{href}">'
+                     f'{esc(_short_name(g["name"]))}'
+                     + (f'<b>{shops}</b>' if shops > 1 else '') + '</a>')
+        if len(watches) > 1:
+            # the individual watches live behind one control instead of filling the row: on a phone that row
+            # was most of the first screen (BACKLOG §0)
+            body += (f'<details class="watchpick"><summary>{len(watches)} single watches</summary>'
+                     '<p class="picklist">' + "".join(
+                         f'<a class="chip"{" aria-current=true" if src == w["sid"] else ""}" '
+                         f'href="{url_for(src=w["sid"], product="", page="")}">'
+                         f'{esc(_watch_label(w))}</a>' for w in watches) + '</p></details>')
     body += "</div>"
 
     if cid:
@@ -2044,6 +2086,33 @@ def parse_product_csv(text):
     return out, ""
 
 
+def _shop_name(url):
+    """'www.offspring.co.uk' -> 'offspring'; 'www.jdsports.co.uk' -> 'jdsports'. The chip says the shop,
+    not the whole host: the point is telling three chips apart at a glance (2027-01-02)."""
+    host = _host(url)
+    if not host:
+        return "other"
+    parts = host.split(".")
+    keep = parts[-2] if len(parts) > 2 and parts[-2] not in ("co", "com", "org", "net") else parts[0]
+    return keep or host
+
+
+def _short_name(name, width=26):
+    """A product name that fits a chip, cut on a word boundary so it still reads."""
+    name = re.sub(r"\s+", " ", (name or "").strip())
+    if len(name) <= width:
+        return name
+    cut = name[:width].rsplit(" ", 1)[0] or name[:width]
+    return cut.rstrip(",·- ") + "…"
+
+
+def _watch_label(row):
+    """A watch as a person reads it: the product, then the shop. The slug is a URL detail, not a name."""
+    name = (row["pname"] if "pname" in row.keys() else "") or ""
+    shop = _shop_name(row["url"] if "url" in row.keys() else "")
+    return f"{_short_name(name, 30)} · {shop}" if name else f'{row["sid"]} · {shop}'
+
+
 def _host(url):
     try:
         return re.sub(r"^www\.", "", (urllib.parse.urlsplit(url).hostname or "").lower())
@@ -2682,7 +2751,12 @@ def view_grid(con, u, notice="", err="", qs=None):
 
 def view_sources(con, u, notice="", err="", suggest=None):
     cid = cid_of(u)
-    rows = con.execute("SELECT * FROM sources WHERE client_id = ? ORDER BY sid", (cid,)).fetchall()
+    # ordered by product, then shop: the list is read to answer "is this shoe covered?", and by slug it
+    # answered "what starts with a" (2027-01-02)
+    rows = con.execute("""SELECT s.*, p.name AS pname FROM sources s
+                          LEFT JOIN products p ON p.id = s.product_id
+                          WHERE s.client_id = ?
+                          ORDER BY lower(COALESCE(p.name, s.sid)), s.sid""", (cid,)).fetchall()
     states = {r["id"]: watch_state(r) for r in rows}
     # the newest two readings per watch: the price and what it was before, for the delta
     pxs = {}
@@ -2717,17 +2791,24 @@ not a rebuild.</p></div><div class="badges">
                  f'<p class="chips">{chips}</p>')
 
     if rows:
-        summary = ""
+        summary, seen_p = "", None
         for r in rows:
             st = states[r["id"]]
             word = {"ok": "ok", "paused": "paused", "blocked": "blocked"}.get(st, st)
             mark = ('<span class="pill held">' + word + '</span>' if st != "ok"
                     else '<span class="pill sent">ok</span>')
-            summary += (f'<tr><td><a href="#w-{esc(r["sid"])}"><b>{esc(r["sid"])}</b></a></td>'
+            pkey = r["product_id"] or r["sid"]
+            if pkey != seen_p:
+                seen_p = pkey
+                n_in = sum(1 for x in rows if (x["product_id"] or x["sid"]) == pkey)
+                summary += (f'<tr class="grouprow"><td colspan="4"><b>{esc(r["pname"] or "not linked to a product")}</b>'
+                            f'<span class="mut"> · {n_in} shop{"" if n_in == 1 else "s"}</span></td></tr>')
+            summary += (f'<tr><td><a href="#w-{esc(r["sid"])}">{esc(_shop_name(r["url"]))}</a>'
+                        f'<br><span class="mut">{esc(r["sid"])}</span></td>'
                         f'<td>{r["interval_min"]}m</td>'
                         f'<td>{esc((r["last_sweep"] or "never").replace("T", " ")[:16])}</td>'
                         f'<td>{mark}</td></tr>')
-        body += ('<table class="summary"><thead><tr><th>Watch</th><th>Every</th><th>Last swept</th>'
+        body += ('<table class="summary"><thead><tr><th>Shop</th><th>Every</th><th>Last swept</th>'
                  '<th>State</th></tr></thead><tbody>' + summary + "</tbody></table>")
 
     def cards(items):
@@ -2791,8 +2872,10 @@ not a rebuild.</p></div><div class="badges">
                 read_html += (f'<p class="hintline"><a href="/snapshot?first='
                               f'{urllib.parse.quote(r["sid"])}">the page as it was when we started</a>'
                               f'</p>')
+            _card_title = (f'{esc(r["pname"])} · {esc(_shop_name(r["url"]))}' if r["pname"]
+                           else esc(r["sid"]))
             out += f"""<div class="card watch" id="w-{esc(r["sid"])}">
-<header><h2>{esc(r["sid"])}</h2><span class="tag">{st if st != "ok" else "live"}</span>
+<header><h2>{_card_title}</h2><span class="tag">{st if st != "ok" else "live"}</span>
 <span class="tag">{r["interval_min"]} min</span></header>
 <p class="url">{(f'<a href="{esc(safe_href(r["url"]))}" rel="noopener">{esc(r["url"])}</a>'
                         if safe_href(r["url"]) else esc(r["url"]))}</p>

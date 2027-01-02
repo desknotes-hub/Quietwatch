@@ -804,3 +804,27 @@ td form.inline input[name=product]{width:14rem;max-width:100%}
 ul.brieflist li .what{display:block;font-size:.92rem;color:var(--ink);margin:.15rem 0 .1rem}
 ul.brieflist li .what.price{color:#8fd4a6}
 ul.brieflist li .what.gone{color:var(--ember-soft)}
+
+/* a list grouped by product: the group row is a heading inside the table, not another product */
+tr.grouprow td{background:var(--panel-2);border-top:1px solid var(--hair);font-size:.9rem}
+tr.grouprow .mut{font-weight:400}
+/* the individual watches, folded away: on a phone the flat chip row was most of the first screen */
+details.watchpick{display:inline-block;margin:.1rem 0}
+details.watchpick>summary{cursor:pointer;list-style:none;font-size:.85rem;color:var(--muted);
+  border:1px dashed var(--hair);border-radius:999px;padding:.15rem .6rem}
+details.watchpick>summary::-webkit-details-marker{display:none}
+details.watchpick>summary::before{content:"+ "}
+details.watchpick[open]>summary::before{content:"− "}
+details.watchpick .picklist{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0 .2rem}
+@media (max-width:44rem){
+  details.watchpick{display:block}
+  tr.grouprow td{font-size:.85rem}
+}
+
+/* a watch card had a 425px box inside a 390px phone: one unbreakable child (a long keep rule, a sized
+   input) widened the whole document, and /sources scrolled sideways by 50px (found 2027-01-02) */
+@media (max-width:44rem){
+  .card.watch,.card.req{overflow:hidden}
+  .card.watch input,.card.watch textarea{max-width:100%;box-sizing:border-box}
+  .card.watch code,.card.watch .kv,.card.watch header h2{overflow-wrap:anywhere;min-width:0}
+}
