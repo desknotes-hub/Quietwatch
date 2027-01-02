@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T12:10:01Z",
- "sweeps": 1762,
- "changes": 2256,
+ "generated": "2027-01-02T13:10:01Z",
+ "sweeps": 1768,
+ "changes": 2262,
  "pages": 6,
- "last": "13:10",
+ "last": "14:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "13:10",
-   "text": "84 held back",
+   "at": "14:10",
+   "text": "71 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "13:10",
+   "at": "14:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10522,
- "sent": 3373,
- "armed": "nothing sent since 11:50",
+ "checks": 10558,
+ "sent": 3374,
+ "armed": "nothing sent since 14:00",
  "catch": {
   "src": "Hacker News front page",
-  "at": "11:50",
-  "line": "Helios (YC F26) Is Hiring a Founding Engineer in Boston",
+  "at": "14:00",
+  "line": "Show HN: Japanese Bug Fights but it&#x27;s just a signed distance field",
   "sent": true,
-  "note": "80 lines came and went that hour. one matched the filter."
+  "note": "78 lines came and went that hour. one matched the filter."
  }
 }
