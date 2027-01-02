@@ -1889,7 +1889,7 @@ def view_prices(con, u):
         if _price_suspect(cur):
             checks += 1
         if prev and not _price_suspect(prev) and prev["value"] and _fresh(cur["at"], hours=168):
-            if abs(100 * (cur["value"] / prev["value"] - 1)) >= 0.5:
+            if abs(100 * (cur["value"] / prev["value"] - 1)) >= MOVED_PCT:
                 moved7 += 1
 
     body = (f'<section class="hero"><div><p class="eyebrow">prices</p><h1>What it costs today</h1>'
@@ -1913,7 +1913,7 @@ def view_prices(con, u):
             for r in group:
                 reads = hist[r["id"]]
                 if len(reads) > 1 and reads[-2]["value"] and not _price_suspect(reads[-2]):
-                    if abs(100 * (reads[-1]["value"] / reads[-2]["value"] - 1)) >= 0.5:
+                    if abs(100 * (reads[-1]["value"] / reads[-2]["value"] - 1)) >= MOVED_PCT:
                         gm += 1
             trs = ""
             for r in sorted(group, key=lambda x: label(x).lower()):
@@ -1924,7 +1924,8 @@ def view_prices(con, u):
                 if prev and prev["value"] and not _price_suspect(prev):
                     pct = 100 * (cur["value"] / prev["value"] - 1)
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
-                    delta = f'{pct:+.1f}%'
+                    # under 1% is a conversion artifact, not a move: show the dash, not a fake +0.2%
+                    delta = f'{pct:+.1f}%' if abs(pct) >= MOVED_PCT else "—"
                 flag = ' <span class="tag">check</span>' if _price_suspect(cur) else ""
                 trs += (f'<tr><td><a href="/price?sid={urllib.parse.quote(r["sid"])}"><b>{esc(label(r))}</b></a>'
                         f'{flag}<br><span class="mut">{esc(r["sid"])}</span></td>'
@@ -2163,7 +2164,7 @@ def grid_movers(con, products, watches, days=7, limit=4):
         if not was or not cur or sid_w not in watch_of:
             continue
         pct = 100 * (cur / was - 1)
-        if abs(pct) < 0.5:
+        if abs(pct) < MOVED_PCT:
             continue
         w = watch_of[sid_w]
         out.append({"pct": pct, "cur": cur, "was": was, "sid": w["sid"], "currency": cur_of.get(sid_w),
@@ -2174,6 +2175,9 @@ def grid_movers(con, products, watches, days=7, limit=4):
 
 PER_PAGE = 60             # products on one page of the grid
 LINKS_PER_PAGE = 25       # unlinked watches listed at a time
+# what counts as "moved" on the grid and in the movers list: a figure under 1% away from the one before it
+# is a conversion artifact, not a price change (Jonas, 2027-01-02; brieftext.SUB_PCT, NOTES §120)
+MOVED_PCT = 1.0
 PRODUCTS_PER_PAGE = 40    # rows of the client's own product list
 SUGGEST_SHOWN = 20        # suggestions rendered at once; the rest wait behind a decision
 
@@ -2399,7 +2403,7 @@ def view_grid(con, u, notice="", err="", qs=None):
             cur = reads[0]
             prev = reads[1] if len(reads) > 1 else None
             priced_cells += 1
-            if prev and prev["value"] and abs(100 * (cur["value"] / prev["value"] - 1)) >= 0.5:
+            if prev and prev["value"] and abs(100 * (cur["value"] / prev["value"] - 1)) >= MOVED_PCT:
                 moved_cells += 1
             if _promo_until(cur):
                 promo_cells += 1
@@ -2463,7 +2467,8 @@ def view_grid(con, u, notice="", err="", qs=None):
                 if prev and prev["value"]:
                     pct = 100 * (cur["value"] / prev["value"] - 1)
                     cls = "up" if pct > 0 else "down" if pct < 0 else ""
-                    delta = f' <span class="{cls}">{pct:+.1f}%</span>'
+                    # under 1%: a conversion artifact, so no percentage is printed beside the price
+                    delta = (f' <span class="{cls}">{pct:+.1f}%</span>' if abs(pct) >= MOVED_PCT else "")
                 moved = ' <span class="tag">moved</span>' if _fresh(cur["at"]) else ""
                 if _flagged_row(cur):
                     tds += (f'<td class="mut"><a href="/price?sid={urllib.parse.quote(w["sid"])}" '
@@ -2503,7 +2508,7 @@ def view_grid(con, u, notice="", err="", qs=None):
                     continue
                 hn += 1
                 prev = reads[1] if len(reads) > 1 else None
-                if prev and prev["value"] and abs(100 * (reads[0]["value"] / prev["value"] - 1)) >= 0.5:
+                if prev and prev["value"] and abs(100 * (reads[0]["value"] / prev["value"] - 1)) >= MOVED_PCT:
                     hm += 1
             foot += f'<td class="mut">{hn} priced · {hm} moved</td>'
         foot += '<td></td><td></td></tr>'

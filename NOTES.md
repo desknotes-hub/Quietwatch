@@ -2695,3 +2695,36 @@ the feed card carries the sentence and a `<details>` fold; site chrome is detect
 on the host). /events screenshotted at 1440 and 390 as shoe-demo: 0 overflow, and the top cards now read
 "New Balance 9060 · availability · no longer on the page: 7.5 LOW STOCK!", "Dr Martens 1460 Smooth · now
 £145.19, was £144.97 (+0.2%)". Service restarted, /health 200.
+
+## 120. Sub-1% "moves" are conversion noise, and a shop's UK price is a different number from its kroner one (2027-01-02)
+
+Jonas: "can we do something about the sub 1% changes? they are likely an artifact of our price conversion ...
+Is it possible to get uk prices instead of dk prices?"
+
+**Why the small moves were not real.** A shop that quotes kroner goes through `fx.to_home`, and the rate is a
+daily cached average, so the same shop price lands a few pence away from the last reading each day
+(£145.19 for £144.97, +0.2%). Nothing in the shop changed. `brieftext.SUB_PCT = 0.01` is now the one
+definition: `one_unit_apart` also pairs two lines whose identical-skeleton figures are under 1% apart (the
+whole figure compared, so "£145.19"/"£144.97" and "1.364,00 kr"/"1.366,00 kr" are both caught), and
+`trivial_move` calls a move under 1% trivial. So the sweeper drops the pair before it becomes an event at
+all; the brief's second gate skips the rows already recorded; the grid's "moved" count and its movers list
+use `MOVED_PCT = 1.0`, and a sub-1% delta is no longer printed beside the price at all (it was "+0.2%" on
+six tower-london cells). The reading stays in `prices`: it is still what the page said.
+
+**And yes, the UK price is available.** tower-london is Shopify with per-market pricing: this box is in
+Denmark, so it is served `"priceCurrency":"DKK"`, the free reader (a US address) is served USD, and the UK
+price is a third number. Measured on Vans Old Skool Black: 535 DKK = £59.61 and $75 = £59.00, against the
+page's own UK price of **£51.00**. So converting was not just noisy, it was 17% too high for a UK shop -
+Jonas was right to ask. `?country=GB` is Shopify's market selector and returns the shop's UK price for both
+tower-london and endclothing (Gazelle Indoor: £29.00 with `?country=GB`, against €33 converted to £27.49).
+
+The sweeper now asks for it: when a page quotes a currency other than GBP and the URL has no country
+parameter, it re-reads the same URL with `?country=GB`; if that page quotes GBP, the watch keeps the UK URL
+for good, is re-baselined on it (no fake "the page changed") and its events carry the new URL. One extra
+read, once per watch; a shop that ignores the parameter answers as before and nothing changes. The 21
+watches on those two hosts were switched to the UK URL in the same session, so the next read of each gets
+the shop's own pounds figure.
+
+Checked: suite green twice (new checks: a 0.2% figure pair is dropped from the diff, a 4% move is still a
+change, a price row under 1% is not a move, 1330 to 1328 kroner is now left out, a foreign-currency watch
+is re-asked with `?country=GB` and its URL moves). Service restarted, /health 200.

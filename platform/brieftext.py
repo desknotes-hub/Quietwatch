@@ -202,6 +202,11 @@ def _short_date(iso):
 
 
 _DIGITS = re.compile(r"\d+")
+# a figure that moved by less than this share of itself is a conversion artifact, not a price change.
+# Jonas, 2027-01-02: "can we do something about the sub 1% changes? they are likely an artifact of our price
+# conversion." A shop quoting kroner goes through a daily rate, and a page that re-prices in its own currency
+# lands 0.2% away from the last reading while the shop has not changed its price at all.
+SUB_PCT = 0.01
 
 
 def one_unit_apart(a, b):
@@ -222,15 +227,24 @@ def one_unit_apart(a, b):
         return False
     if not any(x != y for x, y in zip(left, right)):
         return False
+    close = True
     for x, y in zip(left, right):
         d = abs(x - y)
         if d == 0:
             continue
-        if d > 2:
-            return False
-        if d > 1 and d / max(x, y, 1) > 0.005:
-            return False
-    return True
+        if d > 2 or (d > 1 and d / max(x, y, 1) > 0.005):
+            close = False
+            break
+    if close:
+        return True
+    # not one unit, but the same line with its figure moved by under 1% of itself: "£145.19" for "£144.97",
+    # "1.364,00 kr" for "1.366,00 kr". Compare the whole figure (every digit run joined) rather than each run,
+    # because the pence move and the pound move are one number (NOTES §120).
+    whole_a = int("".join(_DIGITS.findall(a)) or 0)
+    whole_b = int("".join(_DIGITS.findall(b)) or 0)
+    if whole_a and whole_b and abs(whole_a - whole_b) / max(whole_a, whole_b) < SUB_PCT:
+        return True
+    return False
 
 
 def drop_noise(added, removed):
@@ -257,6 +271,8 @@ def trivial_move(now_value, was_value):
         a, b = float(now_value), float(was_value)
     except (TypeError, ValueError):
         return False
+    if b and abs(a - b) / max(abs(a), abs(b), 1e-9) < SUB_PCT:
+        return True                    # under 1%: a conversion artifact, not a price (NOTES §120)
     return abs(a - b) <= 1.0 + 1e-9
 
 

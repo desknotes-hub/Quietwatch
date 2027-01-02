@@ -1082,11 +1082,38 @@ def sweep_one(con, r, dry=False):
     kind = (r["kind"] if "kind" in r.keys() else "html") or "html"
     try:
         lines, link_map, new_etag, switched = read_source(r, kind)
+        page_url = r["url"]
+        uk_switch = False
         if switched:
             if not dry:
                 con.execute("UPDATE sources SET kind = ? WHERE id = ?", (switched, r["id"]))
                 con.commit()
             log(f'{sid}: switched to {switched} for good')
+        # A shop prices per market: tower-london answers this box in kroner and a US address in dollars, and
+        # its UK price is a different number (Vans Old Skool: £51 here, 535 kr converted to £59.61 there).
+        # The client is a UK shop, so ask for the UK price: Shopify markets answer to ?country=GB. One extra
+        # read, once per watch, and if the shop ignores the parameter nothing changes (NOTES §120).
+        if not switched and kind != "feed" and "country=" not in (r["url"] or "").lower():
+            _raw0 = LAST_PAGE.get("raw")
+            _cur0 = (currency_of(_raw0) if _raw0 else None) or ""
+            if _cur0.upper() not in ("", "GBP"):
+                _uk_url = r["url"] + ("&" if "?" in r["url"] else "?") + "country=GB"
+                try:
+                    _ukrow = {k: r[k] for k in r.keys()}
+                    _ukrow["url"] = _uk_url
+                    _ukrow["etag"] = None
+                    _l2, _k2, _e2, _s2 = read_source(_ukrow, kind)
+                    _cur2 = ((currency_of(LAST_PAGE.get("raw")) if LAST_PAGE.get("raw") else None) or "").upper()
+                except Exception as _e:
+                    log(f'{sid}: could not ask for the UK price ({_e})')
+                    _l2, _cur2 = None, ""
+                if _l2 and _cur2 == "GBP":
+                    lines, link_map, new_etag, page_url, uk_switch = _l2, _k2, _e2, _uk_url, True
+                    log(f'{sid}: the page quoted {_cur0.upper()}; the UK price is at {_uk_url}, so that is the '
+                        f'watch URL from now on')
+                    if not dry:
+                        con.execute("UPDATE sources SET url = ? WHERE id = ?", (_uk_url, r["id"]))
+                        con.commit()
         if lines is None:                                  # 304: the page said nothing changed
             if not dry:
                 con.execute("UPDATE sources SET last_sweep = ?, last_attempt = ?, error_kind = NULL, "
@@ -1112,6 +1139,11 @@ def sweep_one(con, r, dry=False):
             prev_lines = json.loads(r["last_lines"])
         except Exception:
             prev_lines = []
+    if uk_switch:
+        # the lines are the UK page's now, so comparing them with the kroner page's would be one huge fake
+        # "the page changed" in the client's feed
+        log(f'{sid}: re-baselining on the UK page')
+        prev_lines = []
     if (prev_lines and (r["kind"] if "kind" in r.keys() else "") == "reader"
             and prev_lines[0].startswith("Title: ") and lines and not lines[0].startswith("Title: ")):
         # a reader watch used to be diffed on the reader's markdown; it now gets the page's own HTML,
@@ -1224,7 +1256,7 @@ def sweep_one(con, r, dry=False):
 
     _cur = con.execute("""INSERT INTO events (client_id, source_id, detected_at, url, added, removed, held, sent,
                    why, links, flags) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), r["url"],
+                (r["client_id"], r["id"], now().isoformat(timespec="seconds"), page_url,
                  json.dumps(added[:60]), json.dumps(removed[:60]), json.dumps(held[:60]),
                  1 if sent_now else 0, why, json.dumps(links_for(added, link_map)),
                  json.dumps(tags_for(added + held))))

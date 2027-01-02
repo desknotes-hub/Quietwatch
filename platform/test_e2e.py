@@ -840,8 +840,10 @@ _bt = _ilu.module_from_spec(_btspec)
 _btspec.loader.exec_module(_bt)
 check("the one-unit rule keeps a real move: 15 pounds to 12 is a change",
       _bt.trivial_move(628, 629) and _bt.trivial_move(1330, 1329)
-      and not _bt.trivial_move(15, 12) and not _bt.trivial_move(1330, 1328)
-      and not _bt.trivial_move(499, 57.99), "trivial_move disagrees")
+      and not _bt.trivial_move(15, 12) and not _bt.trivial_move(499, 57.99),
+      "trivial_move disagrees")
+check("and 1330 to 1328 kroner is under 1%, so it is left out as an artifact too (2027-01-02)",
+      _bt.trivial_move(1330, 1328), "")
 con.execute("DELETE FROM events WHERE why='e2e brief noise fixture'")
 con.execute("DELETE FROM prices WHERE source_id=?", (_bn,))
 con.execute("DELETE FROM sources WHERE id=?", (_bn,))
@@ -2169,6 +2171,43 @@ con.execute("DELETE FROM sources WHERE id = ?", (_cwsid,))
 con.execute("DELETE FROM sources WHERE sid LIKE 'chrome-probe-%'")
 con.commit()
 _bt_ch._CHROME_CACHE.clear()
+
+# ---- a sub-1% "move" is a conversion artifact, and a shop's UK price is asked for (Jonas, 2027-01-02)
+_a, _r, _n = _bt.drop_noise(["\u00a3145.19"], ["\u00a3144.97"])
+check("a figure that moved by 0.2% is dropped from the diff, not reported as a change",
+      not _a and not _r and _n == 1, (_a, _r, _n))
+_a2, _r2, _n2 = _bt.drop_noise(["\u00a396.00"], ["\u00a3100.00"])
+check("a 4% move is still a change", _a2 and _r2 and _n2 == 0, (_a2, _r2, _n2))
+check("and a price row that moved by under 1% is not a price change either",
+      _bt.trivial_move(145.19, 144.97) and not _bt.trivial_move(100.0, 96.0), "")
+_orig_read, _orig_cur = _sw.read_source, _sw.currency_of
+_uksid = con.execute("INSERT INTO sources (client_id, sid, url, interval_min, keep_rule, drop_rule, created) "
+                     "VALUES (?, 'uk-price-probe', 'https://dk.test/p', 60, '', '', "
+                     "'2027-01-02T00:00:00+00:00')", (_ph,)).lastrowid
+con.commit()
+_uksrow = con.execute("SELECT s.*, c.slug AS client_slug, c.timezone, c.quiet_from, c.quiet_to, c.max_alerts "
+                      "FROM sources s JOIN clients c ON c.id = s.client_id WHERE s.id = ?", (_uksid,)).fetchone()
+
+
+def _uk_read(row, kind):
+    if "country=GB" not in row["url"]:
+        _sw.LAST_PAGE["raw"] = b"page quoted in kroner"
+        return (["Boot", "535,00 kr"], {}, None, None)
+    _sw.LAST_PAGE["raw"] = b"page quoted in pounds"
+    return (["Boot", "\u00a351.00"], {}, None, None)
+
+
+_sw.read_source = _uk_read
+_sw.currency_of = lambda raw: (b"kroner" in (raw or b"")) and "DKK" or "GBP"
+_uout = _sw.sweep_one(con, _uksrow, dry=False)
+_ukurl = con.execute("SELECT url FROM sources WHERE id=?", (_uksid,)).fetchone()["url"]
+check("a watch whose page quotes another currency is re-asked for the UK price and moves to that URL",
+      "country=GB" in _ukurl, _ukurl)
+_sw.read_source, _sw.currency_of = _orig_read, _orig_cur
+con.execute("DELETE FROM prices WHERE source_id=?", (_uksid,))
+con.execute("DELETE FROM events WHERE source_id=?", (_uksid,))
+con.execute("DELETE FROM sources WHERE id=?", (_uksid,))
+con.commit()
 
 # ---- the shop's own buttons are not a change, and a kroner line is quoted in pounds (2027-01-01)
 check("a shop's own furniture is recognised, a product line is not",

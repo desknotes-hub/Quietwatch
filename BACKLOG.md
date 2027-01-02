@@ -9,6 +9,16 @@ Anything found while walking the site that was not fixed in the same pass goes h
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.
 
+- [x] **2027-01-02 · Sub-1% price "moves" and kroner-converted prices (fixed the same day).** A shop quoting
+      kroner was converted through a daily rate, so the same price landed 0.2% away and read as a move; and
+      the shop's UK price is a different number from its kroner one (Vans Old Skool: £51 UK against 535 DKK =
+      £59.61). Under 1% is now trivial everywhere (`brieftext.SUB_PCT`, `app.MOVED_PCT`) and no delta is printed
+      beside the price; foreign-currency watches are re-asked with Shopify's `?country=GB` and keep the UK URL.
+      NOTES §120.
+- [ ] **2027-01-02 · A shop that ignores `?country=GB` still converts (open, low risk).** Only Shopify markets
+      are known to honour it. A shop that prices by IP only would keep its foreign currency and be converted,
+      which is honest but may differ from the UK shelf price. **Fixed** would mean: detect a currency that
+      ignores the parameter and say so on the watch, rather than silently converting.
 - [x] **2027-01-02 · The changes page was raw diff lines, and the shop's own buttons were "changes" (fixed the same day).**
       A card opened with `added[:4]` ("Store Locator My Account @OffspringHQ / Currency" on twelve offspring
       watches), and the empty keep rule queued that furniture to go out after quiet hours. Now: the card leads
