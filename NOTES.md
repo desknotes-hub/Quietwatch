@@ -2857,3 +2857,40 @@ One defect found and fixed on the way: `/sources` had been scrolling 50px sidewa
 this change (a 425px watch card inside a 390px main, from an unbreakable child - a long keep rule or a sized
 input). The phone block now clips the card, caps its inputs at 100% and lets the long rules wrap. Suite green
 twice.
+
+## 126. A price on a page nobody can buy from, and a fifth vendor that answers (2027-01-02)
+
+**Out of stock is now read from the page, not inferred.** The Adidas Gazelle Indoor on endclothing ran out in
+every size and its own product data still published 29.00, so the watch filed that as a price: 1381 lines,
+thirty-nine "Out of stock" markers, no buy button, and a clean-looking GBP reading. `tagging.availability()`
+answers out / in / unanswered from the page's own vocabulary, and a reading on an out-of-stock page carries
+"(check this: out of stock on this page in every size, so this is not a price anybody can pay today)". That
+one string is enough for everything downstream, because it is the same path a clearance floor already takes:
+the grid cell is muted, the percentage is a dash, Lowest and Spread leave it out, and the reading stays in
+the history because the page really did say 29.00.
+
+Three attempts got it right, and the first two are the lesson:
+
+- The page contradicts itself. endclothing's JSON-LD holds eighteen variant offers saying OutOfStock and one
+  aggregate offer saying InStock, plus eighteen "available": false and five true. Counting the first
+  availability entry found said "in".
+- Voting alone then branded ten readings out of stock. Six were right (endclothing, verified: no buy button,
+  forty-one out-of-stock markers). Four were wrong: tower-london's Vans Old Skool, Dr Martens 1460 and Clarks
+  Wallabee publish a hundred variant flags each (14 of 99 available) and a working "Add to bag" button on a
+  page we can buy from for GBP 51, GBP 124 and GBP 60.
+- The rule that holds puts the buy control first, because that is the shopper's own test, then the votes for
+  a page with no control, then the size list, then the visible words. A close split with no control is left
+  unanswered rather than guessed. The four wrong labels were stripped from the readings once the rule changed
+  (the row keeps its figure, the doubt goes away).
+
+**A fifth vendor: office.co.uk.** It is the same shop software as offspring and answers the reader the same
+way: a brand page with sixty named and priced products and product pages with a structured GBP price. Sixteen
+watches were discovered, page-verified and accepted, and eight had a price within minutes, including a Dr
+Martens 1460 Smooth at GBP 170 - a product that had no watch on any site until today. The other rivals in
+`demo_shoes.RIVALS` were probed the same day with the same recipe and none answered: schuh, size, footasylum,
+sportsdirect and thehipstore return 403 or 14-17 lines of nothing through the reader, footasylum answers 200
+with no structured price, mandmdirect gives 621 lines and no product link our patterns recognise. That is
+recorded in `BROWSE` next to the two that do work, so the next person does not re-probe them.
+
+Checked: suite green twice (six availability checks, including the buy-button precedence and the JS-string
+false positive); the sweep of 66 watches wrote no false alarm; /health 200.

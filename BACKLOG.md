@@ -113,6 +113,17 @@ defect that gets shipped again.
       lists about 60 products and the route takes the first page only. **Fixed** would mean: follow the brand
       page's own pagination (offspring: `?page=2`, and the same for the other hosts once proved) up to a cap,
       with the same gap and cache, and a per-brand count in the log so a short read is visible. NOTES §115.
+- [x] **2026-12-30 · A clearance price on two tiny sizes is read as if it were the product's price (fixed 2027-01-02).**
+      Half of it, anyway: the reading is still the page's figure, but a page that says the product cannot be
+      bought is now read as such (`tagging.availability`) and the reading says so, which keeps it out of
+      Lowest, Spread and "moved" while leaving it in the history. What is still open is the *clearance* half:
+      reading "one or two sizes left" out of a page that prices sizes apart. NOTES §126.
+- [ ] **2027-01-02 · office.co.uk is the fifth vendor; the rest of RIVALS still does not answer (open).**
+      schuh, size, footasylum, sportsdirect, thehipstore and mandmdirect were probed with the same recipe
+      (brand page or search through the reader, then a product page for a structured price) and none gave a
+      named, priced catalogue. **Fixed** would mean: a route for one of them (a sitemap + JSON-LD, or the
+      render path for the ones that answer 200 with an empty document), which is what would cover the products
+      still without a watch anywhere.
 - [ ] **2026-12-30 · A clearance price on two tiny sizes is read as if it were the product's price (open).**
       Jonas explained the Adidas Gazelle Indoor at €33 on endclothing: it only comes in sizes 3 and 3.5, so the
       shop is clearing the rest of the stock. The reading is correct and the grid then shows a 244% spread

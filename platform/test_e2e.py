@@ -734,7 +734,13 @@ check("and a page with a real buy button and one live variant is in stock",
 check("a shop's JavaScript string table is not a buy button (endclothing: 'add to cart' in a strings map)",
       _tg.availability('<script>{"availability":"http://schema.org/InStock"}</script>'
                        '<script>{"availability":"http://schema.org/OutOfStock"}</script>'
-                       '<script>{addtocart: "add to cart"}</script>') == "out", "")
+                       '<script>{addtocart: "add to cart"}</script>') != "in", "")
+check("a buy button beats a page full of sold-out variant flags (tower-london: 14 of 99 available)",
+      _tg.availability('<button type=submit>Add to bag</button>'
+                       + '<script>{"available":false}</script>' * 6
+                       + '<script>{"available":true}</script>') == "in", "")
+check("and a close split with no buy button is left unanswered, not guessed",
+      _tg.availability('<script>{"available":false}</script><script>{"available":true}</script>') == "", "")
 check("the many variants outvote a lone summary offer",
       _tg.availability('<script>{"availability":"http://schema.org/OutOfStock"}</script>' * 18
                        + '<script>{"availability":"http://schema.org/InStock"}</script>') == "out", "")

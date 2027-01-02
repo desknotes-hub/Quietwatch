@@ -593,30 +593,28 @@ def availability(raw_html):
     if flags:
         out_n += sum(1 for f in flags if f == "false")
         in_n += sum(1 for f in flags if f == "true")
+    # the buy control first, because it is the shopper's own test: a page with a real "Add to bag" button can
+    # be bought from, whatever its variants say. tower-london publishes 99 variant flags (14 available, 85
+    # sold out) and a buy button on a Vans Old Skool it sells for GBP 51 - reading that as out of stock would
+    # have muted a price that is perfectly good (caught 2027-01-02, an hour after the first version).
+    buy = re.search(r"<button[^>]*>[^<]{0,60}(?:add to (?:bag|basket|cart)|buy it now)", low)
+    if buy:
+        return "in"
     if out_n or in_n:
         if not in_n:
             return "out"
         if not out_n:
             return "in"
-        # mixed: the variants outvote a summary. endclothing's ran out in every size and its JSON-LD still
-        # carried one aggregate "InStock" beside eighteen variant "OutOfStock" offers, so the many wins when
-        # the many are overwhelming; a close split falls to the buy control, which only counts a real button
-        # (that page's "add to cart" is an entry in the shop's JavaScript string table, not a button).
-        if out_n >= 3 * in_n:
-            return "out"
-        if in_n >= 3 * out_n:
-            return "in"
-        buy = re.search(r"<button[^>]*>[^<]{0,40}(?:add to (?:bag|basket|cart)|buy it now)", low)
-        return "in" if buy else "out"
+        # no buy control and a split answer: the variants outvote a lone summary offer (endclothing's page
+        # ran out in every size and its JSON-LD still carried one aggregate "InStock" beside eighteen
+        # variant "OutOfStock" offers). A close split is left unanswered rather than guessed at.
+        return "out" if out_n >= 3 * in_n else ""
     per_size = size_prices(raw_html)
     if per_size:
         return "in" if any(stocked for _value, stocked in per_size.values()) else "out"
     outs = len(re.findall(r"out of stock|sold out", low))
-    buy = re.search(r"add to (?:bag|basket|cart)|buy it now", low)
-    if outs >= 3 and not buy:
+    if outs >= 3:
         return "out"
-    if buy and not outs:
-        return "in"
     return ""
 
 
