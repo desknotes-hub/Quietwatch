@@ -655,7 +655,7 @@ def links_for(lines, links):
 # what a "price change" or a "deadline" is, so the archive filter and the brief count the same lines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "platform"))
 from tagging import (flags_for as tags_for, currency_of, extract_price,  # noqa: E402
-                     promo_until, structured_price, visible_mismatch)
+                     promo_until, structured_price, visible_mismatch, availability)
 import fx  # noqa: E402  # daily rates, cached on disk, never a reason for a sweep to fail
 import notify as _notify  # noqa: E402  # #clients channel, best effort, never raises
 from brieftext import (drop_noise as _drop_noise, chrome_lines as _chrome_lines,  # noqa: E402
@@ -758,6 +758,12 @@ def record_price(con, r, lines, raw=None):
     mismatch = visible_mismatch(lines, value, cur) if not rule else ""
     if mismatch:
         line = (line or "") + f" (check this: {mismatch}, not this figure)"
+    # a price on a page nobody can buy from is not a rival's price. The reading stays in the history (the
+    # page does publish the figure), but it says so where the doubt is read from, so the grid cell is muted,
+    # the percentage is a dash and Lowest/Spread leave it out - the same path a clearance floor takes.
+    if not rule and availability(raw) == "out":
+        line = (line or "") + (" (check this: out of stock on this page in every size, so this is not a "
+                               "price anybody can pay today)")
     last = con.execute("SELECT id, value, line, until, currency FROM prices WHERE source_id = ? "
                        "ORDER BY id DESC LIMIT 1", (r["id"],)).fetchone()
     if last and abs(float(last["value"]) - value) < 1e-9 and (last["currency"] or "GBP") == cur:

@@ -565,6 +565,61 @@ _FURNITURE = re.compile(r"(?i)(\b(up to|above|under|over|between|from|spend|orde
                         r"|\b(delivery|shipping|postage|free|reviews?|ratings?|rated|stars?)\b)")
 
 
+_AVAILABILITY = re.compile(r'"availability"\s*:\s*"([^"]+)"', re.I)
+_AVAILABLE_FLAG = re.compile(r'"available"\s*:\s*(true|false)', re.I)
+
+
+def availability(raw_html):
+    """"out" when the page says this product cannot be bought, "in" when it says it can, "" when it does not say.
+
+    A price on a page nobody can buy from is not a competitor's price: endclothing's Adidas Gazelle Indoor ran
+    out in every size and still published 29.00 in its own product data, so the watch filed it as a price
+    while the page said "Out of stock" thirty-nine times and offered no buy button (2027-01-02, BACKLOG §0).
+
+    The page answers this in several voices and they disagree on that very page: eighteen variant offers say
+    OutOfStock, one aggregate offer says InStock, eighteen variant flags say available false and five say
+    true. So a mixed answer is settled by the one thing a shopper would look for, the buy control: a page with
+    "add to bag" can be bought from and a page without it cannot. Nothing is guessed when the page says
+    nothing."""
+    if not raw_html:
+        return ""
+    if isinstance(raw_html, bytes):
+        raw_html = raw_html.decode("utf-8", "replace")
+    low = raw_html.lower()
+    words = [w.lower() for w in _AVAILABILITY.findall(low)]
+    out_n = sum(1 for w in words if "outofstock" in w or "soldout" in w or "out_of_stock" in w)
+    in_n = sum(1 for w in words if "instock" in w or "limitedavailability" in w or "onlineonly" in w)
+    flags = _AVAILABLE_FLAG.findall(low)
+    if flags:
+        out_n += sum(1 for f in flags if f == "false")
+        in_n += sum(1 for f in flags if f == "true")
+    if out_n or in_n:
+        if not in_n:
+            return "out"
+        if not out_n:
+            return "in"
+        # mixed: the variants outvote a summary. endclothing's ran out in every size and its JSON-LD still
+        # carried one aggregate "InStock" beside eighteen variant "OutOfStock" offers, so the many wins when
+        # the many are overwhelming; a close split falls to the buy control, which only counts a real button
+        # (that page's "add to cart" is an entry in the shop's JavaScript string table, not a button).
+        if out_n >= 3 * in_n:
+            return "out"
+        if in_n >= 3 * out_n:
+            return "in"
+        buy = re.search(r"<button[^>]*>[^<]{0,40}(?:add to (?:bag|basket|cart)|buy it now)", low)
+        return "in" if buy else "out"
+    per_size = size_prices(raw_html)
+    if per_size:
+        return "in" if any(stocked for _value, stocked in per_size.values()) else "out"
+    outs = len(re.findall(r"out of stock|sold out", low))
+    buy = re.search(r"add to (?:bag|basket|cart)|buy it now", low)
+    if outs >= 3 and not buy:
+        return "out"
+    if buy and not outs:
+        return "in"
+    return ""
+
+
 def visible_mismatch(lines, value, currency=None):
     """"the page itself shows £170.00" when the page's text never mentions the price we read, or "".
 

@@ -51,6 +51,13 @@ MATCH_THRESHOLD = 0.5
 # here; a template that answers 403 or 404 is a wasted minute, not a discovery.
 BROWSE = {
     "offspring.co.uk": "https://www.offspring.co.uk/view/brand/{brand}",
+    # office.co.uk is the same shop software as offspring and answers the reader the same way: a brand page
+    # with 60 named, priced products and a product page with a structured GBP price (measured 2027-01-02).
+    # It is the second vendor after the three we already read, and the first new one since the prototype.
+    # The other rivals in RIVALS were probed the same day and none of them answer: schuh, size, footasylum
+    # and sportsdirect return 14-17 lines of nothing through the reader, mandmdirect 621 lines with no
+    # product link our patterns recognise, footasylum 200 but no structured price.
+    "office.co.uk": "https://www.office.co.uk/view/brand/{brand}",
 }
 
 # a product name's brand is usually its first two words ("New Balance", "Dr Martens"), and sometimes one

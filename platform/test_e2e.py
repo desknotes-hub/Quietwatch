@@ -725,6 +725,19 @@ _dup_html = ('<html><head><script type="application/ld+json">'
              '</script><script type="application/ld+json">'
              '{"@type":"Product","offers":{"@type":"Offer","price":"11500","priceCurrency":"EUR"}}'
              '}</script></head><body>\u20ac115.00</body></html>')
+check("a page whose variants are all out of stock is read as out of stock, not as a price",
+      _tg.availability('<script>{"availability":"http://schema.org/OutOfStock"}</script>'
+                       '<p>Out of stock</p>') == "out", "")
+check("and a page with a real buy button and one live variant is in stock",
+      _tg.availability('<script>{"availability":"http://schema.org/InStock"}</script>'
+                       '<button class=b>Add to bag</button>') == "in", "")
+check("a shop's JavaScript string table is not a buy button (endclothing: 'add to cart' in a strings map)",
+      _tg.availability('<script>{"availability":"http://schema.org/InStock"}</script>'
+                       '<script>{"availability":"http://schema.org/OutOfStock"}</script>'
+                       '<script>{addtocart: "add to cart"}</script>') == "out", "")
+check("the many variants outvote a lone summary offer",
+      _tg.availability('<script>{"availability":"http://schema.org/OutOfStock"}</script>' * 18
+                       + '<script>{"availability":"http://schema.org/InStock"}</script>') == "out", "")
 _dup = _tg.structured_price(_dup_html)
 check("a price written both in units and in cents is one price, not two",
       _dup and abs(_dup[0] - 115.0) < 0.01 and "lowest of" not in _dup[1], _dup)
