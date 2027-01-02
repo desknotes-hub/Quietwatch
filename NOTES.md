@@ -2913,3 +2913,28 @@ the sweeper behaving rather than failing.
 Worth remembering for the next time the audit goes red on "unreadable": the count is watches with a stale
 `error_kind`, so a single bad hour of rate limiting looks exactly like twelve broken pages. Read the kind
 before believing the number.
+
+## 128. What maintenance and scaling look like from the numbers (2027-01-02)
+
+Asked whether anything is a problem today. Measured rather than guessed:
+
+- **One full sweep of every watch: 125 s for 108 watches** (64 read, 44 left for the next run, 0 errors), so
+  about 1.2 s per watch. Cron starts a sweep every ten minutes, which leaves room for roughly 500 watches
+  before a run stops fitting its own slot - the same 500 the grid was designed for.
+- **Nothing stopped two sweeps running at once.** That was the one real gap: cron every ten minutes, no lock,
+  and a run that overran would read every page twice, write two readings and two events for one change, and
+  double the rate on hosts that already ask us to slow down. `take_lock()` now holds an exclusive flock next
+  to the database (so the suite's scratch run never blocks the live one) and a second run logs that it is doing
+  nothing. A crashed run releases it with its descriptor.
+- **Storage is small and bounded**: the database is 3.0 MB (150 price rows, because a reading is only written
+  when it changes), snapshots are 56 MB in 522 files at 106 KB each, pruned to 50 per watch, so the ceiling is
+  about 570 MB at today's 108 watches. Events, prices and matches have no retention policy: 411 events and 678
+  match rows today, which is years of room at the current rate but is worth knowing before it is not.
+- **The per-shop cap is 8 reads per run**, 48 an hour at cron's cadence, which fits 288 watches on one shop at a
+  6-hour interval. The busiest shop is endclothing with 17.
+- **Routes**: 44 watches read as HTML, 41 through the free reader, 23 through the headless browser. The reader's
+  published limit is 20 requests a minute per IP and the pacing is per shop, not per reader, so several reader
+  shops coming due together can burst past it - `reader_busy` retries in 15 minutes so nothing is lost, but the
+  reader route caps throughput at about 1,200 reads an hour whatever the watch count. The browser is the
+  expensive one at about 6 s a page: a hundred render watches would fill the ten-minute slot on their own.
+- **SQLite is in WAL**, so the platform's reads do not wait behind a sweep's writes.

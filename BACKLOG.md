@@ -5,6 +5,16 @@ file can stay short and the reasoning stays next to the measurements.
 
 ## 0. Open defects and risks (kept current; newest first)
 
+- [ ] **2027-01-02 · Nothing has a retention policy except snapshots (open, low urgency).** Events (411),
+      prices (150, only written on change) and matches (678) grow forever, and snapshot pruning is tied to the
+      event list. At today's rate that is years of room on a 3 MB database. **Fixed** would mean: a stated
+      horizon ("keep two years of events, all price changes") and a `prune` step in the hourly job, so the
+      answer is a policy rather than "it is small for now".
+- [ ] **2027-01-02 · The sweeper has no lock-free way to be fast enough past ~500 watches (open, by design).** One
+      full run is 125 s for 108 watches and cron gives it 600 s, so the ceiling arrives at about 500 watches;
+      past that runs are skipped by the new lock rather than overlapping, which is safe but means watches start
+      going stale. **Fixed** would mean: splitting the sweep by host or client across the ten-minute slot, or
+      raising cron's cadence, once the count justifies it.
 Anything found while walking the site that was not fixed in the same pass goes here, with the date and what
 "fixed" would mean. It is the first section on purpose: a defect that lives only in a conversation is a
 defect that gets shipped again.

@@ -1685,6 +1685,12 @@ check("a reader page whose HTML is a shell (endclothing: 26 banner lines) takes 
       len(_sl) > 40 and any("\u00a329" in (l or "") for l in _sl)
       and "itemprop" in (lambda r: r.decode() if isinstance(r, bytes) else r)(_sw.LAST_PAGE.get("raw") or ""),
       len(_sl))
+_sw.SWEEP_LOCK = "/tmp/qw-sweep-lock-test"
+_lk1 = _sw.take_lock()
+_lk2 = _sw.take_lock()
+check("a second sweep cannot start while one is still running (two runs would double every reading)",
+      _lk1 is not None and _lk2 is None, (_lk1, _lk2))
+del _lk1
 _sw.LAST_PAGE["raw"] = b"main-thread-page"
 _other = {}
 _t = __import__("threading").Thread(target=lambda: _other.update(raw=_sw.LAST_PAGE.get("raw")))

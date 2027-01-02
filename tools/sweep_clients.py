@@ -351,6 +351,35 @@ HOST_BACKOFF_S = int(os.environ.get("QW_HOST_BACKOFF_S", str(45 * 60)))
 HOST_CAP = int(os.environ.get("QW_HOST_CAP", "8"))     # reads per host per run, so one shop cannot eat it
 # on disk, because a cron run is a new process every ten minutes: an in-memory backoff meant a host that
 # said 429 was asked again six times an hour and never recovered (2027-01-01)
+SWEEP_LOCK = os.environ.get("QW_SWEEP_LOCK") or (DB + ".sweep.lock")
+
+
+def take_lock():
+    """Hold an exclusive lock for this run, or return None when another sweep is still going.
+
+    Cron starts a sweep every ten minutes and one full run measured 125 s for 108 watches, so they do not
+    overlap yet - but there was nothing stopping them. Two sweeps at once would read every page twice, write
+    two readings and two events for one change, and double the rate on a host that already asks us to slow
+    down. The lock is next to the database, so the suite's scratch run never blocks the live one, and a
+    crashed run releases it with its descriptor (2027-01-02)."""
+    try:
+        import fcntl
+    except ImportError:                    # not a POSIX box: run unlocked rather than not at all
+        return True
+    try:
+        handle = open(SWEEP_LOCK, "w")
+    except OSError:
+        return True
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    handle.write(f"{os.getpid()} {now().isoformat(timespec='seconds')}\n")
+    handle.flush()
+    return handle
+
+
 HOST_SLOW_FILE = os.environ.get("QW_HOST_SLOW_FILE") or os.path.join(
     os.path.dirname(LOG), "host_slow.json")
 try:
@@ -1447,6 +1476,10 @@ def main():
     if not os.path.exists(DB):
         log(f"no database at {DB}: run platform/seed.py first")
         return 1
+    lock = take_lock()
+    if lock is None:
+        log("another sweep is still running, so this run does nothing (it will be read by the next one)")
+        return 0
     con = connect()
     ensure_columns(con)
     rows = due_sources(con, a.all, a.client, a.limit)
