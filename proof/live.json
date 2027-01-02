@@ -1,61 +1,61 @@
 {
- "generated": "2027-01-02T15:10:02Z",
- "sweeps": 1780,
- "changes": 2276,
+ "generated": "2027-01-02T16:10:02Z",
+ "sweeps": 1786,
+ "changes": 2282,
  "pages": 6,
- "last": "16:10",
+ "last": "17:10",
  "rows": [
   {
    "id": "hn",
    "name": "Hacker News",
-   "at": "16:10",
-   "text": "85 held back",
+   "at": "17:10",
+   "text": "103 held back",
    "state": "hot"
   },
   {
    "id": "govstats",
    "name": "GOV.UK statistics",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "remoteok",
    "name": "RemoteOK feed",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "govann",
    "name": "GOV.UK announcements",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "consult",
    "name": "GOV.UK consultations",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   },
   {
    "id": "filings",
    "name": "Companies House filings",
-   "at": "16:10",
+   "at": "17:10",
    "text": "quiet",
    "state": "ok"
   }
  ],
- "checks": 10630,
- "sent": 3390,
- "armed": "nothing sent since 14:50",
+ "checks": 10666,
+ "sent": 3391,
+ "armed": "nothing sent since 16:50",
  "catch": {
   "src": "Hacker News front page",
-  "at": "14:00",
-  "line": "Show HN: Japanese Bug Fights but it&#x27;s just a signed distance field",
+  "at": "16:50",
+  "line": "The frustrations of Show HN in the AI age",
   "sent": true,
-  "note": "78 lines came and went that hour. one matched the filter."
+  "note": "107 lines came and went that hour. one matched the filter."
  }
 }
